@@ -63,3 +63,38 @@ Pandoc does not run external LaTeX commands. Bibliography generation, custom mac
 raw HTML and multi-file TeX projects may need preparation. Check the rendered paper
 against the original. Only declared evidence is monitored. An unchanged excerpt
 says nothing about unlinked callers or whether an experiment ran as described.
+
+## Update a review
+
+Run `pl.py refresh PAPER --review OLD.json --repo model=DIR --target model=HEAD --out NEW.json`.
+This writes a new map. It retains IDs for uniquely matched passages and copies current
+assessments with their original pins. Changed evidence is omitted from the new map.
+The new map lists those layers in `pending`. Remove a pending layer only after
+recording a new assessment for it. Keep the previous audit to identify what needs fresh investigation. A change in the
+bibliography is reported separately. Recheck citations on the new manuscript.
+
+## Check evidence in GitHub Actions
+
+Use this only where the workflow and everyone with access to artifacts may read the
+manuscript and code. Use a full checkout for each repository, including the reviewed
+commits. Install Python 3.9 or later, defusedxml and Pandoc 3.8 on the runner. Add this
+step after checkout and setup. Replace REVIEWED_COMMIT with the reviewed action commit.
+The action needs no model key. Give the job read access to contents.
+
+```yaml
+- uses: dividor/athetize-plugin@REVIEWED_COMMIT
+  with:
+    paper: study.md
+    review: reviews/study.json
+    repositories: |
+      model=.
+      measurements=experiments
+    targets: |
+      model=HEAD
+      measurements=HEAD
+    artifact: methods-review
+```
+
+The job fails for unresolved findings. It uploads the JSON audit and offline paper
+even when there are unresolved items. Invalid input can prevent both files from being
+generated. Use the CLI instead when the evidence must stay on your machine.

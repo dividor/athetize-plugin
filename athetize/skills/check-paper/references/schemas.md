@@ -113,7 +113,7 @@ Generated. Do not edit by hand.
 ## Versioned scientific review
 
 `inventory` creates a separate JSON document with `format` 1, `group_rows`,
-`end_before`, `sources` and ordered `claims`. Keep each claim's generated `id`,
+`end_before`, a bibliography fingerprint in `references_hash`, `sources` and ordered `claims`. Keep each claim's generated `id`,
 `section`, `text`, `kind` and `hash`. Here is one entry inside `sources`.
 Replace the example commit with the full hash printed by Git.
 
@@ -164,3 +164,5 @@ Use scope `experiment` for a particular run. Support requires `enabled` true,
 configuration and run evidence and a `run_commits` object mapping each repository
 name to the matching revision used by that run. Audit state is separate. A stale
 assessment describes only the earlier evidence.
+
+After refresh, a passage can have a `pending` list of scientific layers whose evidence changed. Each stays unresolved until you review that layer again and remove its name.

@@ -5,11 +5,28 @@
 
 *To athetize: to mark a passage as spurious or unsupported.*
 
-A Claude plugin that checks whether the sources a paper cites support what the paper says. It finds each claim, gets the cited source, compares the two, and shows the result on your paper with the evidence quoted. It is a screening aid: every flag still needs a human look.
+Athetize checks whether the sources a paper cites support what the paper says. It finds each claim, gets the cited source, compares the two, and shows the result on your paper with the evidence quoted. It is a screening aid: every flag still needs a human look.
 
 ![The report: a paper with each claim highlighted by its result](docs/images/report-highlights.png)
 
 ## Install
+
+**Codex and ChatGPT desktop**
+
+For clients that support local marketplaces, run these commands in a clone of this
+repository with the Codex CLI installed.
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add athetize@athetize-plugin
+codex plugin list --marketplace athetize-plugin
+```
+
+Start a new session in the project and ask Athetize to check a paper against its
+source code. The portable plugin and Claude package share one skills directory
+and Python helper. The local marketplace is tested with the Codex CLI. ChatGPT
+desktop installation and hosted ChatGPT sessions still need independent testing.
+A browser-only session cannot read your local repository without authorized access.
 
 **Claude Code**
 
@@ -67,6 +84,9 @@ Athetize reads the paper (Word, PDF, Markdown, LaTeX or text), downloads open-ac
 ![How Athetize checks a paper: find the claims, look up each reference and flag retractions, download open-access sources, ask you for the rest, check each claim, build the report](docs/images/how-it-works.png)
 
 ## Example prompts
+
+- "Check the paper against its references and the source code in this repository."
+- "Which statements need review after the solver changed?"
 
 - "Check the citations in draft.docx"
 - "Add the sources in ~/Papers and update the report"

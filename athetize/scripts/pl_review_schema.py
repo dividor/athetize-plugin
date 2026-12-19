@@ -23,6 +23,8 @@ LAYERS = {"code", "math", "tests", "results"}
 
 
 def required(row: dict, *names: str) -> None:
+    if not isinstance(row, dict):
+        raise ValueError("Expected a review object")
     for name in names:
         if not isinstance(row.get(name), str) or not row[name].strip():
             raise ValueError(f"Missing text for {name}")
@@ -55,6 +57,8 @@ def _support(review: dict, linked: list[dict]) -> None:
     if review["scope"] == "experiment":
         if not {"run", "configuration"} <= roles or review.get("enabled") is not True:
             raise ValueError("Experiment support requires enabled configuration and run evidence")
+        if not isinstance(review.get("run_commits", {}), dict):
+            raise ValueError("Expected named run revisions")
         for evidence in linked:
             if evidence["commit"] != review.get("run_commits", {}).get(evidence["repo"]):
                 raise ValueError("Experiment and reviewed revisions must match for support")
@@ -80,14 +84,20 @@ def _assessment(review: dict, sources: dict) -> None:
     keys = review["sources"]
     if not isinstance(keys, list) or len(set(keys)) != len(keys) or set(keys) - sources.keys():
         raise ValueError("Unknown or duplicate evidence keys")
-    if not keys and review["verdict"] not in {"unverifiable", "interpretation", "requires_runtime"}:
+    if not keys and review["verdict"] not in {
+        "unverifiable",
+        "interpretation",
+        "requires_runtime",
+    }:
         raise ValueError("A scientific judgment requires evidence")
     if review["verdict"] == "supported":
         _support(review, [sources[key] for key in keys])
 
 
 def validate_review(data: dict) -> None:
-    if data["format"] != 1 or not data["claims"]:
+    if not isinstance(data, dict) or not isinstance(data["sources"], dict):
+        raise ValueError("Expected a review with named sources")
+    if data["format"] != 1 or not isinstance(data["claims"], list) or not data["claims"]:
         raise ValueError("Expected a nonempty version 1 review")
     sources = data["sources"]
     for name, entry in sources.items():
@@ -101,8 +111,11 @@ def validate_review(data: dict) -> None:
         if item["id"] in ids or item["hash"] != digest(item["kind"] + "\n" + item["text"]):
             raise ValueError("Duplicate ID or invalid passage fingerprint")
         ids.add(item["id"])
+        pending = item.get("pending", [])
+        if not isinstance(pending, list) or set(pending) - LAYERS:
+            raise ValueError("Invalid pending layers")
         for review in item.get("reviews", []):
             _assessment(review, sources)
             used.update(review["sources"])
     if set(sources) - used:
-        raise ValueError(f"Unused evidence: {sorted(set(sources)-used)}")
+        raise ValueError(f"Unused evidence: {sorted(set(sources) - used)}")

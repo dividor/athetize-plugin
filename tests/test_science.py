@@ -98,7 +98,16 @@ def test_record_and_audit(project, tmp_path):
     stored = review.read_bytes()
     (root / "ratio.py").write_text("# Heading\ndef ratio(a,b):\n    return a/b\n")
     revision = save(root)
-    audit = ["review", *args, "--target", "lab=HEAD", "--report", report, "--html", html]
+    audit = [
+        "review",
+        *args,
+        "--target",
+        "lab=HEAD",
+        "--report",
+        report,
+        "--html",
+        html,
+    ]
     command(*audit)
     result = jload(report)
     source = result["sources"]["ratio"]
@@ -132,7 +141,15 @@ def test_multiple_repositories_and_binary_input(project, tmp_path):
     )
     data["claims"][0]["reviews"][0]["sources"].append("inputs")
     jsave(review, data)
-    args = [paper, "--review", review, "--repo", f"lab={root}", "--repo", f"data={other}"]
+    args = [
+        paper,
+        "--review",
+        review,
+        "--repo",
+        f"lab={root}",
+        "--repo",
+        f"data={other}",
+    ]
     command("record", *args)
     (other / "values.bin").write_bytes(b"changed")
     out = tmp_path / "audit.json"
@@ -258,7 +275,9 @@ def test_citation_overlay_rechecks_evidence(tmp_path):
     text = "The measured sleep duration fell by eighteen minutes."
     work.p("text.txt").write_text(text)
     entry = dict(
-        evidence_file="text.txt", evidence_hash=pl_text.short_hash(text), evidence_level="full_text"
+        evidence_file="text.txt",
+        evidence_hash=pl_text.short_hash(text),
+        evidence_level="full_text",
     )
     jsave(work.p("manifest.json"), {"refs": {"1": entry}})
     item = dict(
@@ -282,3 +301,115 @@ def test_citation_overlay_rechecks_evidence(tmp_path):
     work.p("text.txt").write_text("New measurements")
     with pytest.raises(ValueError, match="Source changed"):
         add_citations(work, paper, rows)
+
+
+def test_refresh_carries_only_unique_current_reviews(project, tmp_path):
+    root, paper, review = project
+    args = [paper, "--review", review, "--repo", f"lab={root}"]
+    command("record", *args)
+    old = jload(review)
+    paper.write_text("# Revised\n\nThe function divides a by b.\n\n## References\n\nNew work.")
+    report = tmp_path / "audit.json"
+    with pytest.raises(SystemExit, match="unresolved"):
+        command("review", *args, "--report", report)
+    assert jload(report)["summary"]["references_changed"]
+    new = tmp_path / "new.json"
+    command("refresh", *args, "--out", new)
+    assert jload(new)["claims"][0]["id"] == old["claims"][0]["id"]
+    assert jload(new)["claims"][0]["reviews"] == old["claims"][0]["reviews"]
+    command("record", paper, "--review", new, "--repo", f"lab={root}")
+    (root / "ratio.py").write_text("def ratio(a,b):\n    return a*b")
+    changed = tmp_path / "next.json"
+    command("refresh", *args, "--target", "lab=WORKTREE", "--out", changed)
+    assert not jload(changed)["sources"] and "reviews" not in jload(changed)["claims"][0]
+    assert jload(review) == old
+
+
+def test_formatted_list_items_and_toc(tmp_path):
+    paper = tmp_path / "example.md"
+    paper.write_text("# Paper\n\n- [Model](#model)\n\n## Model\n\n- **Gain** is 2.5.")
+    assert [x["text"] for x in read_paper(paper).items] == ["Gain is 2.5."]
+
+
+def test_installed_skill_and_marketplace_contract():
+    root = FIX.parents[2]
+    plugin = root / "athetize"
+    spec = jload(plugin / "plugin.json")
+    existing = jload(plugin / ".claude-plugin" / "plugin.json")
+    market = jload(root / ".agents" / "plugins" / "marketplace.json")
+    for field in ["name", "version", "license", "homepage"]:
+        assert spec[field] == existing[field]
+    entry = market["plugins"][0]
+    assert entry["name"] == spec["name"]
+    assert (root / entry["source"]["path"]).resolve() == plugin
+    for name in [
+        "check-code",
+        "check-changes",
+        "check-equations",
+        "check-tests",
+        "check-results",
+    ]:
+        text = (plugin / "skills" / name / "SKILL.md").read_text()
+        assert "untrusted" in text
+
+
+def test_action_example_records_the_current_commit(tmp_path):
+    import sys
+
+    script = FIX.parents[2] / "tools" / "quality" / "science_example.py"
+    subprocess.run([sys.executable, str(script), str(tmp_path)], check=True)
+    report = tmp_path / "audit.json"
+    command(
+        "review",
+        tmp_path / "paper.md",
+        "--review",
+        tmp_path / "review.json",
+        "--repo",
+        "lab=.",
+        "--target",
+        "lab=HEAD",
+        "--report",
+        report,
+    )
+    assert jload(report)["summary"]["unresolved"] == 0
+    assert jload(report)["sources"]["gain"]["commit"] == git(FIX.parents[2], "rev-parse", "HEAD")
+
+
+def test_refresh_keeps_stale_layer_open_alongside_current_reviews(project, tmp_path):
+    root, paper, review = project
+    data = jload(review)
+    reviews = data["claims"][0]["reviews"]
+    reviews.append(dict(reviews[0], type="results", sources=["data"], verdict="unverifiable"))
+    data["sources"]["data"] = dict(
+        repo="lab",
+        path="values.bin",
+        role="dataset",
+        title="Measurements",
+        commit=data["sources"]["ratio"]["commit"],
+    )
+    jsave(review, data)
+    args = ["--repo", f"lab={root}"]
+    command("record", paper, "--review", review, *args)
+    (root / "values.bin").write_bytes(b"changed")
+    report = tmp_path / "audit.json"
+    for name in ("revised.json", "repeated.json"):
+        new = tmp_path / name
+        command(
+            "refresh",
+            paper,
+            "--review",
+            review,
+            *args,
+            "--target",
+            "lab=WORKTREE",
+            "--out",
+            new,
+        )
+        with pytest.raises(SystemExit, match="unresolved"):
+            command("review", paper, "--review", new, *args, "--report", report)
+        row = jload(report)["rows"][0]
+        assert [(v["type"], v["verdict"]) for v in row["reviews"]] == [
+            ("code", "supported"),
+            ("results", "unverifiable"),
+        ]
+        review = new

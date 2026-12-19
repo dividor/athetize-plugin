@@ -6,6 +6,7 @@ Python 3.9+, standard library only (PyMuPDF optional for PDF text).
 
   pl.py doctor
   pl.py inventory PAPER --review review.json
+  pl.py refresh PAPER --review OLD --repo NAME=PATH --target NAME=HEAD --out NEW.json
   pl.py record PAPER --review review.json --repo NAME=PATH
   pl.py review PAPER --review review.json --repo NAME=PATH --report audit.json [--html paper.html]
   pl.py install-packages

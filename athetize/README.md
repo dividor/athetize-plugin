@@ -1,10 +1,27 @@
 # Athetize Fact Checker
 
-A Claude plugin that checks whether the sources a paper cites support what the paper says. It finds each claim, gets the cited source, compares the two, and shows the result on your paper with the evidence quoted. It is a screening aid: every flag still needs a human look.
+Athetize checks whether the sources a paper cites support what the paper says. It finds each claim, gets the cited source, compares the two, and shows the result on your paper with the evidence quoted. It is a screening aid: every flag still needs a human look.
 
 Screenshots, a sample paper to try it on and the full documentation are in the [repository](https://github.com/dividor/athetize-plugin).
 
 ## Install
+
+**Codex and ChatGPT desktop**
+
+For clients that support local marketplaces, run these commands in a clone of this
+repository with the Codex CLI installed.
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add athetize@athetize-plugin
+codex plugin list --marketplace athetize-plugin
+```
+
+Start a new session in the project and ask Athetize to check a paper against its
+source code. The portable plugin and Claude package share one skills directory
+and Python helper. The local marketplace is tested with the Codex CLI. ChatGPT
+desktop installation and hosted ChatGPT sessions still need independent testing.
+A browser-only session cannot read your local repository without authorized access.
 
 In Claude Code:
 
@@ -27,6 +44,9 @@ Read the [review guide](https://github.com/dividor/athetize-plugin/blob/main/doc
 Ask Claude to check a paper (Word, PDF, Markdown, LaTeX or text). Athetize downloads open-access copies of the sources and asks you for the ones it could not get. Results go in a folder next to the paper: an HTML report and, for Word manuscripts, a Word copy with each suggested edit as a tracked change.
 
 ## Example prompts
+
+- "Check the paper against its references and the source code in this repository."
+- "Which statements need review after the solver changed?"
 
 - "Check the citations in draft.docx"
 - "Add the sources in ~/Papers and update the report"

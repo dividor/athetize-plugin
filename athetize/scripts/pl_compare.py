@@ -7,7 +7,9 @@ from difflib import SequenceMatcher
 
 
 def matches(old: list[dict], new: list[dict]) -> dict[int, int]:
-    if old == new:
+    if [r["hash"] for r in old] == [r["hash"] for r in new] and [r["section"] for r in old] == [
+        r["section"] for r in new
+    ]:
         return {i: i for i in range(len(new))}
     pairs: dict[int, int] = {}
     for fields in (("section", "hash"), ("hash",)):
@@ -41,6 +43,9 @@ def _edited(old: list[dict], new: list[dict], pairs: dict[int, int]) -> dict[int
 
 def _attach(row: dict, original: dict, sources: dict) -> None:
     row["id"] = original["id"]
+    if original.get("pending"):
+        row["pending"] = original["pending"]
+        row["changes"].append("Review again: " + ", ".join(row["pending"]))
     for review in original.get("reviews", []):
         problems = []
         for key in review["sources"]:

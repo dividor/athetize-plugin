@@ -65,7 +65,7 @@ dialog details{padding:.6rem 0}#count{font-size:.87em;color:var(--muted)}
 <script>
 "use strict";
 const data=/*DATA*/null;
-const get=id=>document.getElementById(id);
+const get=id=>document.querySelector("header #"+id+",nav #"+id+",dialog #"+id);
 const modal=document.querySelector("dialog");
 const body=get("body");
 const names={citations:"Citations",code:"Code",math:"Math",tests:"Tests",results:"Results",changes:"Changes"};
@@ -104,6 +104,7 @@ function show(row,type,reviews){
  get("title").textContent=names[type]+" · "+row.section;
  body.replaceChildren();
  add(body,"h3",row.text);
+ if(!row.reviews.length)add(body,"p","This passage needs a new review.");
  for(const change of row.changes)add(body,"p",change);
  for(const v of reviews){
  const area=add(body,"section");
@@ -149,10 +150,14 @@ function refresh(){
  }
  }
  });
- get("removed").replaceChildren();
+ removed.replaceChildren();
+ if(active.has("changes")&&data.summary.references_changed){
+ add(removed,"h2","The bibliography changed");
+ add(removed,"p","Recheck the references against this draft.");
+ }
  if(active.has("changes")&&data.removed.length){
- add(get("removed"),"h2","Removed or unmatched passages");
- for(const old of data.removed)add(get("removed"),"p",old.section+" — "+old.text);
+ add(removed,"h2","Removed or unmatched passages");
+ for(const old of data.removed)add(removed,"p",old.section+" — "+old.text);
  }
  get("filter").hidden=!active.size;
  get("next").hidden=!findings.length;
@@ -166,7 +171,7 @@ for(const [key,title] of Object.entries(names)){
  b.setAttribute("aria-pressed","false");
  b.onclick=()=>{if(active.has(key))active.delete(key);else active.add(key);b.setAttribute("aria-pressed",String(active.has(key)));refresh()};
 }
-add(document.querySelector("article"),"div").id="removed";
+const removed=add(document.querySelector("article"),"div");
 get("filter").onchange=refresh;
 get("next").onclick=()=>{cursor=(cursor+1)%findings.length;findings[cursor].focus();findings[cursor].scrollIntoView({block:"center"})};
 </script>

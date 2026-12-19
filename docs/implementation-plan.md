@@ -42,10 +42,10 @@ an unpublished manuscript to make a local workflow available online.
   Check both article copies. The website change awaits review. On 2026-12-19 all
   247 existing tests and all pre-commit checks passed on Python 3.11. Only the
   homepage changed in the two affected golden records.
-- [ ] 1. Inventory prose, math, captions and table rows. Validate review metadata,
+- [x] 1. Inventory prose, math, captions and table rows. Validate review metadata,
   pin evidence in multiple repositories, compare revisions, handle ambiguous moves
   and produce an offline paper. Compare against the private prototype locally.
-- [ ] 2. Teach the reviewer to trace the actual run, conditions and equations.
+- [x] 2. Teach the reviewer to trace the actual run, conditions and equations.
   Test wrong constants, signs, factors, units, switches, boundary conditions and absent
   behavior. Measure false positives and negatives independently of structural checks.
 - [ ] 3. Add citation and change markers, filters, accessible dialogs and direct
@@ -78,3 +78,22 @@ No private content is included. Both Python 3.9 and 3.11 passed 256 tests.
 Local browser checks covered the original and new readers, hidden and visible
 markers and the source dialog. File renames, arbitrary typesetting, changes outside
 declared evidence and automatic migration of reviewed replacements remain open.
+
+## Scientific review and packaging milestone on 2026-12-19
+
+- [x] The code and equation skills follow actual run settings and compare terms.
+  A single blinded trial on the synthetic JavaScript signal filter found all eight
+  planted errors and accepted four controls. That gives zero false positives and
+  zero false negatives on this fixture only. See the acoustics example for details.
+- [x] The reader combines validated citations and independent code, math, tests,
+  results and change markers. A changed dependency leaves its own layer open after
+  refresh even when another assessment remains current. The original stays intact.
+- [x] A second, independent Python project supplied 56 passages and four excerpts.
+  One calculation was traced through its implementation and tests. All 56 passages
+  remained open, including that calculation because test coverage was partial.
+- [x] Both marketplace installations succeeded in isolated CLI profiles. The reusable
+  action and positive fixture ran locally without a model. Python 3.9 and 3.11
+  passed 261 tests. The Word sample produced one requested tracked edit and comment.
+- [ ] Confirm hosted clients, signed-in Claude execution, visual Word output and the
+  private web app integration before claiming those environments are validated.
+  The current integration boundary for the app is the CLI and its JSON files.

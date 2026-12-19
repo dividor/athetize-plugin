@@ -1,0 +1,12 @@
+{
+  "name": "athetize-plugin",
+  "interface": { "displayName": "Athetize" },
+  "plugins": [
+    {
+      "name": "athetize",
+      "source": { "source": "local", "path": "./athetize" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

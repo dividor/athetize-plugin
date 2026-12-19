@@ -145,6 +145,7 @@ class Paper:
     items: list[dict] = field(default_factory=list)
     targets: list[ET.Element] = field(default_factory=list)
     headings: list[dict] = field(default_factory=list)
+    references: list[str] = field(default_factory=list)
 
     def add(self, node: ET.Element, section: str) -> None:
         text = label(node).strip()
@@ -163,13 +164,23 @@ class Paper:
         self.targets.append(node[-1] if node.tag == "tr" else node)
 
 
+def _list_text(node: ET.Element) -> bool:
+    """Keep inline formatting but let nested blocks supply their own markers."""
+    if any(c.tag in {"p", "ul", "ol"} for c in node):
+        return False
+    return not (
+        node.find(".//a") is not None
+        and all(link.get("href", "").startswith("#") for link in node.iter("a"))
+    )
+
+
 def _blocks(root: ET.Element):
     for node in root:
         if node.tag in ("p", "caption", "figcaption", "h1", "h2", "h3", "h4", "h5", "h6"):
             yield node
         elif node.tag == "tbody":
             yield from node.findall("tr")
-        elif node.tag == "li" and not len(node):
+        elif node.tag == "li" and _list_text(node):
             yield node
         else:
             yield from _blocks(node)
@@ -199,11 +210,12 @@ def read_paper(path: Path, group_rows: bool = False, end_before: str = "") -> Pa
         _group_rows(paper.article)
     section = ""
     bibliography = False
+    finished = False
     for node in _blocks(paper.article):
         if re.fullmatch("h[1-6]", node.tag):
             section = label(node).strip()
             if end_before and section == end_before:
-                break
+                finished = True
             anchor = "heading-" + str(len(paper.headings) + 1)
             if not node.get("id"):
                 node.set("id", anchor)
@@ -211,12 +223,13 @@ def read_paper(path: Path, group_rows: bool = False, end_before: str = "") -> Pa
                 dict(title=section, level=int(node.tag[1]), anchor=node.get("id"))
             )
             bibliography = section.casefold() in {"references", "bibliography", "works cited"}
-        elif not bibliography and label(node).strip().casefold() != "table of contents":
+        elif bibliography:
+            paper.references.append(ET.tostring(node, encoding="unicode"))
+        elif not finished and label(node).strip().casefold() != "table of contents":
             for part in _parts(node):
                 paper.add(part, section)
-    else:
-        if end_before:
-            raise ValueError(f"Missing end heading: {end_before}")
+    if end_before and not finished:
+        raise ValueError(f"Missing end heading: {end_before}")
     _distinct_ids(paper.items)
     return paper
 

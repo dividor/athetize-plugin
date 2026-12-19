@@ -7,6 +7,9 @@ All notable changes to Athetize will be documented in this file.
 ## [0.9.0] - 2026-12-19
 
 ### Added
+- Install the shared skills from a local Codex marketplace.
+- Review code, equations, tests and results, then refresh a draft without losing current evidence.
+- Run the review in GitHub Actions without a model key and download both reports.
 - Review manuscript passages against pinned Git evidence and compare them with a new revision.
 - Build an offline reader with independent evidence markers, source lines, verdict filters and changes.
 - Recheck quotations when adding citation findings from an existing workspace.

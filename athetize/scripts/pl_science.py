@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 
 from pl_compare import compare
 from pl_evidence import Repository, inspect_source
-from pl_manuscript import Paper, read_paper
+from pl_manuscript import Paper, digest, read_paper
 from pl_overlay_citations import add_citations
 from pl_report import safe_json_for_html
 from pl_validate import validate_review
@@ -83,16 +83,32 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
     if args.citations:
         add_citations(Work(args.citations), args.paper, rows)
     for row in rows:
+        for layer in row.get("pending", []):
+            row["reviews"].append(
+                dict(
+                    type=layer,
+                    verdict="unverifiable",
+                    state="current",
+                    sources=[],
+                    reason="Evidence changed. Review this layer again.",
+                )
+            )
         row["issues"] = _problems(row)
+    references_changed = data["references_hash"] != digest("\n".join(paper.references))
     summary = dict(
+        references_changed=references_changed,
         passages=len(rows),
         sources=len(sources),
         removed=len(removed),
         changed=sum(bool(r["changes"]) for r in rows),
-        unresolved=sum(bool(r["issues"]) for r in rows) + len(removed),
+        unresolved=sum(bool(r["issues"]) for r in rows) + len(removed) + int(references_changed),
     )
     report = dict(
-        summary=summary, rows=rows, removed=removed, sources=sources, headings=paper.headings
+        summary=summary,
+        rows=rows,
+        removed=removed,
+        sources=sources,
+        headings=paper.headings,
     )
     if args.report:
         jsave(args.report, report)
@@ -111,6 +127,42 @@ def _output(path: Path, suffix: str, inputs: list) -> None:
     inputs.append(path.resolve())
 
 
+def _same_text(data: dict, paper: Paper) -> bool:
+    if data["references_hash"] != digest("\n".join(paper.references)):
+        return False
+    keys = ("hash", "section", "text", "kind")
+    return [[x[k] for k in keys] for x in data["claims"]] == [
+        [x[k] for k in keys] for x in paper.items
+    ]
+
+
+def _refresh(data: dict, paper: Paper, sources: dict, out: Path) -> None:
+    rows, removed = compare(data["claims"], paper.items, sources)
+    retained: set[str] = set()
+    carried = 0
+    for item, row in zip(paper.items, rows):
+        current = [
+            {k: v for k, v in r.items() if k != "state"}
+            for r in row["reviews"]
+            if r["state"] == "current"
+        ]
+        item["id"] = row["id"]
+        pending = set(row.get("pending", []))
+        pending.update(r["type"] for r in row["reviews"] if r["state"] == "stale")
+        if pending:
+            item["pending"] = sorted(pending)
+        if current:
+            item["reviews"] = current
+            carried += len(current)
+            retained.update(k for review in current for k in review["sources"])
+    data["claims"] = paper.items
+    data["references_hash"] = digest("\n".join(paper.references))
+    data["sources"] = {k: v for k, v in data["sources"].items() if k in retained}
+    validate_review(data)
+    jsave(out, data)
+    print(json.dumps(dict(carried=carried, removed=len(removed), passages=len(rows))))
+
+
 def _run(args: argparse.Namespace) -> None:
     inputs = [args.paper.resolve()]
     if args.action == "inventory":
@@ -122,6 +174,7 @@ def _run(args: argparse.Namespace) -> None:
             args.review,
             dict(
                 format=1,
+                references_hash=digest("\n".join(paper.references)),
                 claims=paper.items,
                 sources={},
                 group_rows=args.group_rows,
@@ -135,10 +188,14 @@ def _run(args: argparse.Namespace) -> None:
     validate_review(data)
     paper = read_paper(args.paper, data["group_rows"], data["end_before"])
     sources = _sources(args, data)
+    if args.action == "refresh":
+        _output(args.out, ".json", inputs)
+        if args.out.exists():
+            raise ValueError("Use a fresh output path for the revised map")
+        _refresh(data, paper, sources, args.out)
+        return
     if args.action == "record":
-        if [
-            dict((k, v) for k, v in item.items() if k != "reviews") for item in data["claims"]
-        ] != paper.items:
+        if not _same_text(data, paper):
             raise ValueError("Manuscript changed. Inventory and review the changed passages.")
         jsave(args.review, data)
         print(json.dumps(dict(passages=len(paper.items), sources=len(sources))))
@@ -152,12 +209,18 @@ def _run(args: argparse.Namespace) -> None:
 def run(args: argparse.Namespace) -> None:
     try:
         _run(args)
-    except (ValueError, TypeError, KeyError, OSError, subprocess.CalledProcessError) as exc:
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        OSError,
+        subprocess.CalledProcessError,
+    ) as exc:
         raise SystemExit(f"Cannot {args.action} this review: {exc}") from exc
 
 
 def commands(sub) -> None:
-    for name in ("inventory", "record", "review"):
+    for name in ("inventory", "record", "review", "refresh"):
         parser = sub.add_parser(name)
         parser.set_defaults(fn=run, action=name, target=[])
         parser.add_argument("paper", type=Path)
@@ -167,8 +230,11 @@ def commands(sub) -> None:
             parser.add_argument("--end-before", default="")
         else:
             parser.add_argument("--repo", action="append", default=[], metavar="NAME=PATH")
-        if name == "review":
+        if name in {"review", "refresh"}:
             parser.add_argument("--target", action="append", metavar="NAME=REVISION")
+        if name == "refresh":
+            parser.add_argument("--out", required=True, type=Path)
+        if name == "review":
             parser.add_argument("--citations", type=Path)
             parser.add_argument("--report", required=True, type=Path)
             parser.add_argument("--html", type=Path)
