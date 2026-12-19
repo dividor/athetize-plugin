@@ -10,7 +10,7 @@ Athetize is a plugin that runs inside Claude. This is what it does with your inf
 - **Results stay on your computer.** The plugin writes its results to a folder next to your paper and its settings to `~/.athetize/config.json`, both on the computer where Claude runs commands. Nothing else is kept. Delete them to remove everything.
 - **Not directed at children.** The plugin is a tool for authors, reviewers and editors.
 
-Questions: [open an issue](https://github.com/dividor/athetize-plugin-claude/issues). To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+Questions: [open an issue](https://github.com/dividor/athetize-plugin/issues). To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
 ## In detail
 

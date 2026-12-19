@@ -18,7 +18,7 @@ Athetize uses the same libraries as Claude's own document skills: `defusedxml` a
 
 Everything at once: `pip install -r athetize/scripts/requirements.txt` from the plugin folder. On systems that protect the system Python, use a virtual environment or add `--break-system-packages`. Claude runs `pl.py doctor` at the start of a check and tells you what is missing.
 
-To try a local clone without installing it, start Claude Code with `claude --plugin-dir /path/to/athetize-plugin-claude`.
+To try a local clone without installing it, start Claude Code with `claude --plugin-dir /path/to/athetize-plugin/athetize`.
 
 ## Components
 

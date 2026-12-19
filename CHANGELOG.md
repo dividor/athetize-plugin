@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.12] - 2026-12-19
+
+### Changed
+- Installation instructions and support links now point to `dividor/athetize-plugin`. The plugin and marketplace names stay the same.
+
 ## [0.8.11] - 2026-11-12
 
 ### Added
@@ -113,7 +118,7 @@ Prepared for submission to the Claude plugin directory.
 - Listing details in the manifest: a display name, an icon, and links to the documentation, support and privacy policy
 - A privacy policy, `docs/privacy.md`
 - A copy of the licence and a README of its own inside the plugin folder, so a zip of the plugin stands alone. A test keeps that README's account of what the plugin runs and sends identical to the main one
-- The one-step install line, `/plugin install athetize --marketplace dividor/athetize-plugin-claude`
+- The one-step install line, `/plugin install athetize --marketplace dividor/athetize-plugin`
 - CI validates the plugin with the directory profile
 - Tests that hold the plugin folder to the directory's file rules: text and pictures only, size and count limits
 
@@ -378,7 +383,7 @@ First release from the public repository. The plugin's features are unchanged fr
 - Agents refer to the helper script and reference files through `${CLAUDE_PLUGIN_ROOT}`, and the skills pass them the helper's full path
 
 ### Added
-- Marketplace manifest, so the repository installs with `/plugin marketplace add dividor/athetize-plugin-claude`
+- Marketplace manifest, so the repository installs with `/plugin marketplace add dividor/athetize-plugin`
 - Pre-commit hooks and CI: black, isort, flake8, mypy, bandit, detect-secrets, gitleaks, a complexity gate, pip-audit, SBOM, tests on Python 3.9 to 3.13 and `claude plugin validate`
 - Tests for the network module, the security hardening, the complexity gate and the plugin layout
 - CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates

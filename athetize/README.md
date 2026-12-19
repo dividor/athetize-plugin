@@ -2,17 +2,17 @@
 
 A Claude plugin that checks whether the sources a paper cites support what the paper says. It finds each claim, gets the cited source, compares the two, and shows the result on your paper with the evidence quoted. It is a screening aid: every flag still needs a human look.
 
-Screenshots, a sample paper to try it on and the full documentation are in the [repository](https://github.com/dividor/athetize-plugin-claude).
+Screenshots, a sample paper to try it on and the full documentation are in the [repository](https://github.com/dividor/athetize-plugin).
 
 ## Install
 
 In Claude Code:
 
 ```
-/plugin install athetize --marketplace dividor/athetize-plugin-claude
+/plugin install athetize --marketplace dividor/athetize-plugin
 ```
 
-In the Claude desktop app or claude.ai, download [`athetize.zip`](https://github.com/dividor/athetize-plugin-claude/releases/latest/download/athetize.zip), then go to Customize > Plugins > Add > Upload plugin and pick it. To get updates automatically, choose Add marketplace instead and enter `dividor/athetize-plugin-claude`.
+In the Claude desktop app or claude.ai, download [`athetize.zip`](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip), then go to Customize > Plugins > Add > Upload plugin and pick it. To get updates automatically, choose Add marketplace instead and enter `dividor/athetize-plugin`.
 
 ## Use
 
@@ -51,12 +51,12 @@ Python 3.9 or newer. Athetize also uses three small Python packages, `defusedxml
 - **Links.** The report links to `doi.org`, `scholar.google.com`, `search.worldcat.org`, `search.crossref.org`, `openalex.org` and `github.com`. Nothing is sent until you click.
 - **Does not.** No hooks, no MCP servers, no telemetry, no bundled keys. Claude reads your paper and the sources; the scripts send neither anywhere.
 
-See the [privacy policy](https://github.com/dividor/athetize-plugin-claude/blob/main/docs/privacy.md). To report a vulnerability, see [SECURITY.md](https://github.com/dividor/athetize-plugin-claude/blob/main/SECURITY.md).
+See the [privacy policy](https://github.com/dividor/athetize-plugin/blob/main/docs/privacy.md). To report a vulnerability, see [SECURITY.md](https://github.com/dividor/athetize-plugin/blob/main/SECURITY.md).
 
 ## Help
 
-- [Documentation](https://github.com/dividor/athetize-plugin-claude/blob/main/docs/reference.md)
-- [Report a problem](https://github.com/dividor/athetize-plugin-claude/issues)
+- [Documentation](https://github.com/dividor/athetize-plugin/blob/main/docs/reference.md)
+- [Report a problem](https://github.com/dividor/athetize-plugin/issues)
 
 ## License
 

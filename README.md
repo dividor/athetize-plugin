@@ -1,6 +1,6 @@
 # Athetize Fact Checker
 
-[![CI](https://github.com/dividor/athetize-plugin-claude/actions/workflows/ci.yml/badge.svg)](https://github.com/dividor/athetize-plugin-claude/actions/workflows/ci.yml)
+[![CI](https://github.com/dividor/athetize-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/dividor/athetize-plugin/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 *To athetize: to mark a passage as spurious or unsupported.*
@@ -14,16 +14,16 @@ A Claude plugin that checks whether the sources a paper cites support what the p
 **Claude Code**
 
 ```
-/plugin install athetize --marketplace dividor/athetize-plugin-claude
+/plugin install athetize --marketplace dividor/athetize-plugin
 ```
 
-On Claude Code older than 2.1.275, use two steps: `/plugin marketplace add dividor/athetize-plugin-claude`, then `/plugin install athetize@athetize-plugin`.
+On Claude Code older than 2.1.275, use two steps: `/plugin marketplace add dividor/athetize-plugin`, then `/plugin install athetize@athetize-plugin`.
 
 **Claude desktop app (Cowork) and claude.ai**
 
-Download [`athetize.zip`](https://github.com/dividor/athetize-plugin-claude/releases/latest/download/athetize.zip), then go to **Customize > Plugins > Add > Upload plugin** and pick it.
+Download [`athetize.zip`](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip), then go to **Customize > Plugins > Add > Upload plugin** and pick it.
 
-An uploaded copy does not update itself. To get updates automatically, choose **Add marketplace** instead of Upload plugin, enter `dividor/athetize-plugin-claude`, and turn on **Sync automatically**.
+An uploaded copy does not update itself. To get updates automatically, choose **Add marketplace** instead of Upload plugin, enter `dividor/athetize-plugin`, and turn on **Sync automatically**.
 
 An organisation admin can add it for everyone under Organization settings, Plugins & skills.
 
@@ -123,7 +123,7 @@ See the [privacy policy](docs/privacy.md). To report a vulnerability, see [SECUR
 | A claim says "can't verify" | Its source could not be read. Add it from the Sources tab, or tell Claude where the file is. |
 | Few sources were downloaded | Many papers are not open access. Set a contact email in the report's Settings to also try Unpaywall, or add the files yourself. |
 | No Word copy | It is made only when the paper is a Word file. |
-| Something else | [Open an issue](https://github.com/dividor/athetize-plugin-claude/issues). |
+| Something else | [Open an issue](https://github.com/dividor/athetize-plugin/issues). |
 
 ## Limitations
 
