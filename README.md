@@ -41,6 +41,14 @@ Athetize is tested in Claude Code and the Claude desktop app. In claude.ai chat 
 
 Python 3.9 or newer. Athetize also uses three small Python packages, `defusedxml`, `lxml` and `pypdf`, the ones Claude's own Word and PDF skills use. If any is missing, Claude offers to install it when a check starts.
 
+## Review a paper against its code
+
+The scientific reader shows separate markers for code, equations, citations, tests,
+results and changes. A reviewer supplies the judgments. Athetize checks the links
+against Git history and flags changed evidence. You need Git and Python with
+`defusedxml`. For Markdown and LaTeX, install Pandoc 3.8 separately.
+Read the [review guide](https://github.com/dividor/athetize-plugin/blob/main/docs/scientific-review.md).
+
 ## Use
 
 Ask Claude:
@@ -106,12 +114,14 @@ The Word copy, open in Microsoft Word:
 
 ## What it runs, sends and fetches
 
+- **Scientific reviews.** The local helper reads selected Git files and uses Pandoc for Markdown and LaTeX. It writes a review map, a JSON report and optionally an HTML paper. Both reports contain the reviewed excerpts. Keep them private unless you have permission to share them.
+
 - **Runs.** Python scripts in `athetize/scripts`, where Claude runs commands. With your agreement, `pip` to install any of the three Python packages that are missing, from PyPI (`pypi.org`). If they are installed, the `pdftotext`, `pdftoppm` and `tesseract` tools to read PDFs. While you add sources from the report, a small web server on `127.0.0.1` that only the report page can reach; on a Mac it opens the system file chooser through `osascript`. It stops when you finish, or after two hours.
 - **Sends.** Reference details only (titles, authors, DOIs), to find the sources: Crossref (`api.crossref.org`), OpenAlex (`api.openalex.org`), Europe PMC (`www.ebi.ac.uk`), arXiv (`arxiv.org`, `export.arxiv.org`), ERIC (`api.ies.ed.gov`, `files.eric.ed.gov`), Semantic Scholar (`api.semanticscholar.org`) and, if you set a contact email, Unpaywall (`api.unpaywall.org`). The email, when set, goes to these services as their contact address.
 - **Fetches.** Full text from open-access copies, from addresses printed in a reference, and from files or addresses you provide.
 - **Writes.** A `<paper>-check` folder next to your paper, and `~/.athetize/config.json` for settings.
 - **Links.** The report links to `doi.org`, `scholar.google.com`, `search.worldcat.org`, `search.crossref.org`, `openalex.org` and `github.com`. Nothing is sent until you click.
-- **Does not.** No hooks, no MCP servers, no telemetry, no bundled keys. Claude reads your paper and the sources; the scripts send neither anywhere.
+- **Does not.** No hooks, no MCP servers, no telemetry, no bundled keys. Your chosen AI service sees the material you give it. The local review commands need no AI service.
 
 See the [privacy policy](docs/privacy.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 

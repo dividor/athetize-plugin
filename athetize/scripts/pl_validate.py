@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 import pl_cites
+import pl_review_schema
 import pl_text
 from pl_workspace import Work, jsave
 
@@ -175,3 +176,10 @@ def validate(work: Work, fix: bool = False):
     claim_ids = {c.get("id") for c in claims}
     _check_suggestions(chk, work.suggestions(), claim_ids)
     return chk.errors, chk.warnings
+
+
+def validate_review(data: dict) -> None:
+    """Check the versioned paper review before opening any repositories."""
+    if type(data.get("group_rows")) is not bool or not isinstance(data.get("end_before"), str):
+        raise ValueError("Expected explicit row grouping and scope")
+    pl_review_schema.validate_review(data)

@@ -4,7 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
-## [0.8.12] - 2026-12-19
+## [0.9.0] - 2026-12-19
+
+### Added
+- Review manuscript passages against pinned Git evidence and compare them with a new revision.
+- Build an offline reader with independent evidence markers, source lines, verdict filters and changes.
+- Recheck quotations when adding citation findings from an existing workspace.
 
 ### Changed
 - Installation instructions and support links now point to `dividor/athetize-plugin`. The plugin and marketplace names stay the same.

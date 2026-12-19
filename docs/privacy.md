@@ -1,13 +1,25 @@
 # Privacy policy
 
-Athetize is a plugin that runs inside Claude. This is what it does with your information.
+You can run Athetize locally or use its skills in a compatible AI client.
+Only provide private material to a client approved for that material.
 
-## Summary
+## Scientific reviews
+
+The inventory, record and review commands run locally. They read the manuscript, selected
+Git repositories and any citation workspace you supply. Pandoc converts Markdown and LaTeX
+with file access restricted. The helper embeds local figures and checks source snippets
+without executing the project. The JSON map contains passage text, paths and reasoning.
+The audit and HTML paper also contain code excerpts and may contain private data.
+Delete those files separately. Git history, AI conversations and CI artifacts have their
+own retention settings. Do not publish them without checking permissions.
+Links to GitHub open only when clicked. No hosted service is required for these commands.
+
+## Citation checks in Claude
 
 - **The plugin's author collects nothing.** There is no telemetry, no account, no analytics and no server run by the author. Nothing about you or your papers is sent to the author.
 - **Your paper and your sources stay where Claude runs.** The plugin's scripts read them there and send them nowhere. Claude itself reads them to do the checking, under the terms of your Claude plan.
 - **Only reference details leave, to find the sources.** Titles, authors and DOIs of the works your paper cites are sent to the public indexes listed below. If you choose to set a contact email, it is sent to those indexes as their contact address, as their terms ask.
-- **Results stay on your computer.** The plugin writes its results to a folder next to your paper and its settings to `~/.athetize/config.json`, both on the computer where Claude runs commands. Nothing else is kept. Delete them to remove everything.
+- **Results stay on your computer.** The plugin writes its results to a folder next to your paper and its settings to `~/.athetize/config.json`, both on the computer where Claude runs commands. Delete those local files when you no longer need them.
 - **Not directed at children.** The plugin is a tool for authors, reviewers and editors.
 
 Questions: [open an issue](https://github.com/dividor/athetize-plugin/issues). To report a vulnerability, see [SECURITY.md](../SECURITY.md).

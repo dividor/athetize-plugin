@@ -66,3 +66,15 @@ different settings. A model may mistake an implementation for proof of its use.
 Missing history, incomplete source access and unreviewed run records must stay
 visible. Require a reviewer for changed scientific judgments. Keep generated
 artifacts private until the owner has checked their contents and distribution rights.
+
+## Engine milestone on 2026-12-19
+
+The CLI now inventories manuscripts, records fingerprints, compares revisions and
+builds an offline reader. Original private mappings were compared locally against
+the new inventory and Git objects. All 712 passage fingerprints, 618 excerpts and
+their pinned links matched. This measured mapping fidelity only. The reader marked
+633 judgments unresolved and retained interpretation labels for the rest.
+No private content is included. Both Python 3.9 and 3.11 passed 256 tests.
+Local browser checks covered the original and new readers, hidden and visible
+markers and the source dialog. File renames, arbitrary typesetting, changes outside
+declared evidence and automatic migration of reviewed replacements remain open.

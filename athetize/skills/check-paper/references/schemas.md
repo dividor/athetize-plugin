@@ -109,3 +109,58 @@ A JSON array, one object per claim and reference pair in the batch:
 ## manifest.json, verdicts.json, report.html
 
 Generated. Do not edit by hand.
+
+## Versioned scientific review
+
+`inventory` creates a separate JSON document with `format` 1, `group_rows`,
+`end_before`, `sources` and ordered `claims`. Keep each claim's generated `id`,
+`section`, `text`, `kind` and `hash`. Here is one entry inside `sources`.
+Replace the example commit with the full hash printed by Git.
+
+```json
+{
+  "ratio": {
+    "repo": "lab",
+    "commit": "FULL_COMMIT_FROM_GIT",
+    "path": "analysis.py",
+    "title": "ratio function",
+    "role": "implementation",
+    "start": 12,
+    "end": 14
+  }
+}
+```
+
+Optional `github` is an owner/repository pair. Identify the routine, class or
+input in the title. Line numbers start at one and include both endpoints.
+Roles are `implementation`, `configuration`, `input`, `run`, `test`, `result`,
+`dependency` and `dataset`. The last two use whole files without line numbers.
+`record` adds `sha256` from file bytes for whole files and from UTF-8 lines joined
+by LF for excerpts. The audit includes the source text, target position,
+reviewed URL and comparison state.
+
+Add a `reviews` array to a claim. Here is one assessment.
+
+```json
+{
+  "type": "math",
+  "scope": "static",
+  "verdict": "supported",
+  "sources": ["ratio"],
+  "reason": "The function divides the numerator by the denominator in the stated order.",
+  "symbols": {"x": "numerator", "y": "denominator"},
+  "conditions": "The denominator must be nonzero.",
+  "limitations": "This establishes only the formula. Run inputs were unavailable.",
+  "reviewer": "Example reviewer",
+  "date": "2026-12-19"
+}
+```
+
+Types are `code`, `math`, `tests` and `results`. Import citations only from the
+checked workspace. Verdicts are `supported`, `partially_supported`, `overstated`,
+`unsupported`, `contradicted`, `unverifiable`, `interpretation` and
+`requires_runtime`. Include `correction` for an evidence-bounded suggestion.
+Use scope `experiment` for a particular run. Support requires `enabled` true,
+configuration and run evidence and a `run_commits` object mapping each repository
+name to the matching revision used by that run. Audit state is separate. A stale
+assessment describes only the earlier evidence.

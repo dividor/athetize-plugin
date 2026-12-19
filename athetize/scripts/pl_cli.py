@@ -8,6 +8,7 @@ import pl_cmd_report
 import pl_cmd_setup
 import pl_cmd_sources
 import pl_packages
+import pl_science
 import pl_serve
 
 
@@ -212,4 +213,5 @@ def build_parser(description) -> argparse.ArgumentParser:
     _add_supply_commands(sub)
     _add_check_commands(sub)
     _add_output_commands(sub)
+    pl_science.commands(sub)
     return ap

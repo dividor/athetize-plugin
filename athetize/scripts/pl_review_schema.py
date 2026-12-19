@@ -1,0 +1,108 @@
+"""Validate evidence maps before trusting their relationships or displaying verdicts."""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+
+from pl_evidence import REVISION, check_path
+from pl_manuscript import digest
+from pl_verify import VERDICTS
+
+ROLES = {
+    "implementation",
+    "configuration",
+    "input",
+    "run",
+    "dependency",
+    "dataset",
+    "test",
+    "result",
+}
+LAYERS = {"code", "math", "tests", "results"}
+
+
+def required(row: dict, *names: str) -> None:
+    for name in names:
+        if not isinstance(row.get(name), str) or not row[name].strip():
+            raise ValueError(f"Missing text for {name}")
+
+
+def _source(row: dict) -> None:
+    required(row, "repo", "path", "commit", "role", "title")
+    check_path(row["path"])
+    if row["role"] not in ROLES or not re.fullmatch(REVISION, row["commit"]):
+        raise ValueError("Invalid evidence role or commit")
+    if row["role"] in {"dependency", "dataset"}:
+        if "start" in row or "end" in row:
+            raise ValueError("Dependencies and datasets must cover the whole file")
+    elif "start" not in row or "end" not in row:
+        raise ValueError("Evidence needs inclusive start and end lines")
+
+
+def _support(review: dict, linked: list[dict]) -> None:
+    roles = {item["role"] for item in linked}
+    needed = {
+        "code": {"implementation"},
+        "math": {"implementation"},
+        "tests": {"test"},
+        "results": {"dataset", "result"},
+    }[review["type"]]
+    if not needed <= roles:
+        raise ValueError("Support lacks the required evidence type")
+    if review["type"] == "math" and not review.get("symbols"):
+        raise ValueError("Explain the correspondence of equation symbols")
+    if review["scope"] == "experiment":
+        if not {"run", "configuration"} <= roles or review.get("enabled") is not True:
+            raise ValueError("Experiment support requires enabled configuration and run evidence")
+        for evidence in linked:
+            if evidence["commit"] != review.get("run_commits", {}).get(evidence["repo"]):
+                raise ValueError("Experiment and reviewed revisions must match for support")
+
+
+def _assessment(review: dict, sources: dict) -> None:
+    required(
+        review,
+        "type",
+        "verdict",
+        "reason",
+        "scope",
+        "conditions",
+        "limitations",
+        "reviewer",
+        "date",
+    )
+    date.fromisoformat(review["date"])
+    if review["type"] not in LAYERS or review["scope"] not in {"static", "experiment"}:
+        raise ValueError("Unknown review type or scope")
+    if review["verdict"] not in (*VERDICTS, "interpretation", "requires_runtime"):
+        raise ValueError("Unknown scientific verdict")
+    keys = review["sources"]
+    if not isinstance(keys, list) or len(set(keys)) != len(keys) or set(keys) - sources.keys():
+        raise ValueError("Unknown or duplicate evidence keys")
+    if not keys and review["verdict"] not in {"unverifiable", "interpretation", "requires_runtime"}:
+        raise ValueError("A scientific judgment requires evidence")
+    if review["verdict"] == "supported":
+        _support(review, [sources[key] for key in keys])
+
+
+def validate_review(data: dict) -> None:
+    if data["format"] != 1 or not data["claims"]:
+        raise ValueError("Expected a nonempty version 1 review")
+    sources = data["sources"]
+    for name, entry in sources.items():
+        if not re.fullmatch(r"[a-zA-Z0-9_.-]+", name):
+            raise ValueError("Invalid evidence key")
+        _source(entry)
+    ids: set[str] = set()
+    used: set[str] = set()
+    for item in data["claims"]:
+        required(item, "id", "kind", "text", "hash")
+        if item["id"] in ids or item["hash"] != digest(item["kind"] + "\n" + item["text"]):
+            raise ValueError("Duplicate ID or invalid passage fingerprint")
+        ids.add(item["id"])
+        for review in item.get("reviews", []):
+            _assessment(review, sources)
+            used.update(review["sources"])
+    if set(sources) - used:
+        raise ValueError(f"Unused evidence: {sorted(set(sources)-used)}")

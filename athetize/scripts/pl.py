@@ -5,6 +5,9 @@ The skills in this plugin call these subcommands for every deterministic step.
 Python 3.9+, standard library only (PyMuPDF optional for PDF text).
 
   pl.py doctor
+  pl.py inventory PAPER --review review.json
+  pl.py record PAPER --review review.json --repo NAME=PATH
+  pl.py review PAPER --review review.json --repo NAME=PATH --report audit.json [--html paper.html]
   pl.py install-packages
   pl.py config set-email you@example.org | show
   pl.py ingest PAPER [--work DIR]

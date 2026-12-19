@@ -1,0 +1,9 @@
+# Offline fixture and quality tests across the supported Python versions.
+pytest
+pytest-cov
+lxml
+defusedxml
+pypdf
+lizard
+radon
+cognitive-complexity
