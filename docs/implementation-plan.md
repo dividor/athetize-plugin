@@ -119,3 +119,13 @@ declared evidence and automatic migration of reviewed replacements remain open.
 - Local runs passed 265 tests on both Python 3.9 and 3.11 after adding regression
   tests for manuscript links, reader navigation, restored passages and citation
   judgments. All pre-commit checks passed.
+
+## Reader corrections on 2026-12-19
+
+The scientific reader now uses the citation report's icon, wordmark and palette.
+The private import distinguishes background links from links awaiting assessment.
+Neither category is proof of agreement or contradiction. The reader keeps the
+manuscript's typeset equations in the dialog. I opened all 64 equation dialogs
+in the private paper. Desktop and mobile browser tests cover layer controls,
+the marker key, filtering, table rows, math and dismissal inside and outside
+the dialog. The imported verdicts and source fingerprints remain unchanged.

@@ -54,7 +54,14 @@ citation check on the identical manuscript. The reader locates each claim unique
 checks hashes and verifies quotations again. Ambiguous claims and changed evidence
 require another check. Keep using the citation workflow for suggested edits and Word.
 
-Select layers and choose **Needs review** to find open issues. The JSON audit lists
+Turn on any combination of layers. The key explains each marker. **Unverified**
+means the reviewer could not establish support from the available evidence.
+**Context only** identifies background for an interpretation. A check mark means
+the reviewer recorded support. A cross indicates a contradiction. Open a marker
+to read the reason. Click outside the dialog, press Escape or select **Close**
+to return to the same passage.
+
+Choose **Needs review** to find open issues. The JSON audit lists
 every passage and source. A nonzero exit after the summary means unresolved items
 remain. A malformed map or missing Git history stops the build before output.
 After editing the paper, compare it with the old map first. Make a new inventory

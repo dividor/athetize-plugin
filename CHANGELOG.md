@@ -4,6 +4,14 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-19
+
+### Fixed
+- The scientific reader uses the original Athetize icon, wordmark and colors.
+- Markers distinguish unverified claims and context from support or disagreement. Each dialog explains the marker.
+- Equations stay typeset in evidence dialogs. Clicking outside a dialog closes it.
+- The evidence controls stay in place when you switch layers or filter findings.
+
 ## [0.9.0] - 2026-12-19
 
 ### Added
