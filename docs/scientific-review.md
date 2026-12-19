@@ -21,6 +21,12 @@ Use `--group-rows` only when every empty leading cell continues the previous row
 Otherwise each row stands alone. Check sentence boundaries and coverage. Rich
 paragraphs may contain multiple assertions. Assess each one separately.
 
+If a manuscript links to other files in its repository, add `--link-base URL` to
+inventory. Use the manuscript's GitHub file URL with a full commit in place of
+a branch. The helper resolves relative links within that revision without fetching
+them. Without this option relative file links appear as plain text. A link by
+itself supplies no evidence. Declare any relevant files as sources below.
+
 ## Record what you found
 
 Read [the schema](../athetize/skills/check-paper/references/schemas.md).

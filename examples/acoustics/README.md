@@ -27,3 +27,18 @@ for I and supported for A, C, K and L. Counting contradicted and unsupported as 
 gave eight true positives, four true negatives, zero false positives and zero false
 negatives. This was one small controlled trial. It did not test automated mapping,
 the citation pipeline or the reliability of open-ended scientific review.
+
+## Check the citation layer separately
+
+The synthetic note in [citations](citations) accompanies four claims. For a fresh
+trial, use only paper.md and note.txt. Supply the note as full text for reference 1
+in the usual citation workspace. Run prepare and apply the installed claim-verifier
+instructions to the resulting batch. Keep review.json out of the test directory.
+
+On 2026-12-19 one read-only Codex trial accepted claims 1 and 4, correctly limited
+claim 2 to the observed temperature and flagged the conflicting peak in claim 3.
+There were two true positives, two true negatives and no false positives or negatives
+when any verdict other than supported counted as a flag. The helper found all four
+quotations in the note. The saved judgments let the offline test check the merge,
+quote validation and reader independently from the model. This small case does
+not measure retrieval performance or performance on real literature.

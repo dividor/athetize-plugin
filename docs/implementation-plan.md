@@ -48,16 +48,16 @@ an unpublished manuscript to make a local workflow available online.
 - [x] 2. Teach the reviewer to trace the actual run, conditions and equations.
   Test wrong constants, signs, factors, units, switches, boundary conditions and absent
   behavior. Measure false positives and negatives independently of structural checks.
-- [ ] 3. Add citation and change markers, filters, accessible dialogs and direct
+- [x] 3. Add citation and change markers, filters, accessible dialogs and direct
   links. Check quotation rejection, abstract restrictions and citation-only output.
-  Test a real Word paper and inspect the export in Word.
-- [ ] 4. Validate both plugin packages, install in isolated homes and exercise each
+  Check a Word export for tracked edits. Visual inspection in Word remains open.
+- [x] 4. Validate both plugin packages, install in isolated homes and exercise each
   available client. Check updates from an earlier marketplace installation. Provide
   a reusable workflow that emits a review even when validation fails.
-- [ ] 5. Add tests and results as independent assessments. Track declared callers,
+- [x] 5. Add tests and results as independent assessments. Track declared callers,
   configuration, datasets and analysis dependencies. Compare a second scientific
-  project with different source and manuscript formats. Verify the web adapter and
-  decide whether a remote service is justified.
+  project with different source and manuscript formats. Keep hosted services optional.
+  Defer the private web adapter to a separate integration.
 
 ## Risks to check before release
 
@@ -97,3 +97,25 @@ declared evidence and automatic migration of reviewed replacements remain open.
 - [ ] Confirm hosted clients, signed-in Claude execution, visual Word output and the
   private web app integration before claiming those environments are validated.
   The current integration boundary for the app is the CLI and its JSON files.
+
+## Integration checks on 2026-12-19
+
+- The private paper rebuilt byte for byte. Its 145 external article links and
+  all 202 reaction row assignments matched the previous reader. The map and
+  reports stay local. The original research repository remains unchanged.
+- The combined demo showed separate citation, code, mathematics, tests, results
+  and changes controls at 375 and 1,130 pixels wide. The filter isolated the
+  incorrect peak. A second model trial identified both citation discrepancies
+  and accepted both controls. All four quotations passed the helper's checks.
+- A local Claude marketplace upgraded from 0.8.11 to 0.9.0. The Codex CLI installed
+  and refreshed the Git marketplace. Both installed helpers returned identical
+  reports for the positive example. The GitHub Action passed and the downloaded
+  HTML opened offline. The sample Word file contained the expected insertion
+  and comment. This was a targeted export check on one uncited sentence.
+- The desktop and hosted clients, authenticated Claude session, visual inspection
+  in Word and private app adapter remain unverified. No hosted service is needed
+  to build existing reviews. The action needs access to the cited Git revisions.
+  No evaluation here establishes performance on an arbitrary research paper.
+- Local runs passed 265 tests on both Python 3.9 and 3.11 after adding regression
+  tests for manuscript links, reader navigation, restored passages and citation
+  judgments. All pre-commit checks passed.

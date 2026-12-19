@@ -23,7 +23,9 @@ Report only counts that the helper prints. Never change a manuscript without app
    For Markdown or LaTeX also check Pandoc 3.8 and defusedxml. If the client cannot access
    the local files or run commands, explain the missing capability. Do not upload them.
 3. For a new paper run `PL inventory PAPER --review reviews/PAPER.json`. Use a distinct
-   path per manuscript. Check the resulting passages against the paper, including captions,
+   path per manuscript. For relative file links, pass `--link-base URL` with the
+   manuscript's GitHub file URL pinned to the full reviewed commit. Never invent
+   a remote URL for a local repository. Check the resulting passages against the paper, including captions,
    equations, tables, appendices and uncited methods. Record any gaps in the final report.
    For an existing map use check-changes first. If asked to check citations, also complete
    check-paper, including quote verification. Keep its workspace separate.

@@ -1,6 +1,10 @@
 # Athetize Fact Checker
 
-Athetize checks whether the sources a paper cites support what the paper says. It finds each claim, gets the cited source, compares the two, and shows the result on your paper with the evidence quoted. It is a screening aid: every flag still needs a human look.
+Athetize checks a paper against its references, source code, equations, tests and
+results. Read the paper with just the evidence you want to see. You can inspect
+quotations and code at the reviewed revision or find claims affected by later
+changes. Athetize helps screen a paper. A human reviewer still needs to assess
+each finding.
 
 Screenshots, a sample paper to try it on and the full documentation are in the [repository](https://github.com/dividor/athetize-plugin).
 
@@ -16,6 +20,10 @@ codex plugin marketplace add "$PWD"
 codex plugin add athetize@athetize-plugin
 codex plugin list --marketplace athetize-plugin
 ```
+
+After updating your local checkout, run `codex plugin add athetize@athetize-plugin`
+again to refresh the installed copy. For a Git marketplace, first run
+`codex plugin marketplace upgrade athetize-plugin`.
 
 Start a new session in the project and ask Athetize to check a paper against its
 source code. The portable plugin and Claude package share one skills directory
@@ -74,7 +82,7 @@ Python 3.9 or newer. Athetize also uses three small Python packages, `defusedxml
 
 - **Scientific reviews.** The local helper reads selected Git files and uses Pandoc for Markdown and LaTeX. It writes a review map, a JSON report and optionally an HTML paper. Both reports contain the reviewed excerpts. Keep them private unless you have permission to share them.
 
-- **Runs.** Python scripts in `athetize/scripts`, where Claude runs commands. With your agreement, `pip` to install any of the three Python packages that are missing, from PyPI (`pypi.org`). If they are installed, the `pdftotext`, `pdftoppm` and `tesseract` tools to read PDFs. While you add sources from the report, a small web server on `127.0.0.1` that only the report page can reach; on a Mac it opens the system file chooser through `osascript`. It stops when you finish, or after two hours.
+- **Runs.** Python scripts in `athetize/scripts` run in the environment you select. With your agreement, `pip` to install any of the three Python packages that are missing, from PyPI (`pypi.org`). If they are installed, the `pdftotext`, `pdftoppm` and `tesseract` tools to read PDFs. While you add sources from the report, a small web server on `127.0.0.1` that only the report page can reach; on a Mac it opens the system file chooser through `osascript`. It stops when you finish, or after two hours.
 - **Sends.** Reference details only (titles, authors, DOIs), to find the sources: Crossref (`api.crossref.org`), OpenAlex (`api.openalex.org`), Europe PMC (`www.ebi.ac.uk`), arXiv (`arxiv.org`, `export.arxiv.org`), ERIC (`api.ies.ed.gov`, `files.eric.ed.gov`), Semantic Scholar (`api.semanticscholar.org`) and, if you set a contact email, Unpaywall (`api.unpaywall.org`). The email, when set, goes to these services as their contact address.
 - **Fetches.** Full text from open-access copies, from addresses printed in a reference, and from files or addresses you provide.
 - **Writes.** A `<paper>-check` folder next to your paper, and `~/.athetize/config.json` for settings.

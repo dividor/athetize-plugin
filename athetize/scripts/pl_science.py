@@ -52,13 +52,20 @@ def _sources(args: argparse.Namespace, data: dict) -> dict:
 
 
 def _page(paper: Paper, report: dict) -> str:
+    # Scope manuscript IDs and local links together, including Pandoc footnotes.
+    for element in paper.article.iter():
+        if "id" in element.attrib:
+            element.set("id", "paper-" + element.attrib["id"])
+        if element.get("href", "").startswith("#"):
+            element.set("href", "#paper-" + element.attrib["href"][1:])
+    headings = [dict(h, anchor="paper-" + h["anchor"]) for h in paper.headings]
     for i, node in enumerate(paper.targets):
         ET.SubElement(node, "span", {"data-item": str(i)})
     template = (Path(__file__).resolve().parents[1] / "templates" / "reader.html").read_text(
         "utf-8"
     )
     article = ET.tostring(paper.article, encoding="unicode", method="html")
-    shell = template.replace("/*DATA*/null", safe_json_for_html(report))
+    shell = template.replace("/*DATA*/null", safe_json_for_html(dict(report, headings=headings)))
     return shell.replace("<!--ARTICLE-->", article, 1)
 
 
@@ -169,7 +176,7 @@ def _run(args: argparse.Namespace) -> None:
         _output(args.review, ".json", inputs)
         if args.review.exists():
             raise ValueError("Choose a new review file to preserve earlier judgments")
-        paper = read_paper(args.paper, args.group_rows, args.end_before)
+        paper = read_paper(args.paper, args.group_rows, args.end_before, args.link_base)
         jsave(
             args.review,
             dict(
@@ -179,6 +186,7 @@ def _run(args: argparse.Namespace) -> None:
                 sources={},
                 group_rows=args.group_rows,
                 end_before=args.end_before,
+                link_base=args.link_base,
             ),
         )
         print(json.dumps(dict(passages=len(paper.items))))
@@ -186,7 +194,9 @@ def _run(args: argparse.Namespace) -> None:
     _output(args.review, ".json", inputs)
     data = json.loads(args.review.read_text("utf-8"), object_pairs_hook=_unique)
     validate_review(data)
-    paper = read_paper(args.paper, data["group_rows"], data["end_before"])
+    paper = read_paper(
+        args.paper, data["group_rows"], data["end_before"], data.get("link_base", "")
+    )
     sources = _sources(args, data)
     if args.action == "refresh":
         _output(args.out, ".json", inputs)
@@ -228,6 +238,7 @@ def commands(sub) -> None:
         if name == "inventory":
             parser.add_argument("--group-rows", action="store_true")
             parser.add_argument("--end-before", default="")
+            parser.add_argument("--link-base", default="", metavar="PINNED_GITHUB_FILE_URL")
         else:
             parser.add_argument("--repo", action="append", default=[], metavar="NAME=PATH")
         if name in {"review", "refresh"}:

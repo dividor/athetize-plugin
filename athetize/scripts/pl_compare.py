@@ -58,12 +58,23 @@ def _attach(row: dict, original: dict, sources: dict) -> None:
         row["reviews"].append(dict(review, state="stale" if problems else "current"))
 
 
+def _fresh_id(key: str, reserved: set[str]) -> str:
+    candidate = key
+    index = 1
+    while candidate in reserved:
+        index += 1
+        candidate = f"{key}-{index}"
+    reserved.add(candidate)
+    return candidate
+
+
 def compare(old: list[dict], new: list[dict], sources: dict) -> tuple[list[dict], list[dict]]:
     baseline = [{k: v for k, v in x.items() if k != "reviews"} for x in old]
     pairs = matches(baseline, new)
     edited = _edited(old, new, pairs)
     retained = set(pairs.values()) | set(edited.values())
     removed = [item for i, item in enumerate(old) if i not in retained]
+    reserved = {item["id"] for item in old}
     hashes = Counter(x["hash"] for x in old)
     rows = []
     for i, item in enumerate(new):
@@ -79,6 +90,7 @@ def compare(old: list[dict], new: list[dict], sources: dict) -> tuple[list[dict]
             row.update(id=previous["id"], status="modified")
             row["changes"].append("Previously: " + previous["text"])
         else:
+            row["id"] = _fresh_id(row["id"], reserved)
             row["status"] = "ambiguous" if hashes[item["hash"]] else "new"
             row["changes"].append("Passage is " + row["status"])
         rows.append(row)

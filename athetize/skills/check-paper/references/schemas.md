@@ -166,3 +166,7 @@ name to the matching revision used by that run. Audit state is separate. A stale
 assessment describes only the earlier evidence.
 
 After refresh, a passage can have a `pending` list of scientific layers whose evidence changed. Each stays unresolved until you review that layer again and remove its name.
+
+The optional `link_base` contains the GitHub file URL of the manuscript at its
+reviewed revision. A relative file link must resolve within that revision.
+The reader uses these URLs for navigation only. Record evidence separately.

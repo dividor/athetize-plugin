@@ -5,7 +5,7 @@ Only provide private material to a client approved for that material.
 
 ## Scientific reviews
 
-The inventory, record and review commands run locally. They read the manuscript, selected
+The inventory, record, refresh and review commands run locally. They read the manuscript, selected
 Git repositories and any citation workspace you supply. Pandoc converts Markdown and LaTeX
 with file access restricted. The helper embeds local figures and checks source snippets
 without executing the project. The JSON map contains passage text, paths and reasoning.

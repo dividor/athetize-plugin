@@ -413,3 +413,116 @@ def test_refresh_keeps_stale_layer_open_alongside_current_reviews(project, tmp_p
             ("results", "unverifiable"),
         ]
         review = new
+
+
+def test_reader_has_separate_anchors_for_controls_and_paper(tmp_path):
+    paper = tmp_path / "article.md"
+    paper.write_text("# Title\n\n[View results](#results)\n\n## Results\n\nA result.")
+    review = tmp_path / "map.json"
+    page = tmp_path / "article.html"
+    command("inventory", paper, "--review", review)
+    with pytest.raises(SystemExit, match="unresolved"):
+        command(
+            "review", paper, "--review", review, "--html", page, "--report", tmp_path / "audit.json"
+        )
+    rendered = page.read_text()
+    assert rendered.count('id="title"') == 1
+    assert '<h2 id="paper-results">' in rendered
+    assert 'href="#paper-results"' in rendered
+    assert '"anchor": "paper-results"' in rendered or '"anchor":"paper-results"' in rendered
+
+
+def test_relative_manuscript_links_stay_within_reviewed_revision(tmp_path):
+    paper = tmp_path / "article.md"
+    review = tmp_path / "review.json"
+    url = "https://github.com/example/lab/blob/" + "a" * 40 + "/"
+    base = url + "docs/article.md"
+    paper.write_text("See the [routine](../lab.py#L3).")
+    command("inventory", paper, "--review", review, "--link-base", base)
+    page = tmp_path / "article.html"
+    with pytest.raises(SystemExit, match="unresolved"):
+        command(
+            "review", paper, "--review", review, "--html", page, "--report", tmp_path / "audit.json"
+        )
+    assert f'href="{url}lab.py#L3"' in page.read_text()
+    with pytest.raises(ValueError, match="full commit"):
+        read_paper(paper, link_base="https://github.com/example/lab/blob/main/paper.md")
+    for target in ("../../other", "//other.example/path", "%2e%2e/%2e%2e/other"):
+        paper.write_text(f"See [link]({target}).")
+        with pytest.raises(ValueError, match="pinned revision"):
+            read_paper(paper, link_base=base)
+
+
+def test_citation_trial_with_partial_support_and_incorrect_number(tmp_path):
+    from pl_verify import prepare, verify
+
+    example = FIX.parents[2] / "examples" / "acoustics" / "citations"
+    paper = example / "paper.md"
+    work = Work(tmp_path)
+    jsave(work.p("paper.json"), pl_ingest.ingest(paper))
+    paragraphs = work.paper()["paragraphs"]
+    jsave(
+        work.p("refs.json"),
+        [
+            dict(
+                id="1",
+                raw=paragraphs[-1]["text"],
+                title="Sensor observations",
+                authors=["Signal Lab"],
+                year=2026,
+            )
+        ],
+    )
+    jsave(
+        work.p("claims.json"),
+        [
+            dict(id=f"c{i}", para=p["id"], text=p["text"], type="empirical", cites=["1"])
+            for i, p in enumerate(paragraphs[1:5], 1)
+        ],
+    )
+    shutil.copy(example / "note.txt", work.p("note.txt"))
+    source = work.p("note.txt").read_text()
+    entry = dict(
+        evidence_file="note.txt",
+        evidence_level="full_text",
+        evidence_hash=pl_text.short_hash(source),
+        evidence_chars=len(source),
+    )
+    jsave(work.p("manifest.json"), {"refs": {"1": entry}})
+    work.p("batches").mkdir()
+    work.p("verdicts").mkdir()
+    assert prepare(work)["pending_claims"] == 4
+    shutil.copy(example / "review.json", work.p("verdicts", "batch-001.json"))
+    assert verify(work)["downgraded_by_checks"] == 0
+    review = work.p("map.json")
+    command("inventory", paper, "--review", review)
+    output = work.p("audit.json")
+    with pytest.raises(SystemExit, match="unresolved"):
+        command("review", paper, "--review", review, "--citations", tmp_path, "--report", output)
+    audit = jload(output)
+    assert audit["summary"]["unresolved"] == 2
+    assert [r["reviews"][0]["verdict"] for r in audit["rows"]] == [
+        "supported",
+        "partially_supported",
+        "contradicted",
+        "supported",
+    ]
+    for row in audit["rows"]:
+        assert row["reviews"][0]["quotes"][0]["text"] in source
+
+
+def test_reintroduced_text_cannot_steal_the_id_of_an_edited_claim(tmp_path):
+    paper = tmp_path / "study.md"
+    paper.write_text("First result.")
+    first = tmp_path / "first.json"
+    second = tmp_path / "second.json"
+    third = tmp_path / "third.json"
+    command("inventory", paper, "--review", first)
+    paper.write_text("Revised result.")
+    command("refresh", paper, "--review", first, "--out", second)
+    paper.write_text("Revised result. First result.")
+    command("refresh", paper, "--review", second, "--out", third)
+    revised, restored = jload(third)["claims"]
+    assert revised["id"] == jload(first)["claims"][0]["id"]
+    assert restored["id"] != revised["id"]
+    assert "reviews" not in restored

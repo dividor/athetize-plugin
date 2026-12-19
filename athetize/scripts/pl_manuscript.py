@@ -8,6 +8,7 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
 import pl_ingest
@@ -18,7 +19,7 @@ def digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def _pandoc(path: Path) -> ET.Element:
+def _pandoc(path: Path, base: str) -> ET.Element:
     fmt = "latex-raw_tex" if path.suffix.lower() == ".tex" else "gfm-raw_html"
     try:
         html = subprocess.check_output(
@@ -40,7 +41,7 @@ def _pandoc(path: Path) -> ET.Element:
     html = html.replace(b' xmlns="http://www.w3.org/1998/Math/MathML"', b"")
     root = parse_xml(b"<article>" + html + b"</article>")
     for node in root.iter():
-        _secure(node, path.parent)
+        _secure(node, path.parent, base)
     return root
 
 
@@ -55,7 +56,27 @@ def _image(parent: Path, src: str) -> str:
     return f"data:image/{types[target.suffix.lower()]};base64,{content}"
 
 
-def _secure(node: ET.Element, parent: Path) -> None:
+def _relative_link(base: str, href: str) -> str:
+    """Resolve a file link only within the explicitly selected repository revision."""
+    if not re.fullmatch(
+        r"https://github\.com/[\w-]+/[\w.-]+/blob/(?:[a-f0-9]{40}|[a-f0-9]{64})/[^?#]+",
+        base,
+    ):
+        raise ValueError("Use a GitHub file URL with a full commit for the link base")
+    pin = "/".join(base.split("/")[:7]) + "/"
+    result = urljoin(base, href)
+    path = unquote(urlsplit(result).path)
+    if (
+        not result.startswith(pin)
+        or "\\" in path
+        or any(part in {".", ".."} for part in path.split("/"))
+        or not path.isprintable()
+    ):
+        raise ValueError("Manuscript link leaves the pinned revision")
+    return result
+
+
+def _secure(node: ET.Element, parent: Path, base: str) -> None:
     # Raw markup is disabled at the reader. Restrict active output even for TeX links.
     if node.tag in {
         "script",
@@ -78,7 +99,10 @@ def _secure(node: ET.Element, parent: Path) -> None:
         if key == "style":
             del node.attrib[key]
         if key.endswith("href") and not value.startswith(("#", "https://", "http://")):
-            del node.attrib[key]
+            if base and node.tag == "a" and not urlsplit(value).scheme:
+                node.set(key, _relative_link(base, value))
+            else:
+                del node.attrib[key]
 
 
 def _plain(path: Path) -> ET.Element:
@@ -203,9 +227,13 @@ def _group_rows(article: ET.Element) -> None:
             body.remove(row)
 
 
-def read_paper(path: Path, group_rows: bool = False, end_before: str = "") -> Paper:
+def read_paper(
+    path: Path, group_rows: bool = False, end_before: str = "", link_base: str = ""
+) -> Paper:
     rich = path.suffix.lower() in {".md", ".markdown", ".tex"}
-    paper = Paper(_pandoc(path) if rich else _plain(path))
+    if link_base:
+        _relative_link(link_base, "")
+    paper = Paper(_pandoc(path, link_base) if rich else _plain(path))
     if group_rows:
         _group_rows(paper.article)
     section = ""
