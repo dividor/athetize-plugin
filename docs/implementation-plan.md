@@ -1,0 +1,68 @@
+# How Athetize will check scientific claims
+
+## Phase 0. Keep one engine in this repository
+
+Keep the MIT-licensed engine in `athetize/scripts`. The released zip already includes
+that directory. The CLI, local plugins, CI and a future web adapter can run the same
+version of `pl.py`. The web app already has document offsets, a model provider,
+per-reference judgments and a review UI. Let it translate between its document IDs
+and the engine's JSON. Keep credentials, provider calls and user sessions in the app.
+Do not copy private application or research code into this project.
+
+Keep the existing citation workspace. `check-paper` assigns paragraph and claim IDs,
+`resolve` obtains reference records, and `prepare` selects passages and uses claim
+and evidence hashes to avoid repeat work. `verify` locates quotes and limits verdicts
+to what the available source can show. `build` combines per-reference findings and
+preserves the Word suggestion workflow. A code review must never alter these verdicts.
+
+Use a separate review JSON file per paper under a user-chosen versioned directory.
+Keep repository locations on the command line. The review stores logical repository
+names, revision IDs, paths and line ranges, with fingerprints and reviewer reasoning.
+Read source from local Git objects. Keep full excerpts in the generated private
+reader. Sharing a reader discloses those excerpts. An authorized checkout containing
+the pinned objects is required to rebuild it. Keep downloads and credentials out of Git.
+
+The prototype combines a manuscript, text-to-source mappings and pinned excerpts.
+Separate a statement's identity from its content. Keep earlier IDs when an exact
+passage moves uniquely. Expose uncertain matches for review. Never infer a verdict
+from an intact excerpt. Treat the experiment revision and reviewed revision separately.
+The private integration stays outside this repository. Distribution requires permission.
+
+Preserve the plugin ID, marketplace name, Claude folder and release filename.
+Follow [Anthropic's manifest](https://code.claude.com/docs/en/plugins-reference)
+and the [OpenAI package guide](https://developers.openai.com/plugins/build/plugins).
+Use separate discovery metadata and shared skills. Local checks need no server.
+A remote [MCP connection](https://developers.openai.com/plugins/deploy/connect-chatgpt)
+would need a reachable endpoint and an explicit data-sharing decision. Never upload
+an unpublished manuscript to make a local workflow available online.
+
+## Work and acceptance checks
+
+- [x] 0. Rename the repository and verify Git resolution and the release redirect.
+  Check both article copies. The website change awaits review. On 2026-12-19 all
+  247 existing tests and all pre-commit checks passed on Python 3.11. Only the
+  homepage changed in the two affected golden records.
+- [ ] 1. Inventory prose, math, captions and table rows. Validate review metadata,
+  pin evidence in multiple repositories, compare revisions, handle ambiguous moves
+  and produce an offline paper. Compare against the private prototype locally.
+- [ ] 2. Teach the reviewer to trace the actual run, conditions and equations.
+  Test wrong constants, signs, factors, units, switches, boundary conditions and absent
+  behavior. Measure false positives and negatives independently of structural checks.
+- [ ] 3. Add citation and change markers, filters, accessible dialogs and direct
+  links. Check quotation rejection, abstract restrictions and citation-only output.
+  Test a real Word paper and inspect the export in Word.
+- [ ] 4. Validate both plugin packages, install in isolated homes and exercise each
+  available client. Check updates from an earlier marketplace installation. Provide
+  a reusable workflow that emits a review even when validation fails.
+- [ ] 5. Add tests and results as independent assessments. Track declared callers,
+  configuration, datasets and analysis dependencies. Compare a second scientific
+  project with different source and manuscript formats. Verify the web adapter and
+  decide whether a remote service is justified.
+
+## Risks to check before release
+
+Repeated text can invalidate automatic matches. An unchanged routine can run under
+different settings. A model may mistake an implementation for proof of its use.
+Missing history, incomplete source access and unreviewed run records must stay
+visible. Require a reviewer for changed scientific judgments. Keep generated
+artifacts private until the owner has checked their contents and distribution rights.
