@@ -4,6 +4,14 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-19
+
+### Added
+- The Code tab groups findings by repository, folder and file. Search reviewed excerpts and paper text, filter findings by verdict, and select one to open the matching source lines and paper passage.
+
+### Fixed
+- The missing-sources notice appears below the controls so the Citations and Code buttons stay in place when you switch layers.
+
 ## [0.9.3] - 2026-12-19
 
 ### Changed

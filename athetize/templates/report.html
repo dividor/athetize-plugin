@@ -432,6 +432,39 @@ body.sheet-open{overflow:hidden}
  .source{display:block}.source a{max-width:100%}
  dialog{padding:0 1rem 1rem}
 }
+#codeView h2{font-size:1.2rem;margin:0 0 4px}
+.treeTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#codeSearch{flex:1 1 240px;min-width:0}
+#codeFilter{width:12em}
+#treeCount,.treeTotal{color:var(--muted);font-size:13px}
+#treeCount{margin:12px 0}
+#codeTree{background:var(--surface)}
+#codeTree details{border-top:1px solid var(--line-light)}
+#codeTree>details{border:1px solid var(--line);margin-bottom:10px}
+#codeTree details details{margin-left:18px;border-left:1px solid var(--line-light)}
+#codeTree summary,.codeFinding{display:flex;align-items:center;gap:9px;cursor:pointer;text-align:left;padding:10px 14px}
+#codeTree summary{font:500 14px/1.5 var(--font-heading);color:var(--link)}
+#codeTree summary::-webkit-details-marker{display:none}
+#codeTree summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);flex:none;margin-right:4px}
+#codeTree details[open]>summary::before{transform:rotate(45deg)}
+#codeTree .repo>summary{background:var(--soft);font-weight:600;color:var(--ink)}
+#codeTree .file>summary{font:13px/1.5 var(--font-mono);color:var(--ink)}
+.pathName{overflow-wrap:anywhere}
+.treeTotal{margin-left:auto;flex:none;font:400 13px/1.4 var(--font-body)}
+.codeFinding{width:100%;justify-content:space-between;background:transparent;border:0;border-top:1px solid var(--line-light);font:14px/1.5 var(--font-body);padding-left:33px}
+.codeFinding>span:first-child{min-width:0;overflow-wrap:anywhere}
+.codeFinding small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.codeFinding [data-tone]{color:var(--tone);flex:none;font-size:13px}
+#codeTree summary:hover,.codeFinding:hover{background:var(--hover)}
+@media(max-width:600px){
+ .ptab{font-size:14px;gap:4px;padding:0 4px}
+ #codeTree details details{margin-left:8px}
+ #codeTree summary,.codeFinding{padding:9px;gap:5px}
+ .codeFinding{flex-direction:column;align-items:stretch}
+ .codeFinding small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ #codeSearch{flex-basis:100%}
+ #codeFilter{flex:1 1 155px;min-width:0}
+}
 </style>
 </head>
 <body>
@@ -474,13 +507,10 @@ body.sheet-open{overflow:hidden}
   <div class="in"><div class="tabstrip">
     <button class="ptab" id="openResults" type="button" aria-current="page">Results</button>
     <button class="ptab" id="openSources" type="button">Sources <span class="n" id="srcCount"></span></button>
+    <button class="ptab" id="openCode" type="button" hidden>Code</button>
     <a class="dl" id="wordReport" hidden title="Download the report as a Word document: your paper with every suggested edit as a tracked change, each with a comment saying why"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Report</a>
   </div></div>
 </nav>
-
-<div class="needband" id="needBand" hidden>
-  <div class="in"><div class="notice need" id="needSrc" hidden></div></div>
-</div>
 
 <div class="toolbar">
   <div class="in" id="evidence" hidden>
@@ -498,6 +528,10 @@ body.sheet-open{overflow:hidden}
     <p class="hint" id="hint">Hover or tap a highlight for details.</p>
     <div class="nav" id="nav"><button type="button" id="prev" aria-label="Previous claim needing attention"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span id="navLabel"></span><button type="button" id="next" aria-label="Next claim needing attention"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
   </div>
+</div>
+
+<div class="needband" id="needBand" hidden>
+  <div class="in"><div class="notice need" id="needSrc" hidden></div></div>
 </div>
 
 <main class="wrap in" id="docView">
@@ -523,6 +557,21 @@ body.sheet-open{overflow:hidden}
   <div id="srcList"></div>
 </main>
 
+<main class="wrap in" id="codeView" hidden>
+  <h2>Reviewed files</h2>
+  <p class="hint">Expand a file and select a finding to see the paper passage and the code that was checked.</p>
+  <div class="treeTools">
+    <input id="codeSearch" class="setin" type="search" aria-label="Search reviewed files, code and paper passages" placeholder="Search files, code or paper text">
+    <select id="codeFilter" class="setin" aria-label="Filter code findings">
+      <option value="">All findings</option>
+      <option value="open">Needs review</option>
+    </select>
+    <button class="textbtn" id="collapseCode" type="button">Collapse all</button>
+  </div>
+  <p id="treeCount" role="status"></p>
+  <div id="codeTree"></div>
+</main>
+
 <footer class="foot"><div class="in" id="foot"></div></footer>
 
 <div class="rail" id="rail" aria-hidden="true"></div>
@@ -540,7 +589,7 @@ var hasCitations=!review||Boolean(review.library);
 var DATA=review?review.library:payload;
 if(!hasCitations){
  DATA={meta:{title:review.headings[0]?.title||review.paper,source_file:review.paper},claims:[],notes:[],paragraphs:[],refs:[],suggestions:[]};
- $('.pagetabs').hidden=true;
+ $('#openSources').hidden=true;
 }
 if(!DATA){document.body.textContent='No report data found.';return;}
 
@@ -1151,7 +1200,7 @@ document.addEventListener('keydown',function(e){
   var tag=(e.target&&e.target.tagName)||'';
   if(e.key==='Escape'){closeCard();return;}
   if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(!srcView.hidden||!citationsOn()||document.querySelector('dialog[open]'))return;
+  if(docView.hidden||!citationsOn()||document.querySelector('dialog[open]'))return;
   if(e.key==='j')go(1);else if(e.key==='k')go(-1);
 });
 
@@ -1496,36 +1545,46 @@ function renderNeedSrc(){
   box.append(act);
 }
 
-/* ---------- document and sources views ---------- */
-var docView=$('#docView'),srcView=$('#sourcesView'),paperY=0,cameFromDoc=false,pendingClaim=null;
+/* ---------- report pages ---------- */
+function layer(v){return v.type==="math"?"code":v.type;}
+const hasCode=review&&review.rows.some(r=>r.reviews.some(v=>layer(v)==="code"));
+$('#openCode').hidden=!hasCode;
+$('.pagetabs').hidden=!hasCitations&&!hasCode;
+var docView=$('#docView'),srcView=$('#sourcesView'),codeView=$('#codeView'),paperY=0,pendingClaim=null;
 function jumpTo(y){window.scrollTo({top:y,behavior:'instant'});}
-function showView(sources){
-  if(sources===!srcView.hidden)return;
+function syncView(){
+  const page=hasCitations&&location.hash==='#sources'?srcView:
+    hasCode&&location.hash==='#code-files'?codeView:docView;
+  if(!page.hidden)return;
   closeCard();
-  if(sources)paperY=window.scrollY;
-  [$('.toolbar'),docView,rail].forEach(function(e){e.hidden=sources;});
-  $('#needBand').hidden=sources||$('#needSrc').hidden;
-  $(sources?'#openSources':'#openResults').setAttribute('aria-current','page');
-  $(sources?'#openResults':'#openSources').removeAttribute('aria-current');
-  srcView.hidden=!sources;
-  if(sources){jumpTo(0);return;}
-  cameFromDoc=false;placeRail();
+  if(!docView.hidden)paperY=window.scrollY;
+  for(const [view,tab] of [[docView,'#openResults'],[srcView,'#openSources'],[codeView,'#openCode']]){
+    view.hidden=view!==page;
+    if(view.hidden)$(tab).removeAttribute('aria-current');
+    else $(tab).setAttribute('aria-current','page');
+  }
+  $('.toolbar').hidden=rail.hidden=docView.hidden;
+  $('#needBand').hidden=docView.hidden||$('#needSrc').hidden;
+  if(docView.hidden){jumpTo(0);return;}
+  placeRail();
   if(pendingClaim===null){jumpTo(paperY);return;}
   var i=pendingClaim;pendingClaim=null;
   items[i].el.scrollIntoView({block:'center',behavior:'instant'});focusItem(i,false);
 }
-function syncView(){showView(hasCitations&&location.hash==='#sources');}
+function visitPage(hash){
+  if(location.hash!==hash)history.pushState(null,'',hash||location.href.split('#')[0]);
+  syncView();
+}
 function openSources(needs,refId){
   if(needs!==null&&needs!==undefined)setNeedsOnly(needs);
-  if(location.hash!=='#sources'){cameFromDoc=true;location.hash='sources';}
-  showView(true);
+  visitPage('#sources');
   var row=refId&&document.getElementById('ref-'+refId);
   if(row)row.scrollIntoView({block:'center',behavior:'instant'});
 }
-function leaveSources(){if(cameFromDoc)history.back();else location.hash='';}
-function showClaim(i){if(!citationsOn())setCitations(true);pendingClaim=i;leaveSources();}
+function showClaim(i){if(!citationsOn())setCitations(true);pendingClaim=i;visitPage('');}
 $('#openSources').addEventListener('click',function(){openSources();});
-$('#openResults').addEventListener('click',function(){if(!srcView.hidden)leaveSources();});
+$('#openResults').addEventListener('click',function(){if(docView.hidden)visitPage('');});
+$('#openCode').addEventListener('click',function(){visitPage('#code-files');});
 window.addEventListener('hashchange',syncView);
 renderSrcLead();renderSrcFilter();renderSources();renderSugSum();renderNeedSrc();syncView();
 
@@ -1649,7 +1708,6 @@ function verificationLayers(data){
 const get=id=>document.getElementById(id);
 const modal=document.querySelector("dialog");
 const body=get("body");
-const layer=v=>v.type==="math"?"code":v.type;
 const names={code:"Code",tests:"Tests",results:"Results",changes:"Compare versions"};
 const glyph={code:"<>",tests:"T",results:"R",changes:"Δ"};
 const active=new Set();
@@ -1667,10 +1725,11 @@ function link(parent,label,url){
  if(url){el.href=url;el.target="_blank";el.rel="noopener noreferrer"}
  return el;
 }
-function source(parent,s){
+function source(parent,s,selected){
  const entry=add(parent,"div");
  entry.className="source";
  const block=add(entry,"details");
+ block.open=selected;
  add(block,"summary",s.title);
  link(entry,s.path.split("/").at(-1)+lineLabel(s),s.url).title=s.path;
  add(block,"small",s.path+" · "+s.commit.slice(0,10));
@@ -1738,7 +1797,7 @@ function statement(target,row){
  for(const el of area.querySelectorAll(".claim"))el.replaceWith(...el.childNodes);
  for(const el of area.querySelectorAll("[id]"))el.removeAttribute("id");
 }
-function assessment(v,type,row){
+function assessment(v,type,selected){
  const area=add(body,"section");
  const heading=add(area,"h4");
  heading.dataset.tone=toneOf(v);
@@ -1753,7 +1812,8 @@ function assessment(v,type,row){
  for(const suggestion of v.suggestions||[])add(area,"p","Suggested edit — "+suggestion);
  if(v.symbols)add(area,"strong","Equation symbols");
  for(const [symbol,value] of Object.entries(v.symbols||{}))add(area,"div",symbol+" → "+value);
- for(const id of v.sources)source(area,data.sources[id]);
+ const ids=selected?[selected,...v.sources.filter(id=>id!==selected)]:v.sources;
+ for(const id of ids)source(area,data.sources[id],id===selected);
  if(v.conditions||v.limitations||v.reviewer){
   const meta=add(area,"details");
   add(meta,"summary","How this was checked");
@@ -1762,7 +1822,7 @@ function assessment(v,type,row){
   if(v.reviewer)add(meta,"small",v.reviewer+" · "+v.date+" · "+human(v.scope));
  }
 }
-function show(target,row,type,reviews){
+function show(target,row,type,reviews,selected){
  get("title").textContent=[...new Set([names[type],row.section].filter(Boolean))].join(" · ");
  body.replaceChildren();
  const anchor=lineAnchor(row);
@@ -1770,7 +1830,7 @@ function show(target,row,type,reviews){
  statement(target,row);
  if(!row.reviews.length)add(body,"p","No assessment has been recorded for this passage.");
  for(const change of row.changes)add(body,"p",change);
- for(const v of reviews)assessment(v,type,row);
+ for(const v of reviews)assessment(v,type,selected);
  closeCard();
  modal.showModal();
  modal.scrollTop=0;
@@ -1786,6 +1846,12 @@ modal.addEventListener("click",event=>{
  if(pressedOutside&&outside(event))modal.close();
  pressedOutside=false;
 });
+function matchesVerdict(v,filter){
+ if(!filter)return true;
+ if(filter==="open")return needsReview(v);
+ if(filter==="stale")return v.state==="stale";
+ return v.state!=="stale"&&v.verdict===filter;
+}
 const findings=[];
 const tones=new Set();
 function marker(el,row,type,reviews){
@@ -1809,7 +1875,6 @@ function refresh(){
  findings.length=0;cursor=-1;tones.clear();
  if(!active.size)get("filter").value="";
  const filter=get("filter").value;
- const visible=v=>!filter||(filter==="open"?needsReview(v):v.state!=="stale"&&v.verdict===filter);
  data.rows.forEach((row,i)=>{
  const el=targets[i];el.replaceChildren();
  for(const type of Object.keys(names)){
@@ -1817,7 +1882,7 @@ function refresh(){
  if(type==="changes"){
  if((row.changes.length)&&(!filter||(filter==="open"&&row.issues.length)))marker(el,row,type,row.reviews.filter(v=>v.type!=="citations"));
  }else{
- const reviews=row.reviews.filter(v=>layer(v)===type&&visible(v));
+ const reviews=row.reviews.filter(v=>layer(v)===type&&matchesVerdict(v,filter));
  if(reviews.length)marker(el,row,type,reviews);
  }
  }
@@ -1855,6 +1920,141 @@ function refresh(){
  get("nextFinding").disabled=!findings.length;
  get("count").textContent=active.size?findings.length+(findings.length===1?" marker":" markers"):"";
 }
+// A finding can use several files. Each file lists it once, at its first matching excerpt.
+function buildCodeTree(){
+ const tree=get("codeTree"),search=get("codeSearch"),filter=get("codeFilter");
+ const checks=[],options=new Map(),opened=new Set();
+ const lower=text=>text.toLowerCase();
+ const sourceText=new Map();
+ for(const [id,s] of Object.entries(data.sources)){
+  sourceText.set(id,lower([s.repo,s.github,s.path+lineLabel(s),s.title,s.excerpt].join(" ")));
+ }
+ data.rows.forEach((row,i)=>{
+  for(const v of row.reviews){
+   if(layer(v)!=="code")continue;
+   options.set(v.state==="stale"?"stale":v.verdict,statusLabel(v));
+   const text=lower([row.text,row.section,v.reason,data.paper+lineLabel(row)].join(" "));
+   checks.push({row,v,i,text});
+  }
+ });
+ for(const [value,label] of options)add(filter,"option",label).value=value;
+
+ function branch(parent,name,id,kind,open){
+  const node=add(parent,"details");
+  node.className=kind;
+  node.open=open;
+  const summary=add(node,"summary");
+  add(summary,"span",name).className="pathName";
+  summary.addEventListener("click",()=>{
+   if(node.open)opened.delete(id);
+   else opened.add(id);
+  });
+  return {node,summary};
+ }
+ function tally(summary,n,one,many){
+  add(summary,"span",count(n,one,many)).className="treeTotal";
+ }
+ function finding(parent,{row,v,i,id}){
+  const s=id===undefined?null:data.sources[id];
+  const button=add(parent,"button");
+  button.className="codeFinding";
+  button.type="button";
+  button.setAttribute("aria-haspopup","dialog");
+  const title=add(button,"span");
+  const location=s&&s.start?"L"+lineLabel(s).slice(1)+" · ":"";
+  add(title,"strong",location+(s?s.title:row.section));
+  const passage=row.kind==="equation"?"Equation in "+row.section:row.text;
+  add(title,"small",data.paper+lineLabel(row)+" · "+passage);
+  const status=add(button,"span");
+  status.dataset.tone=toneOf(v);
+  key(status,status.dataset.tone);
+  status.append(statusLabel(v));
+  button.onclick=()=>show(targets[i],row,"code",[v],id);
+ }
+ function renderFolder(parent,folder,filtering){
+  const byName=([a],[b])=>a.localeCompare(b);
+  for(const [name,child] of [...folder.dirs].sort(byName)){
+   const open=filtering||opened.has(child.id);
+   const {node,summary}=branch(parent,name,child.id,child.kind,open);
+   tally(summary,child.filesBelow,"file","files");
+   renderFolder(node,child,filtering);
+  }
+  for(const [name,file] of [...folder.files].sort(byName)){
+   const {node,summary}=branch(parent,name,file.id,"file",opened.has(file.id));
+   tally(summary,file.entries.length,"finding","findings");
+   file.entries.sort((a,b)=>a.line-b.line||a.i-b.i);
+   const populate=()=>{for(const entry of file.entries)finding(node,entry);};
+   if(node.open)populate();
+   else node.addEventListener("toggle",populate,{once:true});
+  }
+ }
+ function folder(id,kind){
+  return {id,kind,dirs:new Map(),files:new Map(),filesBelow:0};
+ }
+ function insert(root,check,id,visited){
+  const s=data.sources[id];
+  const path=s.path.split("/"),file=path.pop();
+  const repo=(s.github||s.repo)+" · "+s.commit.slice(0,10);
+  const key=JSON.stringify([s.repo,s.commit,s.path]);
+  if(visited.has(key))return;
+  visited.add(key);
+  let parent=root;
+  const ancestors=[root];
+  for(const name of [repo,...path]){
+   if(!parent.dirs.has(name)){
+    const kind=parent===root?"repo":"folder";
+    const child=folder(parent.id+"/"+name,kind);
+    if(kind==="repo"&&initial)opened.add(child.id);
+    parent.dirs.set(name,child);
+   }
+   parent=parent.dirs.get(name);
+   ancestors.push(parent);
+  }
+  if(!parent.files.has(file)){
+   parent.files.set(file,{id:key,entries:[]});
+   for(const ancestor of ancestors)ancestor.filesBelow++;
+  }
+  parent.files.get(file).entries.push({...check,id,line:s.start||0});
+ }
+ let initial=true;
+ function render(){
+  const term=lower(search.value.trim()),root=folder("","root"),unlinked=[];
+  let total=0;
+  for(const check of checks){
+   if(!matchesVerdict(check.v,filter.value))continue;
+   const match=check.text.includes(term);
+   const visited=new Set();
+   for(const id of check.v.sources){
+    if(match||sourceText.get(id).includes(term))insert(root,check,id,visited);
+   }
+   if(!check.v.sources.length&&match)unlinked.push(check);
+   else if(!visited.size)continue;
+   total++;
+  }
+  const filtering=Boolean(term||filter.value);
+  const output=document.createDocumentFragment();
+  renderFolder(output,root,filtering);
+  if(unlinked.length){
+   const {node,summary}=branch(output,"No linked file","unlinked","file",opened.has("unlinked"));
+   tally(summary,unlinked.length,"finding","findings");
+   for(const item of unlinked)finding(node,item);
+  }
+  tree.replaceChildren(output);
+  get("treeCount").textContent=total?count(root.filesBelow,"file","files")+" · "+
+   count(total,"finding","findings")+(unlinked.length?" · "+unlinked.length+" without a file":""):
+   "No findings match. Try another search or filter.";
+  get("collapseCode").disabled=!total;
+  initial=false;
+ }
+ get("collapseCode").onclick=()=>{
+  opened.clear();
+  for(const item of tree.querySelectorAll("details[open]"))item.open=false;
+ };
+ search.oninput=render;
+ filter.onchange=render;
+ render();
+}
+if(hasCode)buildCodeTree();
 const verdicts=new Set(data.rows.flatMap(r=>r.reviews.filter(v=>v.type!=="citations").map(v=>v.verdict)));
 for(const verdict of verdicts)add(get("filter"),"option",statusLabel({verdict})).value=verdict;
 for(const [key,title] of Object.entries(names)){

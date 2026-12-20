@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -145,10 +145,13 @@ test("the same reader shows citations alone or alongside code", async t => {
     id:"s1", kind:"rewrite", claim_id:"c1", para:"p2", refs:["1"],
     original:claim.replace("₂","2"), suggested:"Lee (2025) measured oxygen.", rationale:"Use active voice.",
   }]));
+  writeFileSync(join(dir,"manifest.json"), JSON.stringify({ refs: { "1": {status:"missing"} } }));
   const built = run("build", "--work", dir);
   assert.equal(built.status, 0, built.stderr);
   await page.goto(pathToFileURL(output).href);
   assert.equal(await page.locator("#changes,#code").count(), 0);
+  assert.ok(await page.locator("#openCode").isHidden());
+  assert.ok(await page.locator("#needBand").isVisible());
   assert.equal(await page.locator("article math mfrac").count(), 1);
   assert.doesNotMatch(await page.locator("article").innerText(), /\\frac/);
   const highlight = page.locator("#paper .claim");
@@ -192,16 +195,117 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.equal(await page.locator("#sugSum").textContent(), "1 suggested edit.");
   await page.keyboard.press("Escape");
   await page.locator("#citations").click();
+  assert.deepEqual(await positions(page),before);
+  assert.ok(await page.locator("#needBand").isHidden());
   assert.equal(await highlight.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
   assert.equal(await page.locator(".marker").count(),1);
   await page.locator(".marker").click();
   assert.match(await page.locator("dialog").innerText(), /oxygen routine is missing/);
   await page.keyboard.press("Escape");
+  await page.locator("#citations").click();
+  const banner = await page.locator("#needBand").boundingBox();
+  const layers = await page.locator("#layers").boundingBox();
+  assert.ok(banner.y >= layers.y + layers.height);
+  assert.deepEqual(await positions(page),before);
+  await page.locator("#needSrc button").click();
+  await page.waitForSelector("#sourcesView:visible");
+  await page.locator("#openCode").click();
+  await page.locator("#codeTree summary").click();
+  await page.locator(".codeFinding").click();
+  assert.match(await page.locator("dialog").innerText(), /oxygen routine is missing/);
+  await page.keyboard.press("Escape");
+  await page.locator("#openResults").click();
+  assert.ok(await page.locator("#needBand").isVisible());
+  assert.equal(await page.locator("#code").getAttribute("aria-pressed"),"true");
   data.references_hash="changed";
   writeFileSync(map,JSON.stringify(data));
   assert.match(review().stderr,/unresolved items/);
   await page.reload();
   await page.getByRole("button",{name:"Compare versions"}).click();
   assert.match(await page.locator("article").innerText(),/bibliography changed/);
+  assert.deepEqual(errors,[]);
+});
+
+test("browse reviewed files, filter findings and open matching source lines", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "code-tree-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => {
+    const result = spawnSync("git", ["-C",dir,...args], {encoding:"utf8"});
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git("init","-q","-b","experiment");
+  const paper = join(dir,"study.md"), map = join(dir,"review.json"), output = join(dir,"report.html");
+  writeFileSync(paper, "The gain is doubled.\n\nThe signal is filtered.");
+  writeFileSync(join(dir,"gain.py"), "def gain(x):\n    return 2 * x\n");
+  mkdirSync(join(dir,"inputs"));
+  writeFileSync(join(dir,"inputs/settings.txt"), "gain=2");
+  git("add","gain.py","inputs/settings.txt");
+  git("config","user.name","Reviewer");
+  git("config","user.email","reviewer@example.org");
+  git("commit","-qm","test: record gain");
+  const commit = git("rev-parse","HEAD");
+  const run = (action,...args) => spawnSync("python3",[
+    "athetize/scripts/pl.py",action,paper,"--review",map,...args
+  ],{encoding:"utf8"});
+  const inventory = run("inventory");
+  assert.equal(inventory.status,0,inventory.stderr);
+  const data = JSON.parse(readFileSync(map));
+  const source = {repo:"lab",commit,role:"implementation",github:"example/lab"};
+  data.sources = {
+    head:{...source,path:"gain.py",start:1,end:1,title:"Function signature"},
+    gain:{...source,path:"gain.py",start:2,end:2,title:"Apply gain"},
+    config:{...source,path:"inputs/settings.txt",start:1,end:1,title:"Settings",role:"configuration"},
+  };
+  const review = {type:"code",scope:"static",reviewer:"Example",date:"2026-12-19",
+    conditions:"This comparison checks the source.",limitations:"No run log was provided."};
+  data.claims[0].reviews = [{...review,sources:["head","gain","config"],verdict:"supported",
+    reason:"The input is multiplied by two."}];
+  data.claims[1].reviews = [{...review,sources:["config"],verdict:"requires_runtime",
+    reason:"The filter depends on the run."}];
+  writeFileSync(map,JSON.stringify(data));
+  const record = run("record","--repo","lab="+dir);
+  assert.equal(record.status,0,record.stderr);
+  const result = run("review","--repo","lab="+dir,"--report",join(dir,"audit.json"),"--html",output);
+  assert.match(result.stderr,/unresolved items/);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:375,height:780}});
+  page.setDefaultTimeout(4000);
+  const errors = [];
+  page.on("pageerror",error=>errors.push(error.message));
+  const get = selector => page.locator(selector);
+  await page.goto(pathToFileURL(output).href);
+  assert.ok(await get("#openSources").isHidden());
+  await get("#openCode").click();
+  assert.equal(await get("#treeCount").innerText(),"2 files · 2 findings");
+  await get(".folder > summary").click();
+  await get(".folder .file > summary").click();
+  await get("#codeFilter").selectOption("open");
+  assert.equal(await get("#treeCount").innerText(),"1 file · 1 finding");
+  await get(".codeFinding").click();
+  assert.match(await get("dialog").innerText(),/filter depends on the run/);
+  await page.keyboard.press("Escape");
+  await get("#codeFilter").selectOption("supported");
+  await get("#codeSearch").fill("2 * x");
+  await get(".file > summary").click();
+  await get(".codeFinding").click();
+  assert.match(await get("dialog .statement").innerText(), /gain is doubled/);
+  assert.match(await get("dialog .source details[open]").innerText(), /return 2 \* x/);
+  assert.match(await get("dialog .source a").first().getAttribute("href"),/gain.py#L2$/);
+  await page.mouse.click(2,2);
+  assert.ok(await get("dialog").isHidden());
+  await get("#codeSearch").fill("gain is doubled");
+  assert.equal(await get("#treeCount").innerText(),"2 files · 1 finding");
+  await get("#collapseCode").click();
+  assert.equal(await get("#codeTree details[open]").count(),0);
+  await get("#codeSearch").fill("no matching path");
+  assert.match(await get("#treeCount").innerText(),/No findings match/);
+  await get("#codeSearch").fill("settings.txt");
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+  await page.reload();
+  assert.ok(await get("#codeView").isVisible());
+  await get("#openResults").click();
+  assert.ok(await get("#docView").isVisible());
   assert.deepEqual(errors,[]);
 });
