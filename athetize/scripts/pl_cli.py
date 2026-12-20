@@ -14,8 +14,15 @@ import pl_serve
 
 def _add_setup_commands(sub) -> None:
     """Add the subcommands that set up a check (doctor to merge-claims)."""
-    sub.add_parser("doctor").set_defaults(fn=pl_cmd_setup.cmd_doctor)
-    sub.add_parser("install-packages").set_defaults(fn=pl_packages.cmd_install_packages)
+    for name, fn in (
+        ("doctor", pl_cmd_setup.cmd_doctor),
+        ("install-packages", pl_packages.cmd_install_packages),
+    ):
+        cmd = sub.add_parser(name)
+        cmd.add_argument(
+            "--pdf", action="store_true", help="Check requirements for a PDF manuscript"
+        )
+        cmd.set_defaults(fn=fn)
     c = sub.add_parser("config")
     c.add_argument("action", choices=["set-email", "set-folder", "set-proxy", "show"])
     c.add_argument("value", nargs="?")

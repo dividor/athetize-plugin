@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pl_docx
 import pl_http
+import pl_pdf_display
 import pl_text
 from pl_docx_read import PICTURE_TYPES
 from pl_manuscript import display_equations
@@ -533,6 +534,15 @@ def build_data(
 
     # the reference list is shown too: its entries can carry suggested fixes
     body_paras = [_report_paragraph(p) for p in paper["paragraphs"]]
+    figures = _report_figures(work, body_paras)
+    if verified_items is None and paper["source_file"].lower().endswith(".pdf"):
+        path = work.p("manuscript.pdf")
+        if pl_text.sha256_file(path) != paper["sha256"]:
+            raise ValueError("The saved PDF has changed since ingest")
+        figures = pl_pdf_display.images(path, paper["paragraphs"])
+        for para in body_paras:
+            if para["id"] in figures:
+                para["figures"] = [{"file": para["id"], "alt": para["text"]}]
     word = word_export_name(paper)
     return {
         "meta": {
@@ -545,7 +555,7 @@ def build_data(
         },
         "paragraphs": body_paras,
         "tables": paper.get("tables", []),
-        "figures": _report_figures(work, body_paras),
+        "figures": figures,
         "suggestions": sugs,
         "claims": out_claims,
         "notes": out_notes,
@@ -569,6 +579,11 @@ def safe_json_for_html(obj) -> str:
 
 def build_report(work: Work, out: Path | None = None) -> Path:
     """Write the HTML report (the template with the report data put in) and return its path."""
+    out = out or work.p("report.html")
+    if out.exists():
+        with out.open("rb") as previous:
+            if b"data-code-review" in previous.read(120):
+                raise ValueError("Use review with --citations to preserve code findings.")
     template = (Path(__file__).resolve().parent.parent / "templates" / "report.html").read_text(
         "utf-8"
     )
@@ -582,6 +597,5 @@ def build_report(work: Work, out: Path | None = None) -> Path:
         ]
         if formulas:
             html = html.replace("<!--EQUATIONS-->", display_equations(formulas), 1)
-    out = out or work.p("report.html")
     Path(out).write_text(html, "utf-8")
     return Path(out)

@@ -6,7 +6,7 @@ import re
 from datetime import date
 
 from pl_evidence import REVISION, check_path
-from pl_manuscript import digest
+from pl_manuscript import passage_hash
 from pl_verify import VERDICTS
 
 ROLES = {
@@ -108,7 +108,9 @@ def validate_review(data: dict) -> None:
     used: set[str] = set()
     for item in data["claims"]:
         required(item, "id", "kind", "text", "hash")
-        if item["id"] in ids or item["hash"] != digest(item["kind"] + "\n" + item["text"]):
+        if item["id"] in ids or item["hash"] != passage_hash(
+            item["kind"], item["text"], item.get("image_hash", "")
+        ):
             raise ValueError("Duplicate ID or invalid passage fingerprint")
         ids.add(item["id"])
         pending = item.get("pending", [])

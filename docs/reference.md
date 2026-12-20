@@ -12,14 +12,19 @@ Python 3.9 or newer. The helper scripts use the standard library plus a few smal
 | Typeset Markdown display equations | Pandoc 3.8 and `defusedxml` | Install Pandoc separately |
 | Review code or compare versions | Git, the local history and `defusedxml` | Also install Pandoc 3.8 for Markdown or LaTeX |
 | Check a Word (.docx) paper, or use Word and XML sources | `defusedxml` | `pip install defusedxml` |
-| Check a PDF paper, or use PDF sources | any one of `pymupdf` (fastest), poppler's `pdftotext`, or `pypdf` | `pip install pymupdf` |
+| Check a searchable PDF manuscript | `pymupdf` for page layout and equations | Ask Athetize to install it |
+| Use PDF sources | any one of `pymupdf` (fastest), poppler's `pdftotext`, or `pypdf` | `pip install pymupdf` |
 | Export suggested edits as Word tracked changes | `lxml` | `pip install lxml` |
-| Read scanned PDFs | the `tesseract` and `pdftoppm` command-line tools | your package manager |
+| Read scanned sources | the `tesseract` and `pdftoppm` command-line tools | your package manager |
 
 Install the Python dependencies in a virtual environment with
 `python3 -m pip install -r athetize/scripts/requirements.txt` from the repository root.
 The helper can check for missing packages with `python3 athetize/scripts/pl.py doctor`.
+For a PDF manuscript, add `--pdf` to `doctor` and, after consent, `install-packages`.
 This command also tests access to the reference services.
+The PDF reader needs selectable text. Check that the report captured the columns,
+the reference section and numbered equations. Images of tables preserve their appearance
+but their cells do not receive individual citation highlights.
 
 See [installation for Claude and Codex](../README.md#install). Both use the same
 skills, helper and HTML reader. In Codex the skills direct the client to read

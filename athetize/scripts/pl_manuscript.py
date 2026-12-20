@@ -13,6 +13,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
 import pl_ingest
+import pl_pdf_display
 from pl_equations import stack_equations
 from pl_xml import parse_xml
 
@@ -137,10 +138,21 @@ def _secure(node: ET.Element, parent: Path, base: str) -> None:
 
 def _plain(path: Path) -> ET.Element:
     article = ET.Element("article")
-    for para in pl_ingest.ingest(path)["paragraphs"]:
+    paras = pl_ingest.ingest(path)["paragraphs"]
+    if path.suffix.lower() == ".pdf":
+        images = pl_pdf_display.images(path, paras)
+        for para in paras:
+            pl_pdf_display.append_node(article, para, images)
+        return article
+    for para in paras:
         tag = "h2" if para["kind"] == "heading" else "p"
         ET.SubElement(article, tag).text = para["text"]
     return article
+
+
+def passage_hash(kind: str, text: str, image_hash: str = "") -> str:
+    """A revised PDF equation can keep the same number while the formula changes."""
+    return digest(kind + "\n" + text + ("\n" + image_hash if image_hash else ""))
 
 
 def label(node: ET.Element) -> str:
@@ -182,7 +194,7 @@ def _parts(node: ET.Element):
     if node.tag == "p" and node.find('math[@display="block"]') is not None:
         yield from _split_display(node)
         return
-    if node.tag != "p" or len(node) or not node.text:
+    if node.tag != "p" or len(node) or not node.text or node.get("data-para"):
         yield node
         return
     pieces = re.split(r"(?<=[.!?])(?=\s+[A-Z\u0391-\u03a9\u2133])", node.text)
@@ -191,6 +203,18 @@ def _parts(node: ET.Element):
         part = ET.SubElement(node, "span")
         part.text = piece
         yield part
+
+
+def _pdf_details(node: ET.Element) -> dict:
+    if "data-page" not in node.attrib:
+        return {}
+    details: dict = {"page": int(node.attrib["data-page"]), "para": node.attrib["data-para"]}
+    if node.get("data-end-page"):
+        details["end_page"] = int(node.attrib["data-end-page"])
+    img = node.find("img")
+    if img is not None:
+        details["image_hash"] = digest(img.attrib["src"])
+    return details
 
 
 @dataclass
@@ -211,10 +235,13 @@ class Paper:
         if node.find('math[@display="block"]') is not None:
             kind = "equation"
         elif node.find("img") is not None:
-            kind = "caption"
-        fingerprint = digest(kind + "\n" + text)
+            kind = "equation" if node.get("data-visual") == "equation" else "caption"
+        details = _pdf_details(node)
+        fingerprint = passage_hash(kind, text, details.get("image_hash", ""))
         key = digest(section + "\n" + fingerprint)[:20]
-        self.items.append(dict(id=key, section=section, kind=kind, text=text, hash=fingerprint))
+        self.items.append(
+            dict(id=key, section=section, kind=kind, text=text, hash=fingerprint, **details)
+        )
         if lines:
             self.items[-1].update(start=min(lines), end=max(lines))
         self.targets.append(node[-1] if node.tag == "tr" else node)
@@ -334,7 +361,7 @@ def _inventory(paper: Paper, locations: dict, end_before: str) -> None:
                 dict(title=section, level=int(node.tag[1]), anchor=node.get("id"))
             )
             level = int(node.tag[1])
-            if section.casefold() in {"references", "bibliography", "works cited"}:
+            if pl_ingest.REF_HEAD.fullmatch(section):
                 bibliography = level
             elif level <= bibliography:
                 bibliography = 0

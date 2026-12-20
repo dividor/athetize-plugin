@@ -4,6 +4,13 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.9] - 2026-12-20
+
+### Fixed
+- Give Athetize a paper and a code location to check both. It asks about missing references and delivers one report.
+- PDF checks use the original file. Athetize keeps page numbers and shows recognized numbered equations as they appear in the paper. It distinguishes a table column called “Reference” from the bibliography.
+- Changing a formula without changing its number now invalidates the previous PDF finding.
+
 ## [0.9.8] - 2026-12-20
 
 ### Documentation

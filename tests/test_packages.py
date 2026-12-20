@@ -43,7 +43,7 @@ class MissingPackagesTests(unittest.TestCase):
             self.assertEqual(pl_packages.missing_packages(), [])
 
     def test_every_package_says_what_it_is_for(self):
-        self.assertEqual(sorted(pl_packages.NEEDED_FOR), ["defusedxml", "lxml", "pypdf"])
+        self.assertEqual(sorted(pl_packages.NEEDED_FOR), ["defusedxml", "lxml", "pymupdf", "pypdf"])
 
 
 class PipCommandTests(unittest.TestCase):

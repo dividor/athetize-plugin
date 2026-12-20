@@ -413,7 +413,16 @@ dialog button{font:500 14px/1.4 var(--font-heading);border:1px solid var(--line)
 #layers:empty{display:none}
 #coverage{flex-basis:100%}
 #reviewText{min-width:0}
-#reviewText img{max-width:100%}
+#reviewText img,.statement img{max-width:100%;height:auto}
+#reviewText [data-visual] img{max-width:92%;vertical-align:middle}
+#reviewText [data-visual]{text-align:center}
+@media(max-width:600px){
+ #reviewText [data-visual=equation]{overflow-x:auto;text-align:left}
+ #reviewText [data-visual=equation] img,.statement img{max-width:none;width:min(155%,620px)}
+ #reviewText [data-visual=equation] [data-item]{display:block;position:sticky;left:0;width:max-content}
+}
+#reviewText details summary{cursor:pointer;font:15px var(--font-body);color:var(--muted)}
+#reviewText details div{font:14px/1.5 var(--font-body);margin:.5em 0}
 #reviewText table,.statement table{max-width:100%;overflow:auto;display:block;border-collapse:collapse;font:14px/1.45 var(--font-body);margin:1.6em 0}
 #reviewText :is(th,td),.statement :is(th,td){padding:.5em .65em;border-bottom:1px solid var(--line);text-align:left}
 #reviewText th,.statement th{background:var(--soft)}
@@ -755,7 +764,7 @@ function addFigures(list,host){
   (list||[]).forEach(function(f){
     var src=(DATA.figures||{})[f.file];
     if(!src){host.append(el('div','nofig','A picture in the paper is not shown here.'));return;}
-    var img=el('img','docfig');img.src=src;img.alt='Picture from the paper';
+    var img=el('img','docfig');img.src=src;img.alt=f.alt||'Picture from the paper';
     if(f.w&&f.h){img.width=Math.round(f.w*FIGURE_SCALE);img.height=Math.round(f.h*FIGURE_SCALE);}
     host.append(img);
   });
@@ -896,6 +905,7 @@ function formattedPaper(data){
  paper.replaceChildren(sw,rich);
 }
 function lineLabel(s){
+ if(s.page)return " · p. "+s.page+(s.end_page?"–"+s.end_page:"");
  return s.start?":"+s.start+(s.end===s.start?"":"–"+s.end):"";
 }
 function lineAnchor(s){
@@ -1840,7 +1850,7 @@ function statement(target,row){
  area.className="statement";
  // The manuscript already has sanitized MathML. Keep it in the dialog as well.
  const original=row.kind==="row"?target.closest("tr"):target.parentElement;
- if(row.kind!=="row"&&!original.querySelector("math")){
+ if(row.kind!=="row"&&!original.querySelector("math,img")){
   area.textContent=row.text;
   return;
  }
@@ -2020,7 +2030,7 @@ function buildCodeTree(){
   const title=add(button,"span");
   const location=s&&s.start?"L"+lineLabel(s).slice(1)+" · ":"";
   add(title,"strong",location+(s?s.title:row.section));
-  const passage=row.kind==="equation"?"Equation in "+row.section:row.text;
+  const passage=row.kind==="equation"&&!row.image_hash?"Equation in "+row.section:row.text;
   add(title,"small",data.paper+lineLabel(row)+" · "+passage);
   const status=add(button,"span");
   status.dataset.tone=toneOf(v);

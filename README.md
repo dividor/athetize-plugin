@@ -83,18 +83,24 @@ equations. See the [requirements by file type](docs/reference.md).
 
 ## Check a paper
 
-Ask for the checks you want when you start. Here is a combined request.
+Give Athetize the paper and the location of the code.
 
 ```text
-Check the citations in study.md. I have some of the source PDFs in ~/Papers.
-Compare the methods and equations with the code in ../model at HEAD.
-Show me the evidence for each finding in one HTML report.
+Athetize, check paper.pdf and ./model.
 ```
 
-For citations alone, give Athetize the paper and any sources you already have.
-For code alone, supply the manuscript and a local Git repository. Name the commit
-used for the study if you know it. `HEAD` means the checked-out revision. To check
-what actually ran, include the settings, logs and outputs from that run.
+You can also give a GitHub repository URL. Athetize checks the citations and
+compares the paper with the code in one HTML report. If full texts are missing,
+it asks whether to add sources or continue. You can always add them later.
+
+With just the paper, Athetize checks citations. Say “code only” to skip citations.
+For a code check it uses the checked-out Git commit unless you specify a revision.
+To check what ran, include the settings, logs and outputs from that run.
+
+For PDF manuscripts, use the original searchable file. Athetize uses PyMuPDF to
+keep page locations and show recognized numbered equations as printed. Review
+the imported text, especially columns, captions and tables. Scans need selectable
+text first. Athetize does not read citations inside images.
 
 - Open **Text**. **Citation Check** shows highlighted sentences. Hover or tap to read the quoted evidence. **Sources** lists the references and any missing full texts.
 - Select **Code Check** to show markers beside the text and equations. Open a marker for the reason, paper location and matching lines. When GitHub links are available, the filename opens the reviewed range and a line number opens that specific line at the reviewed commit.
@@ -170,7 +176,7 @@ The Word copy, open in Microsoft Word:
 ## What it runs, sends and fetches
 
 - **Scientific reviews.** The local helper reads selected Git files and uses Pandoc for Markdown and LaTeX. It writes a review map, a JSON report and optionally an HTML paper. Both reports contain the reviewed excerpts. Keep them private unless you have permission to share them.
-- **Runs.** Python scripts run in your selected environment. With your agreement the helper uses `pip` to install missing packages (`defusedxml`, `lxml` or `pypdf`) from PyPI (`pypi.org`). It can use `pdftotext`, `pdftoppm` and `tesseract` to read PDFs. When you add sources, a local helper serves the report on `127.0.0.1`. On a Mac it opens the file chooser through `osascript`. It stops when you finish, or after two hours of inactivity.
+- **Runs.** Python scripts run in your selected environment. With your agreement the helper uses `pip` to install missing packages (`defusedxml`, `lxml`, `pymupdf` or `pypdf`) from PyPI (`pypi.org`). It can use `pdftotext`, `pdftoppm` and `tesseract` to read PDFs. When you add sources, a local helper serves the report on `127.0.0.1`. On a Mac it opens the file chooser through `osascript`. It stops when you finish, or after two hours of inactivity.
 - **Sends.** Reference details only (titles, authors, DOIs), to find the sources: Crossref (`api.crossref.org`), OpenAlex (`api.openalex.org`), Europe PMC (`www.ebi.ac.uk`), arXiv (`arxiv.org`, `export.arxiv.org`), ERIC (`api.ies.ed.gov`, `files.eric.ed.gov`), Semantic Scholar (`api.semanticscholar.org`) and, if you set a contact email, Unpaywall (`api.unpaywall.org`). The email, when set, goes to these services as their contact address.
 - **Fetches.** Full text from open-access copies, from addresses printed in a reference, and from files or addresses you provide.
 - **Writes.** A `<paper>-check` folder next to your paper, and `~/.athetize/config.json` for settings.

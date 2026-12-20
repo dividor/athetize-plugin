@@ -58,7 +58,12 @@ def _citation(
 
 def _locate(rows: list[dict], claim: dict) -> dict:
     text = pl_text.clean_extracted(claim["text"])
-    matches = [row for row in rows if text in pl_text.clean_extracted(row["text"])]
+    matches = [
+        row
+        for row in rows
+        if ("para" not in row or row["para"] == claim["para"])
+        and text in pl_text.clean_extracted(row["text"])
+    ]
     if len(matches) != 1:
         raise ValueError(f"Cannot locate citation {claim['id']} uniquely in the reader")
     return matches[0]

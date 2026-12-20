@@ -67,6 +67,7 @@ def _page(paper: Paper, report: dict) -> str:
         "utf-8"
     )
     article = ET.tostring(paper.article, encoding="unicode", method="html")
+    template = template.replace('<html lang="en">', '<html lang="en" data-code-review>', 1)
     shell = template.replace(
         "/*__ATHETIZE_DATA__*/null", safe_json_for_html(dict(report, headings=headings))
     )
