@@ -85,7 +85,7 @@ declared evidence and automatic migration of reviewed replacements remain open.
   A single blinded trial on the synthetic JavaScript signal filter found all eight
   planted errors and accepted four controls. That gives zero false positives and
   zero false negatives on this fixture only. See the acoustics example for details.
-- [x] The reader combines validated citations and independent code, math, tests,
+- [x] The reader combines validated citations with code (including equations), tests,
   results and change markers. A changed dependency leaves its own layer open after
   refresh even when another assessment remains current. The original stays intact.
 - [x] A second, independent Python project supplied 56 passages and four excerpts.

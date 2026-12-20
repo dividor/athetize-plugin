@@ -7,6 +7,7 @@ import pytest
 import pl_ingest
 from pl_manuscript import display_equations, read_paper
 from pl_overlay_citations import _locate
+from pl_science import _combine_equations
 
 
 def test_markdown_contents_table_citations_and_reference_subheadings(tmp_path):
@@ -44,3 +45,14 @@ def test_display_equations_keep_fraction_and_integral():
     assert "∫" in markup
     with pytest.raises(ValueError, match="typeset"):
         display_equations(["No equation"])
+
+
+def test_equation_key_attaches_only_to_the_same_code_finding():
+    code = dict(type="code", reason="Same ratio", reviewer="A", sources=["ratio"])
+    equation = dict(code, type="math", reviewer="B", symbols={"x": "numerator"})
+    other = dict(equation, sources=["scale"])
+    assert _combine_equations([equation, other, code.copy()]) == [
+        other,
+        dict(code, symbols=equation["symbols"], symbol_reviewer="B"),
+    ]
+    assert _combine_equations([equation]) == [equation]

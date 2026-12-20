@@ -4,6 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-19
+
+### Changed
+- Code now includes equation checks and the key to the symbols. When an equation repeats the same code finding, the report counts it once.
+- Suggested edits for Markdown papers no longer offer Word export controls.
+
 ## [0.9.2] - 2026-12-19
 
 ### Changed

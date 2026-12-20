@@ -143,7 +143,7 @@ Add a `reviews` array to a claim. Here is one assessment.
 
 ```json
 {
-  "type": "math",
+  "type": "code",
   "scope": "static",
   "verdict": "supported",
   "sources": ["ratio"],
@@ -156,7 +156,9 @@ Add a `reviews` array to a claim. Here is one assessment.
 }
 ```
 
-Types are `code`, `math`, `tests` and `results`. Import citations only from the
+Use `code` with `symbols` for equations. The reader also shows existing `math`
+assessments under Code. Use `tests` and `results` for those checks.
+Import citations only from the
 checked workspace. Verdicts are `supported`, `partially_supported`, `overstated`,
 `unsupported`, `contradicted`, `unverifiable`, `interpretation` and
 `requires_runtime`. Include `correction` for an evidence-bounded suggestion.

@@ -949,6 +949,7 @@ function sugBlock(sg){
   if(sg.rationale)b.append(el('p','why',sg.rationale));
   var act=el('div','act');
   if(sg.suggested){var cp=el('button',null,'Copy new text');cp.type='button';cp.addEventListener('click',function(){copyText(sg.suggested,cp);});act.append(cp);}
+  if(!/\.docx$/i.test(DATA.meta.source_file)){b.append(act);return b;}
   var tg=el('button',null,EXCL[sg.id]?'Excluded from Word export':'Included in Word export');tg.type='button';tg.setAttribute('aria-pressed',EXCL[sg.id]?'false':'true');
   tg.addEventListener('click',function(){if(EXCL[sg.id])delete EXCL[sg.id];else EXCL[sg.id]=1;var off=!!EXCL[sg.id];
     b.classList.toggle('off',off);tg.textContent=off?'Excluded from Word export':'Included in Word export';tg.setAttribute('aria-pressed',off?'false':'true');saveExcl();});
@@ -957,8 +958,9 @@ function sugBlock(sg){
 }
 function renderSugSum(){var box=document.getElementById('sugSum');if(!box)return;box.textContent='';
   var all=DATA.suggestions||[];if(!all.length)return;
+  if(!/\.docx$/i.test(DATA.meta.source_file)){box.textContent=all.length+(all.length===1?' suggested edit.':' suggested edits.');return;}
   var ex=all.filter(function(x){return EXCL[x.id];}).map(function(x){return x.id;});
-  box.append(document.createTextNode(all.length+(all.length===1?' suggested edit (':' suggested edits (')+(all.length-ex.length)+' included in the Word export). Ask Claude to export them to Word as tracked changes'+(ex.length?', excluding: '+ex.join(', '):'')+'.'));
+  box.append(document.createTextNode(all.length+(all.length===1?' suggested edit (':' suggested edits (')+(all.length-ex.length)+' included in the Word export). Ask Athetize to export them to Word as tracked changes'+(ex.length?', excluding: '+ex.join(', '):'')+'.'));
   if(ex.length){var c=el('button',null,'Copy exclusion list');c.type='button';c.addEventListener('click',function(){copyText('Export suggestions to Word, excluding '+ex.join(', '),c);});box.append(c);}
 }
 function pill(text,color,solid){var p=el('span','pill'+(solid?' solid':''),text);p.style.setProperty('--c',color);return p;}
@@ -1647,8 +1649,9 @@ function verificationLayers(data){
 const get=id=>document.getElementById(id);
 const modal=document.querySelector("dialog");
 const body=get("body");
-const names={code:"Code",math:"Math",tests:"Tests",results:"Results",changes:"Compare versions"};
-const glyph={code:"<>",math:"∑",tests:"T",results:"R",changes:"Δ"};
+const layer=v=>v.type==="math"?"code":v.type;
+const names={code:"Code",tests:"Tests",results:"Results",changes:"Compare versions"};
+const glyph={code:"<>",tests:"T",results:"R",changes:"Δ"};
 const active=new Set();
 const targets=[];
 for(const target of document.querySelectorAll("article [data-item]"))targets[Number(target.dataset.item)]=target;
@@ -1740,7 +1743,7 @@ function assessment(v,type,row){
  const heading=add(area,"h4");
  heading.dataset.tone=toneOf(v);
  key(heading,toneOf(v));
- heading.append((type==="changes"?names[v.type]+" · ":"")+statusLabel(v));
+ heading.append((v.type==="math"?"Equation · ":type==="changes"?names[v.type]+" · ":"")+statusLabel(v));
  if(v.state==="stale"||v.retracted){
   add(area,"p","The earlier assessment was “"+human(v.verdict)+"”. Check the evidence again before relying on it.");
  }
@@ -1748,12 +1751,14 @@ function assessment(v,type,row){
  add(area,"p",v.reason).className="reason";
  if(v.correction)add(area,"p","Suggested edit — "+v.correction);
  for(const suggestion of v.suggestions||[])add(area,"p","Suggested edit — "+suggestion);
+ if(v.symbols)add(area,"strong","Equation symbols");
  for(const [symbol,value] of Object.entries(v.symbols||{}))add(area,"div",symbol+" → "+value);
  for(const id of v.sources)source(area,data.sources[id]);
  if(v.conditions||v.limitations||v.reviewer){
   const meta=add(area,"details");
   add(meta,"summary","How this was checked");
   for(const note of [v.conditions,v.limitations])if(note)add(meta,"p",note);
+  if(v.symbol_reviewer)add(meta,"p","Symbol mapping by "+v.symbol_reviewer);
   if(v.reviewer)add(meta,"small",v.reviewer+" · "+v.date+" · "+human(v.scope));
  }
 }
@@ -1812,7 +1817,7 @@ function refresh(){
  if(type==="changes"){
  if((row.changes.length)&&(!filter||(filter==="open"&&row.issues.length)))marker(el,row,type,row.reviews.filter(v=>v.type!=="citations"));
  }else{
- const reviews=row.reviews.filter(v=>v.type===type&&visible(v));
+ const reviews=row.reviews.filter(v=>layer(v)===type&&visible(v));
  if(reviews.length)marker(el,row,type,reviews);
  }
  }
@@ -1853,7 +1858,7 @@ function refresh(){
 const verdicts=new Set(data.rows.flatMap(r=>r.reviews.filter(v=>v.type!=="citations").map(v=>v.verdict)));
 for(const verdict of verdicts)add(get("filter"),"option",statusLabel({verdict})).value=verdict;
 for(const [key,title] of Object.entries(names)){
- if(key==="changes"?!data.summary.compared:!data.rows.some(r=>r.reviews.some(v=>v.type===key)))continue;
+ if(key==="changes"?!data.summary.compared:!data.rows.some(r=>r.reviews.some(v=>layer(v)===key)))continue;
  const b=add(get("layers"),"button",title); b.id=key;
  b.setAttribute("aria-pressed","false");
  b.onclick=()=>{if(active.has(key))active.delete(key);else active.add(key);b.setAttribute("aria-pressed",String(active.has(key)));refresh()};

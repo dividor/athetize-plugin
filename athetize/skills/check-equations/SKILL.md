@@ -22,6 +22,8 @@ Use the check-code skill for scope, repositories, review format and output. Do n
    boundary conditions, clipping, floors, conservation and approximations where applicable.
    Identify the conditions under which an approximation matters. Quantify an effect only
    with observed data. Request a derivation, convergence study or runtime trace if needed.
-5. Save a math review with symbols and term-by-term reasoning. Keep code and experiment
-   assessments separate. A correct formula on an unused path does not support a run.
+5. Save the symbol map in `symbols` on the same `code` finding as the term-by-term
+   reasoning. Do not duplicate that finding as another review. State which derivations,
+   dimensions and limiting cases you checked and which remain open. A symbol map alone
+   does not establish equivalence. Keep implementation and experiment assessments separate. A correct formula on an unused path does not support a run.
    Explain exactly what remains uncertain. Report this as screening evidence.

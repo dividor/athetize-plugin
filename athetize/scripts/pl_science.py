@@ -73,6 +73,26 @@ def _page(paper: Paper, report: dict) -> str:
     return shell.replace("<!--ARTICLE-->", article, 1)
 
 
+def _combine_equations(reviews: list[dict]) -> list[dict]:
+    """Keep distinct assessments, folding repeated equation findings into Code."""
+    combined = list(reviews)
+    for equation in reviews:
+        if equation["type"] != "math" or not equation.get("symbols"):
+            continue
+        for code in combined:
+            if code["type"] != "code" or code.get("symbols"):
+                continue
+            expected = dict(
+                code, type="math", symbols=equation["symbols"], reviewer=equation["reviewer"]
+            )
+            if equation == expected:
+                code["symbols"] = equation["symbols"]
+                code["symbol_reviewer"] = equation["reviewer"]
+                combined.remove(equation)
+                break
+    return combined
+
+
 def _problems(row: dict) -> list[str]:
     result = []
     if row["status"] not in {"unchanged", "moved"}:
@@ -106,6 +126,7 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
                     reason="Evidence changed. Review this layer again.",
                 )
             )
+        row["reviews"] = _combine_equations(row["reviews"])
         row["issues"] = _problems(row)
         for review in row["reviews"]:
             label = "stale" if review["state"] == "stale" else review["verdict"]

@@ -56,8 +56,10 @@ require another check. Keep using the citation workflow for suggested edits and 
 
 The same Fact Checker shows every layer. Citations start highlighted. Hover over a
 sentence or tap it to read the source card. Use the original filters, **Sources**
-and **Suggested Edits** as usual. Select **Code** or **Math** to add markers
-beside the text. **Compare versions** summarizes differences when you compare
+and **Suggested Edits** as usual. Select **Code** to see the implementation and
+equation checks together. Open an equation marker to see how its symbols
+correspond to variables in the source. A symbol key alone does not verify
+a derivation or the units. **Compare versions** summarizes differences when you compare
 against a saved review. The controls only display checks already performed.
 Store the HTML beside the citation workspace’s `paper.json` so local files open
 from the **Sources** tab.

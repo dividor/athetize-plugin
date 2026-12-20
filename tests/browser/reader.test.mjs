@@ -37,6 +37,10 @@ The ratio may explain the trend.
       conditions: "Only the paper was supplied.", limitations: "No observations were supplied.",
     }];
   }
+  data.claims[0].reviews.push({
+    ...data.claims[0].reviews[0], type: "math", symbols: { x: "numerator" },
+  });
+  data.claims[2].reviews[0].type = "math";
   writeFileSync(map, JSON.stringify(data));
   const result = run("review", "--report", join(dir, "audit.json"), "--html", page);
   assert.equal(result.status, 1);
@@ -74,7 +78,7 @@ for (const width of [375, 1100]) {
     assert.equal(color, "rgb(74, 116, 144)");
     const before = await positions(page);
     assert.equal(before.length, 3);
-    assert.equal(await page.locator("#changes, #citations").count(), 0);
+    assert.equal(await page.locator("#changes, #citations, #math").count(), 0);
     assert.ok(before.every(([, x, , w]) => w > 0 && x + w <= width));
     assert.equal(await page.locator(".marker").count(), 0);
     await page.locator("#code").click();
@@ -89,6 +93,8 @@ for (const width of [375, 1100]) {
     assert.doesNotMatch(await dialog.innerText(), /\\frac/);
     assert.match(await dialog.innerText(), /Unverified.*The calculation is missing/s);
     assert.match(await dialog.innerText(), /article.md:3/);
+    assert.match(await dialog.innerText(), /x → numerator/);
+    assert.equal(await dialog.locator("h4").count(), 1);
     await dialog.locator("h4").click();
     assert.ok(await dialog.isVisible());
     await page.mouse.click(3, 3);
@@ -99,6 +105,7 @@ for (const width of [375, 1100]) {
     assert.ok(!(await dialog.isVisible()));
     await page.locator(".marker").last().click();
     assert.equal(await dialog.locator("tr math").count(), 1);
+    assert.match(await dialog.innerText(), /Equation · Unverified/);
     assert.equal(await dialog.locator(".marker").count(), 0);
     await dialog.locator("button").click();
     await page.locator("#filter").selectOption("open");
@@ -133,6 +140,10 @@ test("the same reader shows citations alone or alongside code", async t => {
   }]));
   writeFileSync(join(dir,"claims.json"), JSON.stringify([{
     id:"c1", para:"p2", text:claim.replace("₂","2"), type:"empirical", cites:["1"],
+  }]));
+  writeFileSync(join(dir,"suggestions.json"), JSON.stringify([{
+    id:"s1", kind:"rewrite", claim_id:"c1", para:"p2", refs:["1"],
+    original:claim.replace("₂","2"), suggested:"Lee (2025) measured oxygen.", rationale:"Use active voice.",
   }]));
   const built = run("build", "--work", dir);
   assert.equal(built.status, 0, built.stderr);
@@ -176,6 +187,9 @@ test("the same reader shows citations alone or alongside code", async t => {
   await highlight.click();
   await page.waitForSelector("#card.open");
   assert.match(await page.locator("#card").innerText(), /study.md:3/);
+  assert.match(await page.locator("#card").innerText(), /Copy new text/);
+  assert.doesNotMatch(await page.locator("#card").innerText(), /Word export/);
+  assert.equal(await page.locator("#sugSum").textContent(), "1 suggested edit.");
   await page.keyboard.press("Escape");
   await page.locator("#citations").click();
   assert.equal(await highlight.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
