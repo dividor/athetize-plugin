@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+from collections import Counter, defaultdict
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -12,7 +13,8 @@ from pl_compare import compare
 from pl_evidence import Repository, inspect_source
 from pl_manuscript import Paper, digest, read_paper
 from pl_overlay_citations import add_citations
-from pl_report import safe_json_for_html
+from pl_report import build_data, safe_json_for_html
+from pl_text import sha256_file
 from pl_validate import validate_review
 from pl_workspace import Work, jsave
 
@@ -61,11 +63,13 @@ def _page(paper: Paper, report: dict) -> str:
     headings = [dict(h, anchor="paper-" + h["anchor"]) for h in paper.headings]
     for i, node in enumerate(paper.targets):
         ET.SubElement(node, "span", {"data-item": str(i)})
-    template = (Path(__file__).resolve().parents[1] / "templates" / "reader.html").read_text(
+    template = (Path(__file__).resolve().parents[1] / "templates" / "report.html").read_text(
         "utf-8"
     )
     article = ET.tostring(paper.article, encoding="unicode", method="html")
-    shell = template.replace("/*DATA*/null", safe_json_for_html(dict(report, headings=headings)))
+    shell = template.replace(
+        "/*__ATHETIZE_DATA__*/null", safe_json_for_html(dict(report, headings=headings))
+    )
     return shell.replace("<!--ARTICLE-->", article, 1)
 
 
@@ -87,8 +91,10 @@ def _problems(row: dict) -> list[str]:
 
 def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) -> None:
     rows, removed = compare(data["claims"], paper.items, sources)
+    references = None
     if args.citations:
-        add_citations(Work(args.citations), args.paper, rows)
+        references, verified = add_citations(Work(args.citations), args.paper, rows)
+    totals: dict[str, Counter] = defaultdict(Counter)
     for row in rows:
         for layer in row.get("pending", []):
             row["reviews"].append(
@@ -101,9 +107,19 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
                 )
             )
         row["issues"] = _problems(row)
+        for review in row["reviews"]:
+            label = "stale" if review["state"] == "stale" else review["verdict"]
+            totals[review["type"]][label] += 1
     references_changed = data["references_hash"] != digest("\n".join(paper.references))
     summary = dict(
+        compared=bool(
+            args.target or removed or references_changed or any(r["changes"] for r in rows)
+        ),
         references_changed=references_changed,
+        references=references,
+        verdicts=totals,
+        paper_changes=sum(r["status"] != "unchanged" for r in rows),
+        source_changes=sum(s["state"] != "unchanged" for s in sources.values()),
         passages=len(rows),
         sources=len(sources),
         removed=len(removed),
@@ -112,6 +128,10 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
     )
     report = dict(
         summary=summary,
+        paper=args.paper.name,
+        paper_url=(
+            data.get("link_base", "") if data.get("paper_hash") == sha256_file(args.paper) else ""
+        ),
         rows=rows,
         removed=removed,
         sources=sources,
@@ -120,6 +140,10 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
     if args.report:
         jsave(args.report, report)
     if args.html:
+        if args.citations:
+            library = build_data(Work(args.citations), verified_items=verified)
+            del library["meta"]["generated"]
+            report["library"] = library
         args.html.write_text(_page(paper, report), "utf-8")
     print(json.dumps(summary))
     if summary["unresolved"]:
@@ -207,6 +231,7 @@ def _run(args: argparse.Namespace) -> None:
     if args.action == "record":
         if not _same_text(data, paper):
             raise ValueError("Manuscript changed. Inventory and review the changed passages.")
+        data["paper_hash"] = sha256_file(args.paper)
         jsave(args.review, data)
         print(json.dumps(dict(passages=len(paper.items), sources=len(sources))))
         return

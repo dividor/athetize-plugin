@@ -4,6 +4,18 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-19
+
+### Changed
+- One HTML reader shows the checks you requested. Citations and Code can be switched on independently.
+- Findings lead with the evidence and link to the relevant Markdown lines and source files.
+- Compare versions explains what changed since the saved review, including when nothing changed.
+
+### Fixed
+- The original Fact Checker highlights and citation cards stay available alongside code findings. The cards and the audit now use the same rechecked quotations.
+- Markdown display equations render offline in the paper and review dialogs, including when only citations are checked.
+- Markdown contents links no longer start the bibliography. Citation checks include table rows and match scientific subscripts in the paper.
+
 ## [0.9.1] - 2026-12-19
 
 ### Fixed

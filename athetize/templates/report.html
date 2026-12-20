@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Athetize report</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234A7490' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5'/%3E%3Cpath d='M9 14.5l2.2 2.2L15.5 12'/%3E%3C/svg%3E">
 <style>
@@ -362,6 +363,75 @@ a.ext::after{content:"\2197";display:inline-block;margin-left:4px;font-size:.85e
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card,.card.as-sheet,.claim,.toolbar .chip{transition:none}}
 @media print{.toolbar,.viewsw,.needband,.nav,.rail,.card,.iconbtn,.about,.hint,.pagetabs,.addsrc{display:none!important}body{background:#fff}.sheet{border:0;padding:0}}
+[data-tone=ok]{--tone:var(--ok)}
+[data-tone=bad]{--tone:var(--bad)}
+[data-tone=part]{--tone:var(--part)}
+[data-tone=unverified]{--tone:var(--unv)}
+[data-tone=context]{--tone:var(--unc)}
+[data-tone=moved]{--tone:var(--primary-dark)}
+.marker,.key{font:600 12px/1.5 var(--font-body);color:var(--tone);background:var(--surface);border:1px solid currentColor;padding:0 4px;white-space:nowrap}
+.marker{vertical-align:.15em;margin-left:.3em}
+.marker:enabled:hover{color:var(--surface);background:var(--tone);border-color:var(--tone)}
+.key{display:inline-block;margin-right:4px;min-width:1.6em;text-align:center}
+dialog{width:min(700px,94vw);max-height:86dvh;padding:0 1.5rem 1.4rem;color:inherit;border:1px solid var(--line);background:var(--surface);overflow-wrap:anywhere}
+dialog::backdrop{background:#112a36a3}
+body:has(dialog[open]){overflow:hidden}
+dialog form{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:1rem;background:var(--surface);border-bottom:1px solid var(--line)}
+dialog form button{flex:none;white-space:nowrap}
+dialog h2{font-size:1.12em}.statement{font:normal 21px/1.5 Georgia,serif;margin:1rem 0;overflow-x:auto}
+.statement math{padding:.4em 0}
+.statement table{margin:0}
+dialog section p{margin:.45rem 0 .8rem}
+dialog section{border-top:1px solid var(--line);padding:.7em 0}
+dialog h4{font-size:1.04em;margin:.5em 0;color:var(--tone)}
+dialog small{display:block;color:var(--muted);font-size:14px;margin:.45em 0}
+dialog blockquote{margin:1rem 0;background:var(--soft);padding:1em;font:17px/1.5 Georgia,serif}
+dialog pre{padding:1em;background:var(--soft);font:13px/1.6 ui-monospace,monospace;tab-size:4}
+dialog details{padding:.6rem 0}#count{font-size:.87em;color:var(--muted)}
+.source{display:flex;gap:1em;justify-content:space-between;align-items:baseline}
+.source a,.source span{flex-shrink:0;max-width:48%;font-size:14px}
+.source summary{color:var(--ink)}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}
+dialog .reason{font-size:17px}
+dialog .location{font-size:14px}
+
+#evidence{min-height:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-block:8px}
+#layers,#evidenceTools,#legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#evidenceTools{margin-left:auto}
+#evidence button,#evidence select,dialog button{font:500 14px/1.4 var(--font-heading);border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer;padding:.42rem .7rem;border-radius:0}
+#evidence button[aria-pressed=true]{background:var(--primary-dark);color:var(--surface);border-color:var(--primary-dark)}
+#evidence button:disabled,#evidence select:disabled{background:var(--soft);color:var(--muted);cursor:default}
+#evidence select{width:11em}
+#count{width:6.7em;text-align:right}
+#legend,#coverage{font-size:13px;color:var(--muted)}
+#legend{gap:12px;flex-basis:100%}
+#legend:empty,#coverage:empty{display:none}
+#layers:empty{display:none}
+#coverage{flex-basis:100%}
+#reviewText{min-width:0}
+#reviewText img{max-width:100%}
+#reviewText table,.statement table{max-width:100%;overflow:auto;display:block;border-collapse:collapse;font:14px/1.45 var(--font-body);margin:1.6em 0}
+#reviewText :is(th,td),.statement :is(th,td){padding:.5em .65em;border-bottom:1px solid var(--line);text-align:left}
+#reviewText th,.statement th{background:var(--soft)}
+#reviewText [id],#paper [data-item],#paper .claim{scroll-margin-top:13rem}
+#reviewText span:has(>math[display=block]),.statement span:has(>math[display=block]){display:flex;align-items:center;justify-content:center}
+math[display=block]{min-width:0;max-width:100%;overflow-x:auto;padding:1em 0;font-size:1.2rem}
+.marker{cursor:pointer}
+dialog summary{cursor:pointer;color:var(--link);font-weight:600}
+dialog form{z-index:1}
+dialog h4{line-height:1.45}
+#paper.citations-off .claim,#paper.citations-off .claim:hover{pointer-events:none;border-color:transparent;background:none;opacity:1}
+body.citations-off :is(#chips,#nav,#hint,#provLine,#rail,#needBand){display:none}
+body.citations-off .toolbar>.in:not(#evidence){display:none}
+body.sheet-open{overflow:hidden}
+@media(max-width:600px){
+ #evidence button,#evidence select{font-size:13px;padding:.35em .5em}
+ #evidenceTools{margin:0}
+ #count{width:6em;font-size:12px}
+ #legend{gap:5px;font-size:12px}
+ .source{display:block}.source a{max-width:100%}
+ dialog{padding:0 1rem 1rem}
+}
 </style>
 </head>
 <body>
@@ -413,6 +483,16 @@ a.ext::after{content:"\2197";display:inline-block;margin-left:4px;font-size:.85e
 </div>
 
 <div class="toolbar">
+  <div class="in" id="evidence" hidden>
+    <div id="layers" role="group" aria-label="Evidence layers"></div>
+    <div id="evidenceTools" hidden>
+      <select id="filter" aria-label="Filter verification findings" disabled><option value="">All findings</option><option value="open">Needs review</option></select>
+      <button id="nextFinding" disabled>Next finding</button>
+      <span id="count" role="status"></span>
+    </div>
+    <div id="legend" aria-label="Marker key"></div>
+    <div id="coverage" role="status"></div>
+  </div>
   <div class="in">
     <div class="chips" id="chips" role="group" aria-label="Filter claims by result"></div>
     <p class="hint" id="hint">Hover or tap a highlight for details.</p>
@@ -448,10 +528,20 @@ a.ext::after{content:"\2197";display:inline-block;margin-left:4px;font-size:.85e
 <div class="rail" id="rail" aria-hidden="true"></div>
 <div class="card" id="card" role="dialog" aria-label="Claim analysis" tabindex="-1"></div>
 
+<template id="equations"><!--EQUATIONS--></template>
+<template id="formatted"><!--ARTICLE--></template>
+<dialog aria-labelledby="title"><form method="dialog"><h2 id="title">Evidence</h2><button autofocus>Close</button></form><div id="body"></div></dialog>
 <script>
 (function(){
 'use strict';
-var DATA = /*__ATHETIZE_DATA__*/null;
+var payload = /*__ATHETIZE_DATA__*/null;
+var review=payload.summary?payload:null;
+var hasCitations=!review||Boolean(review.library);
+var DATA=review?review.library:payload;
+if(!hasCitations){
+ DATA={meta:{title:review.headings[0]?.title||review.paper,source_file:review.paper},claims:[],notes:[],paragraphs:[],refs:[],suggestions:[]};
+ $('.pagetabs').hidden=true;
+}
 if(!DATA){document.body.textContent='No report data found.';return;}
 
 var LABEL={supported:'Supported',partially_supported:'Partly supported',overstated:'Overstated',unsupported:'Not supported',contradicted:'Contradicted',unverifiable:"Can't verify",pending:'Not checked yet',uncited:'Needs a citation',note:'Note'};
@@ -495,7 +585,7 @@ function icon(name){var s=document.createElementNS(SVGNS,'svg');s.setAttribute('
 function iconBtn(name,label){var b=el('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.append(icon(name));return b;}
 
 document.title=(DATA.meta.title||'Report')+' · Athetize Fact Checker';
-$('#foot').textContent='Checked '+DATA.meta.generated+(DATA.meta.source_file?' \u00b7 '+DATA.meta.source_file:'')+' \u00b7 Athetize '+DATA.meta.version;
+$('#foot').textContent=review?review.paper+' · Athetize Fact Checker':'Checked '+DATA.meta.generated+(DATA.meta.source_file?' · '+DATA.meta.source_file:'')+' · Athetize '+DATA.meta.version;
 
 /* ---------- build the item list ---------- */
 var items=[]; // {kind,d,verdict,group,el}
@@ -657,7 +747,109 @@ DATA.paragraphs.forEach(function(p,pi){
   var sw=$('#viewSw'),first=sw.nextElementSibling;
   if(first&&(first.classList.contains('doctitle')||first.classList.contains('h')))first.after(sw);
 })();
-if(!DATA.claims.length&&!DATA.notes.length){paper.append(el('div','empty','No checkable claims were found in this paper.'));}
+if(!review&&!DATA.claims.length&&!DATA.notes.length){paper.append(el('div','empty','No checkable claims were found in this paper.'));}
+
+/* Use the same claim elements, source cards and edits in a typeset paper. */
+const citationsOn=()=>!paper.classList.contains('citations-off');
+function claimRange(parent,text){
+ const walk=document.createTreeWalker(parent,NodeFilter.SHOW_TEXT);
+ const nodes=[];
+ let full="";
+ while(walk.nextNode()){
+  const node=walk.currentNode;
+  if(node.parentElement.closest("annotation,.ed,[data-item]"))continue;
+  const value=node.data.normalize("NFKC");
+  nodes.push({node,start:full.length,end:full.length+value.length});
+  full+=value;
+ }
+ const start=full.indexOf(text),end=start+text.length;
+ if(start<0||full.lastIndexOf(text)!==start)throw Error("Ambiguous citation in formatted paragraph");
+ const range=document.createRange();
+ function point(position){
+  const span=nodes.find(x=>x.start<=position&&position<x.end);
+  let offset=0;
+  while(offset<span.node.length&&span.node.data.slice(0,offset).normalize("NFKC").length<position-span.start)offset++;
+  return [span.node,offset];
+ }
+ range.setStart(...point(start));
+ const [last,offset]=point(end-1);
+ range.setEnd(last,offset+1);
+ return range;
+}
+function insertClaim(item,parent,target,whole){
+ const range=document.createRange();
+ if(whole){
+  range.selectNodeContents(parent);
+  if(target)range.setEndBefore(target);
+ }else{
+  const selected=claimRange(parent,item.d.text.normalize("NFKC"));
+  range.setStart(selected.startContainer,selected.startOffset);
+  range.setEnd(selected.endContainer,selected.endOffset);
+ }
+ const mark=item.el;
+ mark.querySelector(".hl").replaceChildren(range.extractContents());
+ range.insertNode(mark);
+}
+function formattedPaper(data){
+ const article=$('#formatted').content.querySelector('article');
+ const rich=el("div");rich.id="reviewText";rich.append(...article.childNodes);
+ rich.querySelectorAll('p').forEach(n=>n.classList.add('para'));
+ rich.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(n=>n.classList.add(n.tagName==='H1'?'doctitle':'h'));
+ const claims=new Map(items.filter(it=>it.kind==='claim').map(it=>[it.d.id,it]));
+ const targets=rich.querySelectorAll('[data-item]');
+ for(const target of targets){
+  const row=data.rows[Number(target.dataset.item)];
+  const seen=new Set();
+  for(const v of row.reviews){
+   if(v.type!=='citations'||seen.has(v.claim_id))continue;
+   seen.add(v.claim_id);
+   const item=claims.get(v.claim_id);
+   if(!item)throw Error("Missing highlighted claim "+v.claim_id);
+   item.location=data.paper+lineLabel(row);
+   item.url=data.paper_url?data.paper_url+lineAnchor(row):"";
+   if(row.kind==='row'&&!v.statement){
+    const cells=[...target.closest('tr').cells];
+    item.parts=cells.map((cell,index)=>{
+     const part=index?item.el.cloneNode(true):item.el;
+     if(index)part.tabIndex=-1;
+     insertClaim({el:part},cell,cell.contains(target)?target:null,true);
+     return part;
+    });
+   }else insertClaim(item,target.parentElement,target,!v.statement);
+  }
+ }
+ for(const item of items){
+  if(item.kind==='claim'&&!rich.contains(item.el))throw Error("Unplaced claim "+item.d.id);
+  if(item.kind==='claim')continue;
+  const original=item.el.closest('p');
+  const match=original&&[...rich.querySelectorAll('p')].find(n=>n.textContent.normalize("NFKC")===original.textContent.normalize("NFKC"));
+  if(match)match.replaceWith(original);
+  else if(original)rich.append(original);
+ }
+ const sw=$('#viewSw');
+ paper.replaceChildren(sw,rich);
+}
+function lineLabel(s){
+ return s.start?":"+s.start+(s.end===s.start?"":"–"+s.end):"";
+}
+function lineAnchor(s){
+ return s.start?"#L"+s.start+(s.end===s.start?"":"-L"+s.end):"";
+}
+function typesetCitations(){
+ const formulas=[...$('#equations').content.querySelectorAll("math")];
+ if(!formulas.length)return;
+ const walk=document.createTreeWalker(paper,NodeFilter.SHOW_TEXT);
+ const texts=[];
+ while(walk.nextNode())if(walk.currentNode.data.includes("$$"))texts.push(walk.currentNode);
+ let index=0;
+ for(const text of texts){
+  const parts=text.data.split(/(\$\$.+?\$\$)/g);
+  text.replaceWith(...parts.map((s,i)=>i%2?formulas[index++]:document.createTextNode(s)));
+ }
+ if(index!==formulas.length)throw Error("Cannot align the equations with their paragraphs");
+}
+if(review)formattedPaper(review);
+else typesetCitations();
 
 /* ---------- filters + summary bar ---------- */
 /* A claim sits in one group, by its best source. A claim that also has a cited source which
@@ -693,7 +885,7 @@ if(provCount){
 function anyActive(){return Object.keys(active).some(function(k){return active[k];});}
 function applyFilter(){
   var any=anyActive();
-  items.forEach(function(it){it.el.classList.toggle('dim',any&&it.kind!=='ref'&&!shown(it));});
+  items.forEach(function(it){(it.parts||[it.el]).forEach(node=>node.classList.toggle('dim',any&&it.kind!=='ref'&&!shown(it)));});
   [].forEach.call(chips.querySelectorAll('.chip'),function(c){c.setAttribute('aria-pressed',active[c.dataset.g]?'true':'false');});
   updateNav();placeRail();
 }
@@ -844,6 +1036,11 @@ function buildCard(i){
   if(!onSources)head.append(pb,nb);
   head.append(cb);card.append(head);
   var body=el('div','c-body');
+  if(it.location){
+    const location=el(it.url?'a':'span','help',it.location);
+    if(it.url){location.href=it.url;location.target='_blank';location.rel='noopener noreferrer';}
+    body.append(location);
+  }
   if(it.kind==='claim'){
     var t=d.text.length>260?d.text.slice(0,257)+'…':d.text;
     body.append(el('div','claimtxt',t));
@@ -952,7 +1149,7 @@ document.addEventListener('keydown',function(e){
   var tag=(e.target&&e.target.tagName)||'';
   if(e.key==='Escape'){closeCard();return;}
   if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(!srcView.hidden)return;
+  if(!srcView.hidden||!citationsOn()||document.querySelector('dialog[open]'))return;
   if(e.key==='j')go(1);else if(e.key==='k')go(-1);
 });
 
@@ -1315,7 +1512,7 @@ function showView(sources){
   var i=pendingClaim;pendingClaim=null;
   items[i].el.scrollIntoView({block:'center',behavior:'instant'});focusItem(i,false);
 }
-function syncView(){showView(location.hash==='#sources');}
+function syncView(){showView(hasCitations&&location.hash==='#sources');}
 function openSources(needs,refId){
   if(needs!==null&&needs!==undefined)setNeedsOnly(needs);
   if(location.hash!=='#sources'){cameFromDoc=true;location.hash='sources';}
@@ -1324,7 +1521,7 @@ function openSources(needs,refId){
   if(row)row.scrollIntoView({block:'center',behavior:'instant'});
 }
 function leaveSources(){if(cameFromDoc)history.back();else location.hash='';}
-function showClaim(i){pendingClaim=i;leaveSources();}
+function showClaim(i){if(!citationsOn())setCitations(true);pendingClaim=i;leaveSources();}
 $('#openSources').addEventListener('click',function(){openSources();});
 $('#openResults').addEventListener('click',function(){if(!srcView.hidden)leaveSources();});
 window.addEventListener('hashchange',syncView);
@@ -1345,6 +1542,7 @@ function syncEdits(){
   updateNav();
 }
 function setEditsMode(on){
+  if(on&&!citationsOn())setCitations(true);
   editsMode=on;closeCard();
   paper.classList.toggle('edits',on);
   $('#showHl').setAttribute('aria-pressed',on?'false':'true');
@@ -1426,6 +1624,249 @@ try{var t=localStorage.getItem('athetize-theme');if(t==='light'||t==='dark')docu
 
 updateNav();
 setTimeout(placeRail,200);
+
+function setCitations(on){
+ closeCard();
+ if(!on&&editsMode)setEditsMode(false);
+ paper.classList.toggle('citations-off',!on);
+ document.body.classList.toggle('citations-off',!on);
+ if(hasCitations)$('#citations').setAttribute('aria-pressed',String(on));
+ items.forEach(it=>{it.el.tabIndex=on?0:-1;});
+ placeRail();
+}
+if(hasCitations){
+ const toggle=el('button',null,'Citations');
+ toggle.id='citations';
+ toggle.setAttribute('aria-pressed','true');
+ toggle.onclick=()=>setCitations(!citationsOn());
+ $('#layers').append(toggle);
+ $('#evidence').hidden=false;
+}else setCitations(false);
+if(review)verificationLayers(review);
+function verificationLayers(data){
+const get=id=>document.getElementById(id);
+const modal=document.querySelector("dialog");
+const body=get("body");
+const names={code:"Code",math:"Math",tests:"Tests",results:"Results",changes:"Compare versions"};
+const glyph={code:"<>",math:"∑",tests:"T",results:"R",changes:"Δ"};
+const active=new Set();
+const targets=[];
+for(const target of document.querySelectorAll("article [data-item]"))targets[Number(target.dataset.item)]=target;
+const human=x=>x.replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
+function add(parent,tag,text){
+ const el=document.createElement(tag);
+ if(text!==undefined)el.textContent=text;
+ parent.append(el);
+ return el;
+}
+function link(parent,label,url){
+ const el=add(parent,url?"a":"span",label);
+ if(url){el.href=url;el.target="_blank";el.rel="noopener noreferrer"}
+ return el;
+}
+function source(parent,s){
+ const entry=add(parent,"div");
+ entry.className="source";
+ const block=add(entry,"details");
+ add(block,"summary",s.title);
+ link(entry,s.path.split("/").at(-1)+lineLabel(s),s.url).title=s.path;
+ add(block,"small",s.path+" · "+s.commit.slice(0,10));
+ if(s.state!=="unchanged")add(block,"small",human(s.state)+" at "+s.target.slice(0,10));
+ if(s.excerpt)add(block,"pre",s.excerpt.split("\n").map((line,i)=>String(i+s.start).padStart(5)+"  "+line).join("\n"));
+ else add(block,"small","File SHA-256 "+s.sha256);
+}
+// Use the same status for the key, the marker and its explanation.
+const statuses={
+ bad:{symbol:"×",label:"Conflict"},
+ part:{symbol:"!",label:"Needs review"},
+ unverified:{symbol:"?",label:"Unverified"},
+ context:{symbol:"i",label:"Context only"},
+ ok:{symbol:"✓",label:"Supported"},
+ moved:{symbol:"↔",label:"Moved"}
+};
+function toneOf(review){
+ if(review.state==="stale"||review.retracted)return "part";
+ switch(review.verdict){
+ case "supported":return "ok";
+ case "interpretation":return "context";
+ case "contradicted":return "bad";
+ case "pending":case "unverifiable":case "requires_runtime":case "uncited":return "unverified";
+ default:return "part";
+ }
+}
+function statusLabel(review){
+ if(review.state==="stale")return "Evidence changed";
+ if(review.retracted)return "Retraction or notice of concern";
+ if(review.verdict==="partially_supported")return "Partly supported";
+ if(review.verdict==="pending")return "Not checked";
+ if(review.verdict==="interpretation")return "Context only";
+ if(review.verdict==="unverifiable")return "Unverified";
+ if(review.verdict==="requires_runtime")return "Run evidence needed";
+ return human(review.verdict);
+}
+function needsReview(review){
+ return !["ok","context"].includes(toneOf(review));
+}
+function key(parent,tone){
+ const badge=add(parent,"span",statuses[tone].symbol);
+ badge.className="key";
+ badge.dataset.tone=tone;
+ badge.setAttribute("aria-hidden","true");
+}
+function statement(target,row){
+ const area=add(body,"div");
+ area.className="statement";
+ // The manuscript already has sanitized MathML. Keep it in the dialog as well.
+ const original=row.kind==="row"?target.closest("tr"):target.parentElement;
+ if(row.kind!=="row"&&!original.querySelector("math")){
+  area.textContent=row.text;
+  return;
+ }
+ const copy=original.cloneNode(true);
+ if(row.kind==="row"){
+  const table=add(area,"table");
+  const head=original.closest("table").tHead;
+  if(head)table.append(head.cloneNode(true));
+  add(table,"tbody").append(copy);
+ }else{
+  area.append(...copy.childNodes);
+ }
+ for(const el of area.querySelectorAll("[data-item],annotation,.ed"))el.remove();
+ for(const el of area.querySelectorAll(".claim"))el.replaceWith(...el.childNodes);
+ for(const el of area.querySelectorAll("[id]"))el.removeAttribute("id");
+}
+function assessment(v,type,row){
+ const area=add(body,"section");
+ const heading=add(area,"h4");
+ heading.dataset.tone=toneOf(v);
+ key(heading,toneOf(v));
+ heading.append((type==="changes"?names[v.type]+" · ":"")+statusLabel(v));
+ if(v.state==="stale"||v.retracted){
+  add(area,"p","The earlier assessment was “"+human(v.verdict)+"”. Check the evidence again before relying on it.");
+ }
+
+ add(area,"p",v.reason).className="reason";
+ if(v.correction)add(area,"p","Suggested edit — "+v.correction);
+ for(const suggestion of v.suggestions||[])add(area,"p","Suggested edit — "+suggestion);
+ for(const [symbol,value] of Object.entries(v.symbols||{}))add(area,"div",symbol+" → "+value);
+ for(const id of v.sources)source(area,data.sources[id]);
+ if(v.conditions||v.limitations||v.reviewer){
+  const meta=add(area,"details");
+  add(meta,"summary","How this was checked");
+  for(const note of [v.conditions,v.limitations])if(note)add(meta,"p",note);
+  if(v.reviewer)add(meta,"small",v.reviewer+" · "+v.date+" · "+human(v.scope));
+ }
+}
+function show(target,row,type,reviews){
+ get("title").textContent=[...new Set([names[type],row.section].filter(Boolean))].join(" · ");
+ body.replaceChildren();
+ const anchor=lineAnchor(row);
+ link(body,data.paper+lineLabel(row)+(row.location?" · "+row.location:""),data.paper_url?data.paper_url+anchor:"").className="location";
+ statement(target,row);
+ if(!row.reviews.length)add(body,"p","No assessment has been recorded for this passage.");
+ for(const change of row.changes)add(body,"p",change);
+ for(const v of reviews)assessment(v,type,row);
+ closeCard();
+ modal.showModal();
+ modal.scrollTop=0;
+}
+function outside(event){
+ const box=modal.getBoundingClientRect();
+ return event.target===modal&&(event.clientX<box.left||event.clientX>box.right||
+  event.clientY<box.top||event.clientY>box.bottom);
+}
+let pressedOutside=false;
+modal.addEventListener("pointerdown",event=>{pressedOutside=outside(event)});
+modal.addEventListener("click",event=>{
+ if(pressedOutside&&outside(event))modal.close();
+ pressedOutside=false;
+});
+const findings=[];
+const tones=new Set();
+function marker(el,row,type,reviews){
+ const b=add(el,"button",glyph[type]+" ");
+ const tone=type==="changes"?(row.issues.length?"part":"moved"):
+  Object.keys(statuses).find(t=>reviews.some(v=>toneOf(v)===t));
+ b.className="marker";
+ b.dataset.tone=tone;
+ tones.add(tone);
+ add(b,"span",statuses[tone].symbol);
+ b.title=names[type]+" · "+(type==="changes"?statuses[tone].label:
+  [...new Set(reviews.map(statusLabel))].join(", "));
+ const description=row.kind==="equation"?"equation in "+row.section:row.text.slice(0,95);
+ b.setAttribute("aria-label",b.title+" for "+description);
+ b.setAttribute("aria-haspopup","dialog");
+ b.onclick=()=>show(el,row,type,reviews);
+ findings.push(b);
+}
+let cursor=-1;
+function refresh(){
+ findings.length=0;cursor=-1;tones.clear();
+ if(!active.size)get("filter").value="";
+ const filter=get("filter").value;
+ const visible=v=>!filter||(filter==="open"?needsReview(v):v.state!=="stale"&&v.verdict===filter);
+ data.rows.forEach((row,i)=>{
+ const el=targets[i];el.replaceChildren();
+ for(const type of Object.keys(names)){
+ if(!active.has(type))continue;
+ if(type==="changes"){
+ if((row.changes.length)&&(!filter||(filter==="open"&&row.issues.length)))marker(el,row,type,row.reviews.filter(v=>v.type!=="citations"));
+ }else{
+ const reviews=row.reviews.filter(v=>v.type===type&&visible(v));
+ if(reviews.length)marker(el,row,type,reviews);
+ }
+ }
+ });
+ removed.replaceChildren();
+ if(active.has("changes")&&data.summary.references_changed){
+ add(removed,"h2","The bibliography changed");
+ add(removed,"p","Recheck the references against this draft.");
+ }
+ if(active.has("changes")&&data.removed.length){
+ add(removed,"h2","Removed or unmatched passages");
+ for(const old of data.removed)add(removed,"p",old.section+" — "+old.text);
+ }
+ const notes=[];
+ const summary=data.summary;
+ if(active.has("changes")){
+  if(summary.references_changed)notes.push("The bibliography changed.");
+  const pairs=[...new Set(Object.values(data.sources).map(s=>s.repo+" "+s.commit.slice(0,8)+" → "+s.target.slice(0,8)))];
+  const changes=summary.changed||summary.removed||summary.references_changed;
+  notes.push((changes?"Compared with the saved review. ":"No changes found. ")+
+    summary.paper_changes+" passages changed or moved, "+summary.removed+" removed, "+
+    summary.source_changes+" of "+summary.sources+" sources changed or moved. "+pairs.join(", "));
+ }
+ get("coverage").textContent=notes.join(" ");
+ const legend=get("legend");
+ legend.replaceChildren();
+ for(const tone of Object.keys(statuses)){
+  if(!tones.has(tone))continue;
+  const item=add(legend,"span");
+  key(item,tone);
+  item.append(statuses[tone].label);
+ }
+ get("filter").disabled=!active.size;
+ placeRail();
+ get("nextFinding").disabled=!findings.length;
+ get("count").textContent=active.size?findings.length+(findings.length===1?" marker":" markers"):"";
+}
+const verdicts=new Set(data.rows.flatMap(r=>r.reviews.filter(v=>v.type!=="citations").map(v=>v.verdict)));
+for(const verdict of verdicts)add(get("filter"),"option",statusLabel({verdict})).value=verdict;
+for(const [key,title] of Object.entries(names)){
+ if(key==="changes"?!data.summary.compared:!data.rows.some(r=>r.reviews.some(v=>v.type===key)))continue;
+ const b=add(get("layers"),"button",title); b.id=key;
+ b.setAttribute("aria-pressed","false");
+ b.onclick=()=>{if(active.has(key))active.delete(key);else active.add(key);b.setAttribute("aria-pressed",String(active.has(key)));refresh()};
+}
+const removed=add(paper,"div");
+get("evidenceTools").hidden=!get("layers").querySelector("button:not(#citations)");
+get("evidence").hidden=!get("layers").childElementCount;
+
+get("filter").onchange=refresh;
+refresh();
+get("nextFinding").onclick=()=>{cursor=(cursor+1)%findings.length;findings[cursor].focus();findings[cursor].scrollIntoView({block:"center"})};
+
+}
 })();
 </script>
 </body>

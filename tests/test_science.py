@@ -15,6 +15,7 @@ from pl_compare import compare
 from pl_evidence import Repository, inspect_source
 from pl_manuscript import read_paper
 from pl_overlay_citations import add_citations
+from pl_report import build_data
 from pl_validate import validate_review
 from pl_workspace import Work, jload, jsave
 
@@ -286,14 +287,17 @@ def test_citation_overlay_rechecks_evidence(tmp_path):
         claim_hash=pl_text.short_hash(first["text"]),
         verdict="supported",
         analysis="Survey",
+        confidence=0.9,
         evidence_hash=entry["evidence_hash"],
         evidence_quote="A fabricated conclusion about sleep is here.",
     )
     jsave(work.p("verdicts.json"), {"items": [item]})
     rows = [dict(row, reviews=[]) for row in read_paper(paper).items]
-    add_citations(work, paper, rows)
+    _, verified = add_citations(work, paper, rows)
     found = next(x for x in rows if x["text"] == first["text"])
     assert found["reviews"][0]["verdict"] == "unverifiable"
+    card = build_data(work, verified_items=verified)["claims"][0]["items"][0]
+    assert card["verdict"] == found["reviews"][0]["verdict"]
     item["evidence_quote"] = text
     jsave(work.p("verdicts.json"), {"items": [item]})
     add_citations(work, paper, rows)

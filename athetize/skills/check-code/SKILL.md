@@ -69,6 +69,10 @@ Do not mark an experiment supported if a feature was disabled or the run is unkn
 
 Run `PL record PAPER --review MAP --repo NAME=DIR`, repeating the repository option for
 every source. Then run `PL review PAPER --review MAP --repo NAME=DIR --report audit.json
---html paper.html`. Include `--citations WORK` for a combined paper. Check unresolved
+--html paper.html`. For a combined review include `--citations WORK` and write
+the single HTML in that workspace so the local source links work. Reuse the
+citation results for this exact paper and verify that the highlights, source cards
+and typeset equations stay available when Code is on. Open the code findings and
+verify their reasons and locations. A matching excerpt alone is never a judgment. Check unresolved
 items even when the helper exits nonzero. Return the paper, map and audit locally.
 Explain changed evidence separately from scientific errors. Reports disclose excerpts.

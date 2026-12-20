@@ -7,6 +7,7 @@ import hashlib
 import re
 import subprocess
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
@@ -19,8 +20,7 @@ def digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def _pandoc(path: Path, base: str) -> ET.Element:
-    fmt = "latex-raw_tex" if path.suffix.lower() == ".tex" else "gfm-raw_html"
+def _convert(content: bytes, fmt: str) -> bytes:
     try:
         html = subprocess.check_output(
             [
@@ -34,15 +34,39 @@ def _pandoc(path: Path, base: str) -> ET.Element:
                 "--to",
                 "html5",
             ],
-            input=path.read_bytes(),
+            input=content,
         )
     except FileNotFoundError as exc:
         raise ValueError("Install Pandoc 3.8 to read Markdown and LaTeX.") from exc
+    return html
+
+
+def _pandoc(path: Path, base: str) -> ET.Element:
+    fmt = "latex-raw_tex" if path.suffix.lower() == ".tex" else "gfm-raw_html"
+    html = _convert(path.read_bytes(), fmt)
     html = html.replace(b' xmlns="http://www.w3.org/1998/Math/MathML"', b"")
     root = parse_xml(b"<article>" + html + b"</article>")
     for node in root.iter():
         _secure(node, path.parent, base)
     return root
+
+
+def display_equations(expressions: list[str]) -> str:
+    """Render display formulas for the paragraph-based citation view, offline."""
+    content = "\n\n".join(expressions).encode()
+    html = _convert(content, "gfm-raw_html")
+    html = html.replace(b' xmlns="http://www.w3.org/1998/Math/MathML"', b"")
+    root = parse_xml(b"<article>" + html + b"</article>")
+    equations = list(root.iter("math"))
+    if len(equations) != len(expressions):
+        raise ValueError("Could not typeset every display equation")
+    for equation in equations:
+        equation.tail = None
+        for node in equation.iter():
+            if node.tag == "img":
+                raise ValueError("Unexpected image in equation")
+            _secure(node, Path(), "")
+    return "".join(ET.tostring(e, encoding="unicode", method="html") for e in equations)
 
 
 def _image(parent: Path, src: str) -> str:
@@ -171,7 +195,7 @@ class Paper:
     headings: list[dict] = field(default_factory=list)
     references: list[str] = field(default_factory=list)
 
-    def add(self, node: ET.Element, section: str) -> None:
+    def add(self, node: ET.Element, section: str, lines: list[int]) -> None:
         text = label(node).strip()
         if not text:
             return
@@ -185,6 +209,8 @@ class Paper:
         fingerprint = digest(kind + "\n" + text)
         key = digest(section + "\n" + fingerprint)[:20]
         self.items.append(dict(id=key, section=section, kind=kind, text=text, hash=fingerprint))
+        if lines:
+            self.items[-1].update(start=min(lines), end=max(lines))
         self.targets.append(node[-1] if node.tag == "tr" else node)
 
 
@@ -210,7 +236,47 @@ def _blocks(root: ET.Element):
             yield from _blocks(node)
 
 
-def _group_rows(article: ET.Element) -> None:
+class _Positions(HTMLParser):
+    """Collect line numbers only. Pandoc may emit multiple data-pos attributes."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.blocks: dict[str, list[list[int]]] = {
+            tag: [] for tag in ("p", "tr", "li", "figcaption", "caption")
+        }
+        self.active: list[tuple[str, list[int]]] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.blocks:
+            lines: list[int] = []
+            self.blocks[tag].append(lines)
+            self.active.append((tag, lines))
+        if self.active:
+            for name, value in attrs:
+                if name == "data-pos":
+                    for start, end, col in re.findall(r"(\d+):\d+-(\d+):(\d+)", value):
+                        last = max(int(start), int(end) - int(col == "1"))
+                        self.active[-1][1].extend([int(start), last])
+
+    def handle_endtag(self, tag):
+        if self.active and self.active[-1][0] == tag:
+            self.active.pop()
+
+
+def _locations(article: ET.Element, path: Path) -> dict:
+    positions = _Positions()
+    positions.feed(_convert(path.read_bytes(), "gfm-raw_html+sourcepos").decode())
+    positions.close()
+    result: dict[ET.Element, list[int]] = {}
+    for tag, marked in positions.blocks.items():
+        plain = list(article.iter(tag))
+        if len(plain) != len(marked):
+            raise ValueError(f"Cannot align Markdown source lines for {tag}")
+        result.update(zip(plain, marked))
+    return result
+
+
+def _group_rows(article: ET.Element, locations: dict) -> None:
     """Combine continuations only for tables the author says use empty leading cells."""
     for body in article.iter("tbody"):
         previous = None
@@ -224,6 +290,8 @@ def _group_rows(article: ET.Element) -> None:
                 if label(cell):
                     ET.SubElement(target, "br").tail = cell.text
                     target.extend(cell)
+            if row in locations:
+                locations[previous].extend(locations[row])
             body.remove(row)
 
 
@@ -234,10 +302,19 @@ def read_paper(
     if link_base:
         _relative_link(link_base, "")
     paper = Paper(_pandoc(path, link_base) if rich else _plain(path))
+    locations = {}
+    if path.suffix.lower() in {".md", ".markdown"}:
+        locations = _locations(paper.article, path)
     if group_rows:
-        _group_rows(paper.article)
+        _group_rows(paper.article, locations)
+    _inventory(paper, locations, end_before)
+    _distinct_ids(paper.items)
+    return paper
+
+
+def _inventory(paper: Paper, locations: dict, end_before: str) -> None:
     section = ""
-    bibliography = False
+    bibliography = 0
     finished = False
     for node in _blocks(paper.article):
         if re.fullmatch("h[1-6]", node.tag):
@@ -250,16 +327,18 @@ def read_paper(
             paper.headings.append(
                 dict(title=section, level=int(node.tag[1]), anchor=node.get("id"))
             )
-            bibliography = section.casefold() in {"references", "bibliography", "works cited"}
+            level = int(node.tag[1])
+            if section.casefold() in {"references", "bibliography", "works cited"}:
+                bibliography = level
+            elif level <= bibliography:
+                bibliography = 0
         elif bibliography:
             paper.references.append(ET.tostring(node, encoding="unicode"))
         elif not finished and label(node).strip().casefold() != "table of contents":
             for part in _parts(node):
-                paper.add(part, section)
+                paper.add(part, section, locations.get(node, []))
     if end_before and not finished:
         raise ValueError(f"Missing end heading: {end_before}")
-    _distinct_ids(paper.items)
-    return paper
 
 
 def _distinct_ids(items: list[dict]) -> None:

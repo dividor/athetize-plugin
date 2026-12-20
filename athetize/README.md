@@ -39,17 +39,30 @@ In Claude Code:
 
 In the Claude desktop app or claude.ai, download [`athetize.zip`](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip), then go to Customize > Plugins > Add > Upload plugin and pick it. To get updates automatically, choose Add marketplace instead and enter `dividor/athetize-plugin`.
 
-## Review a paper against its code
+## Check citations and optionally compare the paper with code
 
-The scientific reader shows separate markers for code, equations, citations, tests,
-results and changes. A reviewer supplies the judgments. Athetize checks the links
-against Git history and flags changed evidence. You need Git and Python with
-`defusedxml`. For Markdown and LaTeX, install Pandoc 3.8 separately.
+Ask Athetize to check the citations in your paper. Provide a folder of source PDFs
+if you have one. To include code, name the local repository and the revision in
+the same request. For example, “Check the references in study.md and compare the
+methods with the code in ../model at HEAD. Give me one report.”
+
+Open **Results**. Hover over a highlighted sentence or tap it to read the quoted
+evidence. **Sources** lists the references and missing full texts. **Citations**
+toggles the highlights. Turn on **Code** to see the implementation alongside them.
+Select a code marker for the finding, the paper location and the source lines.
+Each control shows work already performed. Ask for a new check to add a layer.
+
+To compare versions later, keep the review map and ask what changed after updating
+the paper or repository. **Compare versions** shows differences from that review.
+Supply settings and logs to check what ran in an experiment.
+
+Code checks require Git, Python and `defusedxml`. Install Pandoc 3.8 for Markdown
+display equations and for scientific reviews of Markdown or LaTeX papers.
 Read the [review guide](https://github.com/dividor/athetize-plugin/blob/main/docs/scientific-review.md).
 
 ## Use
 
-Ask Claude to check a paper (Word, PDF, Markdown, LaTeX or text). Athetize downloads open-access copies of the sources and asks you for the ones it could not get. Results go in a folder next to the paper: an HTML report and, for Word manuscripts, a Word copy with each suggested edit as a tracked change.
+Ask Athetize to check a paper (Word, PDF, Markdown, LaTeX or text). Athetize downloads open-access copies of the sources and asks you for the ones it could not get. Results go in a folder next to the paper: an HTML report and, for Word manuscripts, a Word copy with each suggested edit as a tracked change.
 
 ## Example prompts
 

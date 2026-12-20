@@ -54,7 +54,15 @@ citation check on the identical manuscript. The reader locates each claim unique
 checks hashes and verifies quotations again. Ambiguous claims and changed evidence
 require another check. Keep using the citation workflow for suggested edits and Word.
 
-Turn on any combination of layers. The key explains each marker. **Unverified**
+The same Fact Checker shows every layer. Citations start highlighted. Hover over a
+sentence or tap it to read the source card. Use the original filters, **Sources**
+and **Suggested Edits** as usual. Select **Code** or **Math** to add markers
+beside the text. **Compare versions** summarizes differences when you compare
+against a saved review. The controls only display checks already performed.
+Store the HTML beside the citation workspace’s `paper.json` so local files open
+from the **Sources** tab.
+
+The key explains each marker. **Unverified**
 means the reviewer could not establish support from the available evidence.
 **Context only** identifies background for an interpretation. A check mark means
 the reviewer recorded support. A cross indicates a contradiction. Open a marker

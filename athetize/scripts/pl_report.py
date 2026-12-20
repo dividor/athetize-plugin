@@ -16,6 +16,7 @@ import pl_docx
 import pl_http
 import pl_text
 from pl_docx_read import PICTURE_TYPES
+from pl_manuscript import display_equations
 from pl_verify import _evidence_text
 from pl_workspace import Work, jload
 
@@ -502,13 +503,16 @@ def word_export_name(paper: dict, fallback: str = "manuscript.docx") -> str:
     return Path(paper.get("source_file") or fallback).stem + "_athetize_suggestions.docx"
 
 
-def build_data(work: Work, with_suggestions: bool = True) -> dict:
+def build_data(
+    work: Work, with_suggestions: bool = True, *, verified_items: list[dict] | None = None
+) -> dict:
     """Everything the report page shows, as one JSON-ready dict."""
     paper = work.paper()
     refs = {r["id"]: r for r in work.refs()}
     manifest = work.manifest().get("refs", {})
     verdicts: dict[str, list[dict]] = {}
-    for i in work.verdicts().get("items", []):
+    items = work.verdicts().get("items", []) if verified_items is None else verified_items
+    for i in items:
         verdicts.setdefault(i["claim_id"], []).append(i)
 
     paras = {p["id"]: p for p in paper["paragraphs"]}
@@ -570,6 +574,14 @@ def build_report(work: Work, out: Path | None = None) -> Path:
     )
     data = build_data(work)
     html = template.replace("/*__ATHETIZE_DATA__*/null", safe_json_for_html(data))
+    if Path(data["meta"]["source_file"]).suffix.lower() in {".md", ".markdown"}:
+        formulas = [
+            match
+            for para in data["paragraphs"]
+            for match in re.findall(r"\$\$.+?\$\$", para["text"])
+        ]
+        if formulas:
+            html = html.replace("<!--EQUATIONS-->", display_equations(formulas), 1)
     out = out or work.p("report.html")
     Path(out).write_text(html, "utf-8")
     return Path(out)

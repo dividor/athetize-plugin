@@ -68,10 +68,26 @@ def looks_like_heading(line: str) -> bool:
 
 def _clean_md_inline(s: str) -> str:
     s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", s)
-    s = re.sub(r"\[([^\]]+)\]\((?:[^)]+)\)", r"\1", s)
+    s = re.sub(r"\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)", r"\1", s)
     s = s.replace("**", "").replace("__", "").replace("`", "")
     s = re.sub(r"\\([\[\]\\*_#])", r"\1", s)
     return re.sub(r"\s+", " ", s).strip()
+
+
+def _markdown_list_item(line: str) -> dict:
+    item = re.sub(r"^\s*[-*+]\s+", "", line)
+    internal = re.fullmatch(r"\s*(?:\d+[.)]\s+)?[*_]*\[[^]]+\]\(#[^)]+\)[*_]*\s*", item)
+    return {"text": _clean_md_inline(item), "style": "Contents" if internal else ""}
+
+
+def _table_line(line: str, body: bool, paras: list[dict]) -> bool:
+    if re.fullmatch(r"[ |:-]+", line) and "---" in line:
+        return True
+    if body:
+        text = _clean_md_inline(line.strip().strip("|").strip())
+        if text:
+            paras.append({"text": text, "style": ""})
+    return body
 
 
 def parse_markdown(text: str) -> list[dict]:
@@ -85,8 +101,14 @@ def parse_markdown(text: str) -> list[dict]:
                 paras.append({"text": t, "style": ""})
             buf.clear()
 
+    table_body = False
     for raw in text.splitlines():
         line = raw.rstrip()
+        if line.lstrip().startswith("|"):
+            flush()
+            table_body = _table_line(line, table_body, paras)
+            continue
+        table_body = False
         if not line.strip():
             flush()
             continue
@@ -99,10 +121,9 @@ def parse_markdown(text: str) -> list[dict]:
             continue
         if re.match(r"^\s*([-*+]|\d+[.)]|\[\d+\])\s+", line):
             flush()
-            buf.append(re.sub(r"^\s*([-*+]\s+)", "", line))
-            flush()
+            paras.append(_markdown_list_item(line))
             continue
-        if re.match(r"^\s*(---|\*\*\*|___)\s*$", line) or line.lstrip().startswith("|"):
+        if re.match(r"^\s*(---|\*\*\*|___)\s*$", line):
             flush()
             continue
         buf.append(line.strip())
@@ -296,6 +317,8 @@ def _paragraph_kind(ext: str, style: str, text: str, in_refs: bool) -> tuple[str
     after this paragraph.
     """
     kind = "heading" if _is_heading(ext, style, text) else "body"
+    if style == "contents":
+        return "other", in_refs
     if kind == "body" and not in_refs and not _WORD.search(text):
         # a table mark, a rule or a lone number: shown in the report, never sent for checking
         return "other", in_refs
@@ -361,9 +384,17 @@ def ingest(path: Path) -> dict:
     paragraphs: list[dict] = []
     in_refs = False
     title = ""
+    reference_level = 0
     for p in raw:
-        entry, in_refs, marked = _paragraph(p, ext, in_refs)
         style = (p.get("style") or "").lower()
+        if ext in (".md", ".markdown") and style.startswith("heading"):
+            level = _heading_level(style, p["text"])
+            if REF_HEAD.match(p["text"]):
+                reference_level = level
+            elif level <= reference_level:
+                reference_level = 0
+                in_refs = False
+        entry, in_refs, marked = _paragraph(p, ext, in_refs)
         # a line that is only set in bold is shown as a heading but never taken as the title
         if not title and marked and _is_title(style, "heading", entry["text"], len(paragraphs)):
             title = entry["text"]
