@@ -13,7 +13,7 @@ function render(dir) {
   const page = join(dir, "article.html");
   writeFileSync(paper, String.raw`## A section with a long name for narrow screens
 
-$$q=\frac{x}{y}$$
+$$q=\frac{x}{y},\qquad r=f(a,b), s=r$$
 
 The ratio may explain the trend.
 
@@ -47,6 +47,20 @@ The ratio may explain the trend.
   assert.match(result.stderr, /Review unresolved items/);
   assert.equal(JSON.parse(result.stdout).unresolved, 2);
   return pathToFileURL(page).href;
+}
+
+async function checkEquationLines(container, count) {
+  const lines = await container.locator('math[display="block"] mtr').evaluateAll(rows =>
+    rows.map(row => {
+      const { top, bottom } = row.getBoundingClientRect();
+      return { top, bottom, text: row.textContent };
+    }));
+  assert.equal(lines.length, count);
+  for (const [i, line] of lines.entries()) {
+    assert.ok(line.top < line.bottom);
+    if (i) assert.ok(line.top >= lines[i - 1].bottom);
+    assert.doesNotMatch(line.text, /,$/);
+  }
 }
 
 async function positions(page) {
@@ -93,9 +107,11 @@ for (const width of [375, 1100]) {
     assert.equal(await page.locator('.marker[data-tone="unverified"]').count(), 2);
     assert.equal(await page.locator('.marker[data-tone="context"]').count(), 1);
     assert.equal(await page.locator('.marker[data-tone="ok"], .marker[data-tone="bad"]').count(), 0);
+    await checkEquationLines(page.locator("#reviewText"), 3);
     const dialog = page.locator("dialog");
     await page.locator(".marker").first().click();
     assert.equal(await dialog.locator(".statement math mfrac").count(), 1);
+    await checkEquationLines(dialog.locator(".statement"), 3);
     assert.doesNotMatch(await dialog.innerText(), /\\frac/);
     assert.match(await dialog.innerText(), /Unverified.*The calculation is missing/s);
     assert.match(await dialog.innerText(), /article.md:3/);
@@ -121,6 +137,9 @@ for (const width of [375, 1100]) {
     await page.locator("#prev").click();
     assert.equal(await dialog.locator("tr math").count(), 1);
     await page.keyboard.press("Escape");
+    // The arrows scroll to a finding. Compare both toggle states at the same scroll position.
+    await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
+    assert.deepEqual(await positions(page), before);
     await page.locator("#code").click();
     assert.ok(await page.locator("#count").isHidden());
     assert.deepEqual(await positions(page), before);
@@ -141,7 +160,7 @@ test("the same reader shows citations alone or alongside code", async t => {
   const map = join(dir, "map.json");
   const output = join(dir, "report.html");
   const claim = "O₂ was measured by Lee (2025).";
-  writeFileSync(paper, "## Study\n\n"+claim+"\n\n$$N=\\int n\\,dr + \\frac12$$\n\n## References\n\nLee (2025). Gas measurements.");
+  writeFileSync(paper, "## Study\n\n"+claim+"\n\n$$N=\\int n\\,dr + \\frac12,\\qquad E=2N$$\n\n## References\n\nLee (2025). Gas measurements.");
   const run = (...args) => spawnSync("python3", ["athetize/scripts/pl.py", ...args], {encoding:"utf8"});
   const ingest = run("ingest", paper, "--work", dir);
   assert.equal(ingest.status, 0, ingest.stderr);
@@ -164,6 +183,7 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.ok(await page.locator("#openCode").isHidden());
   assert.ok(await page.locator("#needBand").isVisible());
   assert.equal(await page.locator("article math mfrac").count(), 1);
+  await checkEquationLines(page.locator("article"), 2);
   assert.doesNotMatch(await page.locator("article").innerText(), /\\frac/);
   const highlight = page.locator("#paper .claim");
   assert.ok(await page.getByRole("checkbox",{name:"Citation Check"}).isChecked());

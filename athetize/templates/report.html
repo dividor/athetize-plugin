@@ -418,7 +418,7 @@ dialog button{font:500 14px/1.4 var(--font-heading);border:1px solid var(--line)
 #reviewText :is(th,td),.statement :is(th,td){padding:.5em .65em;border-bottom:1px solid var(--line);text-align:left}
 #reviewText th,.statement th{background:var(--soft)}
 #reviewText [id],#paper [data-item],#paper .claim{scroll-margin-top:13rem}
-#reviewText span:has(>math[display=block]),.statement span:has(>math[display=block]){display:flex;align-items:center;justify-content:center}
+#reviewText span:has(>math[display=block]),.statement span:has(>math[display=block]){display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
 math[display=block]{min-width:0;max-width:100%;overflow-x:auto;padding:1em 0;font-size:1.2rem}
 .marker{cursor:pointer}
 dialog summary{cursor:pointer;color:var(--link);font-weight:600}
@@ -438,6 +438,7 @@ body.sheet-open #backTop{display:none}
 @media print{#backTop{display:none}}
 body.sheet-open{overflow:hidden}
 @media(max-width:600px){
+ #paper math[display=block]{font-size:1.0625rem}
  #layers{column-gap:18px}
  #layers label{font-size:14px;gap:6px}
  #count{font-size:12px}

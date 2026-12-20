@@ -13,6 +13,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
 import pl_ingest
+from pl_equations import stack_equations
 from pl_xml import parse_xml
 
 
@@ -41,11 +42,18 @@ def _convert(content: bytes, fmt: str) -> bytes:
     return html
 
 
-def _pandoc(path: Path, base: str) -> ET.Element:
-    fmt = "latex-raw_tex" if path.suffix.lower() == ".tex" else "gfm-raw_html"
-    html = _convert(path.read_bytes(), fmt)
+def _article(content: bytes, fmt: str) -> ET.Element:
+    html = _convert(content, fmt)
     html = html.replace(b' xmlns="http://www.w3.org/1998/Math/MathML"', b"")
     root = parse_xml(b"<article>" + html + b"</article>")
+    for math in root.findall('.//math[@display="block"]'):
+        stack_equations(math)
+    return root
+
+
+def _pandoc(path: Path, base: str) -> ET.Element:
+    fmt = "latex-raw_tex" if path.suffix.lower() == ".tex" else "gfm-raw_html"
+    root = _article(path.read_bytes(), fmt)
     for node in root.iter():
         _secure(node, path.parent, base)
     return root
@@ -54,9 +62,7 @@ def _pandoc(path: Path, base: str) -> ET.Element:
 def display_equations(expressions: list[str]) -> str:
     """Render display formulas for the paragraph-based citation view, offline."""
     content = "\n\n".join(expressions).encode()
-    html = _convert(content, "gfm-raw_html")
-    html = html.replace(b' xmlns="http://www.w3.org/1998/Math/MathML"', b"")
-    root = parse_xml(b"<article>" + html + b"</article>")
+    root = _article(content, "gfm-raw_html")
     equations = list(root.iter("math"))
     if len(equations) != len(expressions):
         raise ValueError("Could not typeset every display equation")

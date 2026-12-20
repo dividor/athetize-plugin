@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-20
+
+### Fixed
+- The Text tab and review dialogs now show each equation in a comma-separated group on its own line. Commas inside formulas stay in place.
+
 ## [0.9.6] - 2026-12-20
 
 ### Fixed
