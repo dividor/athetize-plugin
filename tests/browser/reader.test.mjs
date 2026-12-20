@@ -260,7 +260,8 @@ test("browse reviewed files, filter findings and open matching source lines", as
   const paper = join(dir,"study.md"), map = join(dir,"review.json"), output = join(dir,"report.html");
   const appendix = Array.from({length:20},(_,i)=>"Observation "+(i+1)+".").join("\n\n");
   writeFileSync(paper, "The gain is doubled.\n\nThe signal is filtered.\n\n"+appendix);
-  writeFileSync(join(dir,"gain.py"), "def gain(x):\n    return 2 * x\n");
+  const comment = "# <input> " + "long_name".repeat(16);
+  writeFileSync(join(dir,"gain.py"), "def gain(x):\n    return 2 * x\n\n"+comment+"\n");
   mkdirSync(join(dir,"inputs"));
   writeFileSync(join(dir,"inputs/settings.txt"), "gain=2");
   git("add","gain.py","inputs/settings.txt");
@@ -277,7 +278,7 @@ test("browse reviewed files, filter findings and open matching source lines", as
   const source = {repo:"lab",commit,role:"implementation",github:"example/lab"};
   data.sources = {
     head:{...source,path:"gain.py",start:1,end:1,title:"Function signature"},
-    gain:{...source,path:"gain.py",start:2,end:2,title:"Apply gain"},
+    gain:{...source,path:"gain.py",start:2,end:4,title:"Apply gain"},
     config:{...source,path:"inputs/settings.txt",start:1,end:1,title:"Settings",role:"configuration"},
   };
   const review = {type:"code",scope:"static",reviewer:"Example",date:"2026-12-19",
@@ -327,7 +328,31 @@ test("browse reviewed files, filter findings and open matching source lines", as
   await get(".codeFinding").click();
   assert.match(await get("dialog .statement").innerText(), /gain is doubled/);
   assert.match(await get("dialog .source details[open]").innerText(), /return 2 \* x/);
-  assert.match(await get("dialog .source a").first().getAttribute("href"),/gain.py#L2$/);
+  const panel = get("dialog .source").first();
+  const base = "https://github.com/example/lab/blob/"+commit+"/gain.py";
+  assert.equal(await panel.locator(".range").getAttribute("href"),base+"#L2-L4");
+  const numbers = panel.locator("pre a");
+  assert.deepEqual(await numbers.allTextContents(), ["2","3","4"]);
+  assert.deepEqual(await numbers.evaluateAll(links=>links.map(a=>a.href)),
+    [base+"#L2",base+"#L3",base+"#L4"]);
+  assert.equal(await panel.locator("pre span").last().textContent(),comment);
+  for (const width of [375,1100]) {
+    await page.setViewportSize({width,height:780});
+    const [available,visible,content] = await panel.evaluate(el=>{
+      const code = el.querySelector("pre");
+      return [el.clientWidth,code.clientWidth,code.scrollWidth];
+    });
+    assert.ok(available>0);
+    assert.equal(visible,available);
+    assert.equal(content,visible);
+  }
+  const linePopup = page.waitForEvent("popup");
+  await numbers.last().click();
+  const line = await linePopup;
+  assert.equal(line.url(),base+"#L4");
+  await line.close();
+  assert.ok(await panel.locator("pre").isVisible());
+  await page.setViewportSize({width:375,height:780});
   await page.mouse.click(2,2);
   assert.ok(await get("dialog").isHidden());
   await get("#codeSearch").fill("gain is doubled");
@@ -351,5 +376,16 @@ test("browse reviewed files, filter findings and open matching source lines", as
   await top.click();
   assert.equal(await page.evaluate(()=>window.scrollY),0);
   assert.ok(await top.isHidden());
+  const local = JSON.parse(readFileSync(map));
+  for(const entry of Object.values(local.sources))delete entry.github;
+  writeFileSync(map,JSON.stringify(local));
+  const offline = run("review","--repo","lab="+dir,"--report",join(dir,"audit.json"),"--html",output);
+  assert.match(offline.stderr,/unresolved items/);
+  await page.reload();
+  await get("#code").check();
+  await get(".marker").first().click();
+  await panel.locator("summary").click();
+  assert.equal(await panel.locator("pre .lineNumber").innerText(),"1");
+  assert.equal(await panel.locator("a").count(),0);
   assert.deepEqual(errors,[]);
 });

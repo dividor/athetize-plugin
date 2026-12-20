@@ -69,7 +69,8 @@ checks. Expand a repository and folder, then a file. Search for a path, code
 excerpt or paper passage and filter by verdict. Select a finding to open its
 paper passage and the matching source lines. The tree lists reviewed files only.
 When the review records a GitHub repository, the **GitHub** link beside each
-filename opens the full file at that commit.
+filename opens the full file at that commit. In a finding, select the filename
+to open the reviewed range or a line number to open just that line on GitHub.
 A finding linked to several files appears under each one and counts once in the
 overall total. Findings without a file appear under **No linked file**.
 

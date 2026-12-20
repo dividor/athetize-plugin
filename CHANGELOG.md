@@ -4,6 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-20
+
+### Fixed
+- Expanded source excerpts use the full dialog width. Wrapped code stays aligned with its line number.
+- Select a line number to open that line on GitHub at the reviewed commit. The filename still opens the full range.
+
 ## [0.9.5] - 2026-12-19
 
 ### Changed

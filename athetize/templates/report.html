@@ -386,12 +386,15 @@ dialog section{border-top:1px solid var(--line);padding:.7em 0}
 dialog h4{font-size:1.04em;margin:.5em 0;color:var(--tone)}
 dialog small{display:block;color:var(--muted);font-size:14px;margin:.45em 0}
 dialog blockquote{margin:1rem 0;background:var(--soft);padding:1em;font:17px/1.5 Georgia,serif}
-dialog pre{padding:1em;background:var(--soft);font:13px/1.6 ui-monospace,monospace;tab-size:4}
 dialog details{padding:.6rem 0}#count{font-size:.87em;color:var(--muted)}
-.source{display:flex;gap:1em;justify-content:space-between;align-items:baseline}
-.source a,.source span{flex-shrink:0;max-width:48%;font-size:14px}
-.source summary{color:var(--ink)}
-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.source summary{display:grid;grid-template-columns:auto 1fr fit-content(48%);align-items:baseline;column-gap:.6em;color:var(--ink)}
+.source summary::-webkit-details-marker{display:none}
+.source summary::before{content:"▸"}
+.source details[open]>summary::before{content:"▾"}
+.source .range{font-size:14px;font-weight:400}
+.source pre{display:grid;grid-template-columns:max-content minmax(0,1fr);padding:.8em 1em;background:var(--soft);font:13px/1.65 var(--font-mono);tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere}
+.source .lineNumber{align-self:start;text-align:right;user-select:none;padding-right:.8em;margin-right:1em;border-right:1px solid var(--line);text-underline-offset:3px}
+.source a.lineNumber:hover,.source a.lineNumber:focus-visible{color:var(--ink);background:var(--hover)}
 dialog .reason{font-size:17px}
 dialog .location{font-size:14px}
 
@@ -439,7 +442,10 @@ body.sheet-open{overflow:hidden}
  #layers label{font-size:14px;gap:6px}
  #count{font-size:12px}
  #legend{gap:5px;font-size:12px}
- .source{display:block}.source a{max-width:100%}
+ .source summary{grid-template-columns:auto 1fr;row-gap:.4em}
+ .source .range{grid-column:2;justify-self:start}
+ .source pre{padding:.6em}
+ .source .lineNumber{margin-right:.6em;padding-right:.6em}
  dialog{padding:0 1rem 1rem}
 }
 #codeView h2{font-size:1.2rem;margin:0 0 4px}
@@ -1764,16 +1770,30 @@ function link(parent,label,url){
  if(url){el.href=url;el.target="_blank";el.rel="noopener noreferrer"}
  return el;
 }
+function codeExcerpt(parent,s){
+ const pre=add(parent,"pre");
+ const file=s.url.split("#")[0];
+ s.excerpt.split("\n").forEach((text,i)=>{
+  const line=s.start+i;
+  const number=link(pre,line,file?file+"#L"+line:"");
+  number.className="lineNumber";
+  if(file)number.setAttribute("aria-label","Open line "+line+" of "+s.path+" on GitHub");
+  add(pre,"span",text);
+ });
+}
 function source(parent,s,selected){
  const entry=add(parent,"div");
  entry.className="source";
  const block=add(entry,"details");
  block.open=selected;
- add(block,"summary",s.title);
- link(entry,s.path.split("/").at(-1)+lineLabel(s),s.url).title=s.path;
+ const summary=add(block,"summary");
+ add(summary,"span",s.title);
+ const range=link(summary,s.path.split("/").at(-1)+lineLabel(s),s.url);
+ range.className="range";
+ range.title=s.path;
  add(block,"small",s.path+" · "+s.commit.slice(0,10));
  if(s.state!=="unchanged")add(block,"small",human(s.state)+" at "+s.target.slice(0,10));
- if(s.excerpt)add(block,"pre",s.excerpt.split("\n").map((line,i)=>String(i+s.start).padStart(5)+"  "+line).join("\n"));
+ if(s.excerpt)codeExcerpt(block,s);
  else add(block,"small","File SHA-256 "+s.sha256);
 }
 // Use the same status for the key, the marker and its explanation.
