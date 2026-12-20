@@ -1,5 +1,21 @@
 # How to review a paper against code
 
+## Ask the plugin
+
+[Install Athetize](../README.md#install) in Claude Code or Codex. Start a new
+session with access to the paper and the repository. Try this request.
+
+> Compare the methods and equations in study.md with ../model at HEAD. Show why each statement agrees or disagrees, with links to the paper and code. Check the citations too and put both in one report.
+
+Omit the last sentence for code alone. To check an experiment, supply the actual
+revision, configuration, logs and outputs. To try a public example, use the
+[acoustics study](../examples/README.md).
+
+## Build a review from the command line
+
+The commands below record or rebuild a review. A reviewer supplies the judgments.
+The inventory lists the passages to check.
+
 Use a separate review file for each paper. Both outputs contain source excerpts.
 Anyone with the manuscript, review map and full Git history can rebuild the paper
 without a model or API key. Use a complete authorized local checkout for each source
@@ -54,10 +70,12 @@ citation check on the identical manuscript. The reader locates each claim unique
 checks hashes and verifies quotations again. Ambiguous claims and changed evidence
 require another check. Keep using the citation workflow for suggested edits and Word.
 
-The **Text** tab shows the paper. **Citation Check** starts on. Hover over a
+## Read the report
+
+The **Text** tab shows the paper. In a combined report, **Citation Check** starts on. Hover over a
 sentence or tap it to read the source card. Use the original filters, **Sources**
 and **Suggested Edits** as usual. Select **Code Check** to see the implementation and
-equation checks together. Open an equation marker to see how its symbols
+equation checks together. Grouped display equations appear on separate lines and share one marker. Open an equation marker to see how its symbols
 correspond to variables in the source. A symbol key alone does not verify
 a derivation or the units. **Compare versions** summarizes differences when you compare
 against a saved review. The controls only display checks already performed.

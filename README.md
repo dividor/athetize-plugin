@@ -5,20 +5,48 @@
 
 *To athetize: to mark a passage as spurious or unsupported.*
 
-Athetize checks a paper against its references, source code, equations, tests and
-results. Read the paper with just the evidence you want to see. You can inspect
-quotations and code at the reviewed revision or find claims affected by later
-changes. Athetize helps screen a paper. A human reviewer still needs to assess
-each finding.
-
-![The report: a paper with each claim highlighted by its result](docs/images/report-highlights.png)
+Athetize Fact Checker works with **Claude** and **OpenAI Codex**. Check whether
+a paper's citations support its claims, whether its methods match the code, or
+both. Read the evidence in one HTML report alongside the paper. You can follow
+a citation to the quoted passage or a code finding to a specific line on GitHub.
 
 ## Install
 
-**Codex and ChatGPT desktop**
+Choose one client. Use a session that can read the files you select and run
+local commands. Only give it material you have permission to share.
 
-For clients that support local marketplaces, run these commands in a clone of this
-repository with the Codex CLI installed.
+**Which version do I need?** Version 0.8.11 checks citations in Claude. For code checks
+and the OpenAI plugin, use 0.9 or later. Check the [release notes](https://github.com/dividor/athetize-plugin/releases/latest)
+before downloading the zip. To try the [preview](https://github.com/dividor/athetize-plugin/pull/35)
+before it reaches the default branch, use these commands in a terminal.
+Once the preview is merged, omit `--branch codex/athetize-platform`.
+
+```sh
+git clone --branch codex/athetize-platform https://github.com/dividor/athetize-plugin.git
+cd athetize-plugin
+```
+
+### Claude Code
+
+From a checkout of the version you want, run these commands in a terminal.
+
+```sh
+claude plugin marketplace add "$PWD"
+claude plugin install athetize@athetize-plugin
+claude plugin list
+```
+
+For a single session, run `claude --plugin-dir ./athetize` from the repository
+root. To use the default branch instead, enter these commands in Claude Code.
+
+```text
+/plugin marketplace add dividor/athetize-plugin
+/plugin install athetize@athetize-plugin
+```
+
+### Codex CLI and ChatGPT desktop
+
+From the repository root, run the following with the Codex CLI.
 
 ```sh
 codex plugin marketplace add "$PWD"
@@ -26,104 +54,86 @@ codex plugin add athetize@athetize-plugin
 codex plugin list --marketplace athetize-plugin
 ```
 
-After updating your local checkout, run `codex plugin add athetize@athetize-plugin`
-again to refresh the installed copy. For a Git marketplace, first run
-`codex plugin marketplace upgrade athetize-plugin`.
+Check the installed version, then start a new session in your paper's project.
+After updating the checkout, repeat the last two commands to refresh and check
+the installed copy.
 
-Start a new session in the project and ask Athetize to check a paper against its
-source code. The portable plugin and Claude package share one skills directory
-and Python helper. The local marketplace is tested with the Codex CLI. ChatGPT
-desktop installation and hosted ChatGPT sessions still need independent testing.
-A browser-only session cannot read your local repository without authorized access.
+For **Codex in the ChatGPT desktop app**, follow [OpenAI's local marketplace instructions](https://developers.openai.com/plugins/build/plugins).
+Open the checkout as a project, restart the app, then look for **Athetize**
+in the Plugins Directory and install `athetize`. This route requires a client
+that supports local marketplaces. We tested the CLI installation. The desktop
+installation and hosted ChatGPT have not been verified.
 
-**Claude Code**
+### Claude desktop
 
-```
-/plugin install athetize --marketplace dividor/athetize-plugin
-```
+For the released version, download [athetize.zip](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip).
+In Cowork, choose **Customize > Plugins > Add > Upload plugin** and select the zip.
+Repeat this for a newer release. If you use **Add marketplace** instead, enter
+`dividor/athetize-plugin` to track the default branch.
 
-On Claude Code older than 2.1.275, use two steps: `/plugin marketplace add dividor/athetize-plugin`, then `/plugin install athetize@athetize-plugin`.
+We tested the original citation workflow in Claude Code and Claude desktop.
+The new code workflow still needs a signed-in Claude trial.
 
-**Claude desktop app (Cowork) and claude.ai**
+## Requirements
 
-Download [`athetize.zip`](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip), then go to **Customize > Plugins > Add > Upload plugin** and pick it.
+Use Python 3.9 or newer. You can check Word (.docx), PDF, Markdown, single-file LaTeX and plain-text papers. Athetize can ask to install missing Python packages.
+Code checks need Git, a local checkout with the reviewed commits and `defusedxml`.
+Install Pandoc 3.8 for code checks on Markdown or LaTeX and for Markdown display
+equations. See the [requirements by file type](docs/reference.md).
 
-An uploaded copy does not update itself. To get updates automatically, choose **Add marketplace** instead of Upload plugin, enter `dividor/athetize-plugin`, and turn on **Sync automatically**.
+## Check a paper
 
-An organisation admin can add it for everyone under Organization settings, Plugins & skills.
-
-**Without a marketplace**
-
-The plugin is the [`athetize`](athetize) folder. Load a copy of it, or a zip of it, for one session:
-
-```bash
-claude --plugin-dir /path/to/athetize
-```
-
-The original citation workflow was tested in Claude Code and the Claude desktop
-app. The scientific skills still need a signed-in Claude trial. We have not
-verified the workflow in claude.ai chat.
-
-**Requirements**
-
-Python 3.9 or newer. Athetize also uses three small Python packages, `defusedxml`, `lxml` and `pypdf`, the ones Claude's own Word and PDF skills use. If any is missing, Claude offers to install it when a check starts.
-
-## Check citations and optionally compare the paper with code
-
-Ask Athetize to check the citations in your paper. Provide a folder of source PDFs
-if you have one. To include code, name the local repository and the revision in
-the same request. For example, “Check the references in study.md and compare the
-methods with the code in ../model at HEAD. Give me one report.”
-
-Open **Text**. Hover over a highlighted sentence or tap it to read the quoted
-evidence. **Sources** lists the references and missing full texts. **Citation Check**
-toggles the highlights. Turn on **Code Check** to see the implementation alongside them.
-Select a code marker for the finding, the paper location and the source lines.
-The **Code** tab beside **Sources** lets you browse the reviewed files. Use the
-GitHub link beside a filename to open the full file at the reviewed commit.
-Each control shows work already performed. Ask for a new check to add a layer.
-
-To compare versions later, keep the review map and ask what changed after updating
-the paper or repository. **Compare versions** shows differences from that review.
-Supply settings and logs to check what ran in an experiment.
-
-Code checks require Git, Python and `defusedxml`. Install Pandoc 3.8 for Markdown
-display equations and for scientific reviews of Markdown or LaTeX papers.
-Read the [review guide](https://github.com/dividor/athetize-plugin/blob/main/docs/scientific-review.md).
-
-## Use
-
-Ask Athetize to check your paper.
+Ask for the checks you want when you start. Here is a combined request.
 
 ```text
-Check the citations in draft.docx
+Check the citations in study.md. I have some of the source PDFs in ~/Papers.
+Compare the methods and equations with the code in ../model at HEAD.
+Show me the evidence for each finding in one HTML report.
 ```
 
-Athetize reads the paper (Word, PDF, Markdown, LaTeX or text), downloads open-access copies of the sources, and asks you for the ones it could not get. You can point it at a folder of papers, pick files, or skip. Results go in a folder next to the paper:
+For citations alone, give Athetize the paper and any sources you already have.
+For code alone, supply the manuscript and a local Git repository. Name the commit
+used for the study if you know it. `HEAD` means the checked-out revision. To check
+what actually ran, include the settings, logs and outputs from that run.
 
-- `report.html`: your paper with every claim highlighted, the evidence behind each result, and a Sources tab.
-- A Word copy with each suggested edit as a tracked change and a comment that says why, for Word manuscripts.
+- Open **Text**. **Citation Check** shows highlighted sentences. Hover or tap to read the quoted evidence. **Sources** lists the references and any missing full texts.
+- Select **Code Check** to show markers beside the text and equations. Open a marker for the reason, paper location and matching lines. When GitHub links are available, the filename opens the reviewed range and a line number opens that specific line at the reviewed commit.
+- Open **Code** to browse the reviewed files, search by path or text, and filter findings. The GitHub link beside a file opens the whole file.
 
-## How it works
-
-![How Athetize checks a paper: find the claims, look up each reference and flag retractions, download open-access sources, ask you for the rest, check each claim, build the report](docs/images/how-it-works.png)
+Both checks can be visible together. The controls show completed checks.
+Ask Athetize to do any check you left out. Keep the review map if you want to
+[compare a later revision](docs/scientific-review.md).
 
 ## Example prompts
 
-- "Check the paper against its references and the source code in this repository."
-- "Which statements need review after the solver changed?"
+- "Check the citations in draft.docx and suggest edits with tracked changes."
+- "Add the sources in ~/Papers and update the report."
+- "Compare the equations in study.md with the solver in ../model at HEAD. Check the units and signs."
+- "Which tests cover the boundary condition in section 3? What do they leave untested?"
+- "Use the saved run settings and output to check the peak reported in Table 2."
+- "Which findings need another look after the code changed?"
 
-- "Check the citations in draft.docx"
-- "Add the sources in ~/Papers and update the report"
-- "Open the report so I can add sources"
-- "Suggest fixes and give me a Word version with tracked changes"
-- "Which papers do I still need to download?"
+## Try the examples
 
-To try it without a paper of your own, check the sample in [examples](examples/README.md).
+The [acoustics sample](examples/acoustics) includes a short paper, a filter, its
+inputs and a test. The paper says smoothing was enabled. Open the finding to see
+[the setting](examples/acoustics/run.json) and [where the filter uses it](examples/acoustics/filter.mjs).
 
-## Features
+![Code Check shows the paper's claim and the setting that turned smoothing off](docs/images/code-check-settings.png)
 
-- **Claim-by-claim checking.** Every cited claim is compared with the text of its source. Each result quotes the passage it rests on, and a script confirms that the quote is really in the source.
+The [banana paper](examples/README.md) demonstrates citation checking and Word edits.
+
+![The citation report highlights sentences in the paper](docs/images/report-highlights.png)
+
+### How the citation check works
+
+![How Athetize checks a paper: find the claims, look up each reference and flag retractions, download open-access sources, ask you for the rest, check each claim, build the report](docs/images/how-it-works.png)
+
+## Citation features
+
+A citation check writes `report.html` in the paper’s `<paper>-check/` folder. For a Word manuscript you can also request a separate copy with tracked edits and comments.
+
+- **Claim-by-claim checking.** Athetize compares cited claims with available source text. A script checks that each quoted passage appears in the source. Missing evidence is marked in the report.
 - **Finds the sources.** Downloads open-access copies, follows addresses printed in a reference, and looks on the web for reports that have no record in the academic indexes.
 - **Uses your files.** Point it at a folder or pick files. Each one is read and matched to its reference by its content, whatever it is called.
 - **Interactive report.** One HTML file: your paper with its figures and tables, claims highlighted by result, filters, a card for each claim, and a Sources tab where missing sources can be added.
@@ -160,13 +170,12 @@ The Word copy, open in Microsoft Word:
 ## What it runs, sends and fetches
 
 - **Scientific reviews.** The local helper reads selected Git files and uses Pandoc for Markdown and LaTeX. It writes a review map, a JSON report and optionally an HTML paper. Both reports contain the reviewed excerpts. Keep them private unless you have permission to share them.
-
-- **Runs.** Python scripts in `athetize/scripts` run in the environment you select. With your agreement, `pip` to install any of the three Python packages that are missing, from PyPI (`pypi.org`). If they are installed, the `pdftotext`, `pdftoppm` and `tesseract` tools to read PDFs. While you add sources from the report, a small web server on `127.0.0.1` that only the report page can reach; on a Mac it opens the system file chooser through `osascript`. It stops when you finish, or after two hours.
+- **Runs.** Python scripts run in your selected environment. With your agreement the helper uses `pip` to install missing packages (`defusedxml`, `lxml` or `pypdf`) from PyPI (`pypi.org`). It can use `pdftotext`, `pdftoppm` and `tesseract` to read PDFs. When you add sources, a local helper serves the report on `127.0.0.1`. On a Mac it opens the file chooser through `osascript`. It stops when you finish, or after two hours of inactivity.
 - **Sends.** Reference details only (titles, authors, DOIs), to find the sources: Crossref (`api.crossref.org`), OpenAlex (`api.openalex.org`), Europe PMC (`www.ebi.ac.uk`), arXiv (`arxiv.org`, `export.arxiv.org`), ERIC (`api.ies.ed.gov`, `files.eric.ed.gov`), Semantic Scholar (`api.semanticscholar.org`) and, if you set a contact email, Unpaywall (`api.unpaywall.org`). The email, when set, goes to these services as their contact address.
 - **Fetches.** Full text from open-access copies, from addresses printed in a reference, and from files or addresses you provide.
 - **Writes.** A `<paper>-check` folder next to your paper, and `~/.athetize/config.json` for settings.
 - **Links.** The report links to `doi.org`, `scholar.google.com`, `search.worldcat.org`, `search.crossref.org`, `openalex.org` and `github.com`. Nothing is sent until you click.
-- **Does not.** No hooks, no MCP servers, no telemetry, no bundled keys. Your chosen AI service sees the material you give it. The local review commands need no AI service.
+- **AI access.** Athetize has no hooks, MCP servers, telemetry or bundled keys. Your chosen AI service sees the material you give it. The local review commands need no AI service.
 
 See the [privacy policy](docs/privacy.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
@@ -174,17 +183,19 @@ See the [privacy policy](docs/privacy.md). To report a vulnerability, see [SECUR
 
 | Problem | What to do |
 | --- | --- |
-| A Python package is missing | Say Install when Claude offers it. To do it yourself: `pip install defusedxml lxml pypdf` |
-| A claim says "can't verify" | Its source could not be read. Add it from the Sources tab, or tell Claude where the file is. |
+| A Python package is missing | Ask Athetize to check the environment and approve installation of the missing packages. |
+| A claim says "can't verify" | Its source could not be read. Add it from the Sources tab, or tell Athetize where the file is. |
 | Few sources were downloaded | Many papers are not open access. Set a contact email in the report's Settings to also try Unpaywall, or add the files yourself. |
 | No Word copy | It is made only when the paper is a Word file. |
 | Something else | [Open an issue](https://github.com/dividor/athetize-plugin/issues). |
 
 ## Limitations
 
+- A code check examines selected files and evidence. A matching calculation cannot establish which settings were used or whether a particular experiment ran.
+- A report can include unpublished paper text and source excerpts. Check permissions before sharing it.
 - The checking is done by AI and can be wrong. Read the quoted evidence before you change your paper.
 - Without a source's text there is no result beyond "can't verify".
-- Figures, tables and equations in sources are not interpreted, and scanned PDFs need OCR tools.
+- Citation checks use source text and do not interpret figures, tables or equations in the cited papers, and scanned PDFs need OCR tools.
 
 ## More
 

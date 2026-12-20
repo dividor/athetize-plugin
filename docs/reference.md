@@ -8,23 +8,34 @@ Python 3.9 or newer. The helper scripts use the standard library plus a few smal
 
 | You want to | Needs | Install |
 |---|---|---|
-| Check a Markdown, LaTeX or plain-text paper | nothing extra | |
+| Extract citations from Markdown, LaTeX or plain text | Python | |
+| Typeset Markdown display equations | Pandoc 3.8 and `defusedxml` | Install Pandoc separately |
+| Review code or compare versions | Git, the local history and `defusedxml` | Also install Pandoc 3.8 for Markdown or LaTeX |
 | Check a Word (.docx) paper, or use Word and XML sources | `defusedxml` | `pip install defusedxml` |
 | Check a PDF paper, or use PDF sources | any one of `pymupdf` (fastest), poppler's `pdftotext`, or `pypdf` | `pip install pymupdf` |
 | Export suggested edits as Word tracked changes | `lxml` | `pip install lxml` |
 | Read scanned PDFs | the `tesseract` and `pdftoppm` command-line tools | your package manager |
 
-Athetize uses the same libraries as Claude's own document skills: `defusedxml` and `lxml` for Word files and, when nothing faster is present, `pypdf` for PDFs. Where those skills already work, such as a session that runs commands in Claude's sandbox, there is nothing to install.
+Install the Python dependencies in a virtual environment with
+`python3 -m pip install -r athetize/scripts/requirements.txt` from the repository root.
+The helper can check for missing packages with `python3 athetize/scripts/pl.py doctor`.
+This command also tests access to the reference services.
 
-Everything at once: `pip install -r athetize/scripts/requirements.txt` from the plugin folder. On systems that protect the system Python, use a virtual environment or add `--break-system-packages`. Claude runs `pl.py doctor` at the start of a check and tells you what is missing.
-
-To try a local clone without installing it, start Claude Code with `claude --plugin-dir /path/to/athetize-plugin/athetize`.
+See [installation for Claude and Codex](../README.md#install). Both use the same
+skills, helper and HTML reader. In Codex the skills direct the client to read
+the agent instructions and process each batch in order. Browser and local file
+actions depend on the permissions of your session.
 
 ## Components
 
 | Type | Name | Purpose |
 |---|---|---|
-| Skill | `check-paper` | Full pipeline from manuscript to report |
+| Skill | `check-paper` | Check cited statements against sources and build a report |
+| Skill | `check-code` | Trace a method to the implementation and settings. Combine with `check-paper` for one report. |
+| Skill | `check-equations` | Follow symbols, units and operations into the code. The findings appear under Code Check. |
+| Skill | `check-tests` | Identify which parts of a claim the tests exercise. |
+| Skill | `check-results` | Compare reported numbers with data, processing steps and run records. |
+| Skill | `check-changes` | Find passages and evidence that need another review after edits. |
 | Skill | `add-source` | Add files, a folder of files or a URL as sources; each file is read and matched to its reference |
 | Skill | `recheck` | Re-verify only what changed and rebuild the report |
 | Skill | `suggest-edits` | Draft minimal rewordings for flagged claims and reference-list fixes, show them in the report, export a tracked-changes .docx |
@@ -36,22 +47,32 @@ To try a local clone without installing it, start Claude Code with `claude --plu
 | Scripts | `athetize/scripts/pl.py` and `pl_*.py` modules | Ingest, reference lookup, downloads, passage retrieval, quote verification, report build |
 | Template | `athetize/templates/report.html` | The report: one file, no external requests |
 
-The plugin has no hooks and no MCP servers. Nothing runs until you ask Claude to check a paper. The one background process is the local helper described under Privacy and safety, which runs only while you add sources from the report.
+The plugin has no hooks and no MCP servers. The skills run when requested. The one background process is the local helper described in the [privacy policy](privacy.md), which runs only while you add sources from the report.
 
-## Use
+## Review the paper and code together
 
-Say, for example:
+Ask for both checks on the same file. For instance, “Check the citations in
+`study.md` and compare its equations with `../model` at the commit used in the
+run. Show both in one report.” Give the reviewer that commit, settings and run
+records. A checkout alone cannot prove what ran.
 
-- "Check the citations in `draft.docx`." Claude runs `check-paper`.
-- "Here is the PDF for reference 4." Claude runs `add-source`, then offers `recheck`.
-- "Add the sources in `~/Papers`." or "Add the attached files as sources." Claude runs `add-source`. You do not name or number the files: each one is read and matched to its reference.
-- "Open the report so I can add sources." Claude runs `pl.py serve` and gives you an address on your own computer. On the report's Sources page, **Add sources** then lets you choose files or a whole folder (one system chooser on a Mac); you can also drop them on the page. Each file is matched to its reference straight away, duplicates are skipped and named, and **Finish and recheck** hands the list back to Claude. On that page a claim link such as `c5` opens the claim's analysis in place. This works where Claude's commands run on your own computer.
-- "Update the report." Claude runs `recheck`.
-- "Run it on the new draft." Claude starts a new workspace and runs `pl.py carry-over` from the old one. Unchanged claims keep their sources and verdicts, so only new or edited text is checked again.
-- "Get the missing sources through my browser." Claude runs `fetch-sources`.
-- When sources are missing, Claude asks how you want to add them: choose a folder that holds the papers, pick the files, fetch them through your browser, or skip. You never rename or sort anything.
-- "Which papers do I need to download?" Claude runs `pl.py request-sources`, which writes `source_request.md`: one short table with a link for each missing reference (add `pl.py config set-proxy https://doi-org.<library>.idm.oclc.org` for library links). "I saved them" then runs `pl.py import-sources FOLDER`, which reads each file, identifies its reference from the DOI or arXiv number on its first pages or from the title and first author, and skips anything already imported. File names do not matter.
-- "Suggest fixes and give me a Word version with tracked changes." Claude runs `suggest-edits`.
+The [code review guide](scientific-review.md) explains the separate review map,
+JSON audit, HTML report and revision comparisons. The map records judgments and
+the evidence locations. Rebuilding a report checks the recorded excerpts. It does
+not ask a model for fresh judgments or execute the experiment.
+
+## Citation requests
+
+- "Check the citations in `draft.docx`." Athetize runs `check-paper`.
+- "Here is the PDF for reference 4." Athetize runs `add-source`, then offers `recheck`.
+- "Add the sources in `~/Papers`." or "Add the attached files as sources." Athetize runs `add-source`. You do not name or number the files: each one is read and matched to its reference.
+- "Open the report so I can add sources." Athetize runs `pl.py serve` and gives you an address on your own computer. On the report's Sources page, **Add sources** then lets you choose files or a whole folder (one system chooser on a Mac); you can also drop them on the page. Each file is matched to its reference straight away, duplicates are skipped and named, and **Finish and recheck** hands the list back to Athetize. On that page a claim link such as `c5` opens the claim's analysis in place. This works when commands run on your own computer.
+- "Update the report." Athetize runs `recheck`.
+- "Run it on the new draft." Athetize starts a new workspace and runs `pl.py carry-over` from the old one. Unchanged claims keep their sources and verdicts, so only new or edited text is checked again.
+- "Get the missing sources through my browser." Athetize uses `fetch-sources` if the session provides browser access.
+- When sources are missing, Athetize asks how you want to add them: choose a folder that holds the papers, pick the files, fetch them through your browser, or skip. You never rename or sort anything.
+- "Which papers do I need to download?" Athetize runs `pl.py request-sources`, which writes `source_request.md`: one short table with a link for each missing reference (add `pl.py config set-proxy https://doi-org.<library>.idm.oclc.org` for library links). "I saved them" then runs `pl.py import-sources FOLDER`, which reads each file, identifies its reference from the DOI or arXiv number on its first pages or from the title and first author, and skips anything already imported. File names do not matter.
+- "Suggest fixes and give me a Word version with tracked changes." Athetize runs `suggest-edits`.
 
 Results live in a folder next to the paper called `<paper>-check/`:
 
@@ -68,7 +89,7 @@ report.html     open in any browser; Text and Sources tabs, plus Code when check
 
 A source you provide always wins over a downloaded one.
 
-## How the checks stay honest
+## How citation checks work
 
 - Every green, amber or red verdict must quote the source. The script searches the source text for that quote; if it is not there, or if numbers or negations differ, the verdict becomes "can't verify".
 - A reference with no text is never marked unsupported. An abstract alone can confirm a claim but cannot show a paper lacks support.
@@ -81,4 +102,4 @@ A source you provide always wins over a downloaded one.
 
 ## Contact email
 
-Unpaywall asks for a contact email with each lookup. Set one in the report's Settings, or tell Claude and it runs `pl.py config set-email you@example.org`. It is stored in `~/.athetize/config.json`, readable only by you, and sent only to the lookup services. Without it, Unpaywall is skipped and everything else still works.
+Unpaywall asks for a contact email with each lookup. Set one in the report's Settings, or tell Athetize and it runs `pl.py config set-email you@example.org`. It is stored in `~/.athetize/config.json`, readable only by you, and sent only to the lookup services. Without it, Unpaywall is skipped and everything else still works.

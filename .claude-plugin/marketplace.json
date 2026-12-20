@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "athetize-plugin",
-  "description": "Athetize Fact Checker: check whether the sources a paper cites back up what the paper says.",
+  "description": "Athetize Fact Checker checks a paper against its citations and code.",
   "owner": {
     "name": "Matthew Harris",
     "url": "https://github.com/dividor"
@@ -11,7 +11,7 @@
       "name": "athetize",
       "displayName": "Athetize Fact Checker",
       "source": "./athetize",
-      "description": "Checks a paper's cited claims against the sources it cites and produces a self-contained HTML report, with suggested edits as Word tracked changes.",
+      "description": "Check a paper against its citations, source code, equations and run records. Read quoted evidence and reviewed code in one HTML report. Get suggested edits as Word tracked changes.",
       "category": "productivity",
       "homepage": "https://github.com/dividor/athetize-plugin"
     }

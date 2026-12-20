@@ -4,6 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.8] - 2026-12-20
+
+### Documentation
+- The installation guide covers Claude Code and Codex, explains which versions include code checks and shows how to check citations and code together.
+- The examples show how to follow a paper's claim to a setting in the reviewed code. The reference and privacy notes cover both clients.
+
 ## [0.9.7] - 2026-12-20
 
 ### Fixed
