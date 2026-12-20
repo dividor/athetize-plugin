@@ -4,6 +4,16 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-19
+
+### Changed
+- The manuscript tab is now called Text. Use the Citation Check and Code Check checkboxes to show either or both layers. The arrows step through findings that need review. The marker count sits to the right of the legend.
+- A Back to top button appears after scrolling on each report page.
+- The Code tab uses a plain indented tree. Each file with a GitHub location links to the full file at the reviewed commit.
+
+### Fixed
+- Closing a citation card immediately on a phone no longer lets it reopen over the navigation arrows.
+
 ## [0.9.4] - 2026-12-19
 
 ### Added

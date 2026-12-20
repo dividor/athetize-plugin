@@ -50,7 +50,7 @@ The ratio may explain the trend.
 }
 
 async function positions(page) {
-  return page.locator("#evidence button, #evidence select").evaluateAll(controls =>
+  return page.locator("#layers input").evaluateAll(controls =>
     controls.map(control => {
       const { x, y, width } = control.getBoundingClientRect();
       return [control.id, x, y, width];
@@ -77,12 +77,18 @@ for (const width of [375, 1100]) {
     const color = await page.locator(".brand").evaluate(el => getComputedStyle(el).color);
     assert.equal(color, "rgb(74, 116, 144)");
     const before = await positions(page);
-    assert.equal(before.length, 3);
+    assert.equal(before.length, 1);
+    assert.equal(await page.locator("#filter, #nextFinding").count(),0);
+    assert.equal(await page.locator("#openResults").innerText(),"Text");
     assert.equal(await page.locator("#changes, #citations, #math").count(), 0);
     assert.ok(before.every(([, x, , w]) => w > 0 && x + w <= width));
     assert.equal(await page.locator(".marker").count(), 0);
     await page.locator("#code").click();
-    assert.equal(await page.locator("#code").getAttribute("aria-pressed"), "true");
+    assert.ok(await page.getByRole("checkbox",{name:"Code Check"}).isChecked());
+    const key = await page.locator("#legend").boundingBox();
+    const count = await page.locator("#count").boundingBox();
+    assert.ok(count.x >= key.x + key.width && count.y < key.y + key.height);
+    assert.equal(await page.locator("#count").innerText(), "3 markers");
     assert.deepEqual(await positions(page), before);
     assert.equal(await page.locator('.marker[data-tone="unverified"]').count(), 2);
     assert.equal(await page.locator('.marker[data-tone="context"]').count(), 1);
@@ -108,10 +114,15 @@ for (const width of [375, 1100]) {
     assert.match(await dialog.innerText(), /Equation · Unverified/);
     assert.equal(await dialog.locator(".marker").count(), 0);
     await dialog.locator("button").click();
-    await page.locator("#filter").selectOption("open");
-    assert.equal(await page.locator(".marker").count(), 2);
+    await page.locator("#next").click();
+    assert.equal(await dialog.locator(".statement math mfrac").count(), 1);
+    assert.equal(await page.locator("#navLabel").innerText(),"1 of 2 to review");
+    await page.keyboard.press("Escape");
+    await page.locator("#prev").click();
+    assert.equal(await dialog.locator("tr math").count(), 1);
+    await page.keyboard.press("Escape");
     await page.locator("#code").click();
-    assert.ok(await page.locator("#nextFinding").isDisabled());
+    assert.ok(await page.locator("#count").isHidden());
     assert.deepEqual(await positions(page), before);
     assert.deepEqual(errors, []);
   });
@@ -155,9 +166,16 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.equal(await page.locator("article math mfrac").count(), 1);
   assert.doesNotMatch(await page.locator("article").innerText(), /\\frac/);
   const highlight = page.locator("#paper .claim");
-  assert.equal(await page.locator("#citations").getAttribute("aria-pressed"), "true");
+  assert.ok(await page.getByRole("checkbox",{name:"Citation Check"}).isChecked());
   assert.equal(await highlight.count(), 1);
   assert.equal(await highlight.evaluate(el => getComputedStyle(el).borderBottomStyle), "dotted");
+  const staysClosed = await highlight.evaluate(async node=>{
+    node.click();
+    document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+    await new Promise(requestAnimationFrame);
+    return !document.querySelector("#card.open");
+  });
+  assert.ok(staysClosed);
   await highlight.click();
   await page.waitForSelector("#card.open");
   assert.match(await page.locator("#card").innerText(), /Not checked yet/);
@@ -181,6 +199,7 @@ test("the same reader shows citations alone or alongside code", async t => {
   const result=review();
   assert.match(result.stderr,/unresolved items/);
   await page.reload();
+  assert.deepEqual(await page.locator(".ptab").allTextContents(), ["Text","Sources 1","Code"]);
   const before=await positions(page);
   await page.locator("#code").click();
   assert.deepEqual(await positions(page),before);
@@ -193,6 +212,9 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.match(await page.locator("#card").innerText(), /Copy new text/);
   assert.doesNotMatch(await page.locator("#card").innerText(), /Word export/);
   assert.equal(await page.locator("#sugSum").textContent(), "1 suggested edit.");
+  await page.keyboard.press("Escape");
+  await page.locator("#next").click();
+  assert.match(await page.locator("dialog").innerText(), /oxygen routine is missing/);
   await page.keyboard.press("Escape");
   await page.locator("#citations").click();
   assert.deepEqual(await positions(page),before);
@@ -216,12 +238,12 @@ test("the same reader shows citations alone or alongside code", async t => {
   await page.keyboard.press("Escape");
   await page.locator("#openResults").click();
   assert.ok(await page.locator("#needBand").isVisible());
-  assert.equal(await page.locator("#code").getAttribute("aria-pressed"),"true");
+  assert.ok(await page.locator("#code").isChecked());
   data.references_hash="changed";
   writeFileSync(map,JSON.stringify(data));
   assert.match(review().stderr,/unresolved items/);
   await page.reload();
-  await page.getByRole("button",{name:"Compare versions"}).click();
+  await page.getByRole("checkbox",{name:"Compare versions"}).check();
   assert.match(await page.locator("article").innerText(),/bibliography changed/);
   assert.deepEqual(errors,[]);
 });
@@ -236,7 +258,8 @@ test("browse reviewed files, filter findings and open matching source lines", as
   };
   git("init","-q","-b","experiment");
   const paper = join(dir,"study.md"), map = join(dir,"review.json"), output = join(dir,"report.html");
-  writeFileSync(paper, "The gain is doubled.\n\nThe signal is filtered.");
+  const appendix = Array.from({length:20},(_,i)=>"Observation "+(i+1)+".").join("\n\n");
+  writeFileSync(paper, "The gain is doubled.\n\nThe signal is filtered.\n\n"+appendix);
   writeFileSync(join(dir,"gain.py"), "def gain(x):\n    return 2 * x\n");
   mkdirSync(join(dir,"inputs"));
   writeFileSync(join(dir,"inputs/settings.txt"), "gain=2");
@@ -280,7 +303,19 @@ test("browse reviewed files, filter findings and open matching source lines", as
   await get("#openCode").click();
   assert.equal(await get("#treeCount").innerText(),"2 files · 2 findings");
   await get(".folder > summary").click();
-  await get(".folder .file > summary").click();
+  const link = get(".folder .fileLink");
+  assert.equal(await link.getAttribute("href"),"https://github.com/example/lab/blob/"+commit+"/inputs/settings.txt");
+  assert.equal(await link.getAttribute("target"),"_blank");
+  await page.context().route("https://github.com/**", route=>route.fulfill({body:"Fixture"}));
+  const popup = page.waitForEvent("popup");
+  await link.click();
+  const file = await popup;
+  assert.equal(file.url(),await link.getAttribute("href"));
+  await file.close();
+  assert.equal(await get(".folder .file[open]").count(),0);
+  assert.ok(await get("#codeTree details").evaluateAll(nodes=>nodes.every(el=>
+    getComputedStyle(el).borderTopWidth==="0px" && getComputedStyle(el).borderLeftWidth==="0px")));
+  await get(".folder .file .pathName").click();
   await get("#codeFilter").selectOption("open");
   assert.equal(await get("#treeCount").innerText(),"1 file · 1 finding");
   await get(".codeFinding").click();
@@ -288,7 +323,7 @@ test("browse reviewed files, filter findings and open matching source lines", as
   await page.keyboard.press("Escape");
   await get("#codeFilter").selectOption("supported");
   await get("#codeSearch").fill("2 * x");
-  await get(".file > summary").click();
+  await get(".file .pathName").click();
   await get(".codeFinding").click();
   assert.match(await get("dialog .statement").innerText(), /gain is doubled/);
   assert.match(await get("dialog .source details[open]").innerText(), /return 2 \* x/);
@@ -307,5 +342,14 @@ test("browse reviewed files, filter findings and open matching source lines", as
   assert.ok(await get("#codeView").isVisible());
   await get("#openResults").click();
   assert.ok(await get("#docView").isVisible());
+  const top = page.getByRole("button",{name:"Back to top"});
+  assert.ok(await top.isHidden());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight > window.innerHeight + 500));
+  await page.evaluate(()=>window.scrollTo({top:500,behavior:"instant"}));
+  await top.waitFor({state:"visible"});
+  assert.equal(await top.innerText(),"Back to top");
+  await top.click();
+  assert.equal(await page.evaluate(()=>window.scrollY),0);
+  assert.ok(await top.isHidden());
   assert.deepEqual(errors,[]);
 });

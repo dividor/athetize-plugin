@@ -46,10 +46,12 @@ if you have one. To include code, name the local repository and the revision in
 the same request. For example, “Check the references in study.md and compare the
 methods with the code in ../model at HEAD. Give me one report.”
 
-Open **Results**. Hover over a highlighted sentence or tap it to read the quoted
-evidence. **Sources** lists the references and missing full texts. **Citations**
-toggles the highlights. Turn on **Code** to see the implementation alongside them.
+Open **Text**. Hover over a highlighted sentence or tap it to read the quoted
+evidence. **Sources** lists the references and missing full texts. **Citation Check**
+toggles the highlights. Turn on **Code Check** to see the implementation alongside them.
 Select a code marker for the finding, the paper location and the source lines.
+The **Code** tab beside **Sources** lets you browse the reviewed files. Use the
+GitHub link beside a filename to open the full file at the reviewed commit.
 Each control shows work already performed. Ask for a new check to add a layer.
 
 To compare versions later, keep the review map and ask what changed after updating

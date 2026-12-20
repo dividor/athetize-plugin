@@ -54,9 +54,9 @@ citation check on the identical manuscript. The reader locates each claim unique
 checks hashes and verifies quotations again. Ambiguous claims and changed evidence
 require another check. Keep using the citation workflow for suggested edits and Word.
 
-The same Fact Checker shows every layer. Citations start highlighted. Hover over a
+The **Text** tab shows the paper. **Citation Check** starts on. Hover over a
 sentence or tap it to read the source card. Use the original filters, **Sources**
-and **Suggested Edits** as usual. Select **Code** to see the implementation and
+and **Suggested Edits** as usual. Select **Code Check** to see the implementation and
 equation checks together. Open an equation marker to see how its symbols
 correspond to variables in the source. A symbol key alone does not verify
 a derivation or the units. **Compare versions** summarizes differences when you compare
@@ -68,9 +68,13 @@ The **Code** tab beside **Sources** appears when the report includes code
 checks. Expand a repository and folder, then a file. Search for a path, code
 excerpt or paper passage and filter by verdict. Select a finding to open its
 paper passage and the matching source lines. The tree lists reviewed files only.
+When the review records a GitHub repository, the **GitHub** link beside each
+filename opens the full file at that commit.
 A finding linked to several files appears under each one and counts once in the
 overall total. Findings without a file appear under **No linked file**.
 
+Use the arrows to move between findings that need review in the paper.
+A selected citation filter limits the arrows to those highlighted claims.
 The key explains each marker. **Unverified**
 means the reviewer could not establish support from the available evidence.
 **Context only** identifies background for an interpretation. A check mark means

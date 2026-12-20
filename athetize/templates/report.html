@@ -396,15 +396,16 @@ dialog .reason{font-size:17px}
 dialog .location{font-size:14px}
 
 #evidence{min-height:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-block:8px}
-#layers,#evidenceTools,#legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-#evidenceTools{margin-left:auto}
-#evidence button,#evidence select,dialog button{font:500 14px/1.4 var(--font-heading);border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer;padding:.42rem .7rem;border-radius:0}
-#evidence button[aria-pressed=true]{background:var(--primary-dark);color:var(--surface);border-color:var(--primary-dark)}
-#evidence button:disabled,#evidence select:disabled{background:var(--soft);color:var(--muted);cursor:default}
-#evidence select{width:11em}
-#count{width:6.7em;text-align:right}
+#layers,#legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#layers{flex-basis:100%;gap:4px 26px}
+#layers label{display:inline-flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;font:600 15px/1.4 var(--font-heading)}
+#layers label:hover{color:var(--link)}
+#layers input{margin:0;width:18px;height:18px;accent-color:var(--primary-dark);cursor:pointer}
+dialog button{font:500 14px/1.4 var(--font-heading);border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer;padding:.42rem .7rem;border-radius:0}
+#count{margin-left:auto;text-align:right;white-space:nowrap}
+#count:empty{display:none}
 #legend,#coverage{font-size:13px;color:var(--muted)}
-#legend{gap:12px;flex-basis:100%}
+#legend{gap:6px 10px;flex:1 1 0;min-width:0}
 #legend:empty,#coverage:empty{display:none}
 #layers:empty{display:none}
 #coverage{flex-basis:100%}
@@ -421,13 +422,22 @@ dialog summary{cursor:pointer;color:var(--link);font-weight:600}
 dialog form{z-index:1}
 dialog h4{line-height:1.45}
 #paper.citations-off .claim,#paper.citations-off .claim:hover{pointer-events:none;border-color:transparent;background:none;opacity:1}
-body.citations-off :is(#chips,#nav,#hint,#provLine,#rail,#needBand){display:none}
-body.citations-off .toolbar>.in:not(#evidence){display:none}
+body.citations-off :is(#chips,#hint,#provLine,#rail,#needBand,#viewSw,#sugSum){display:none}
+body.citations-off .toolbar:has(#count:empty)>.in:not(#evidence){display:none}
+#backTop{position:fixed;bottom:24px;right:24px;z-index:32;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;cursor:pointer;border:0;border-radius:0;background:var(--primary-dark);color:var(--surface);font:600 14px/1.4 var(--font-heading);box-shadow:var(--shadow)}
+#backTop:hover{background:var(--ink)}
+#backTop svg{stroke-width:2.4}
+body.sheet-open #backTop{display:none}
+@media(max-width:760px){
+ #backTop{right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+ body:has(.toolbar:not([hidden])) #backTop{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+}
+@media print{#backTop{display:none}}
 body.sheet-open{overflow:hidden}
 @media(max-width:600px){
- #evidence button,#evidence select{font-size:13px;padding:.35em .5em}
- #evidenceTools{margin:0}
- #count{width:6em;font-size:12px}
+ #layers{column-gap:18px}
+ #layers label{font-size:14px;gap:6px}
+ #count{font-size:12px}
  #legend{gap:5px;font-size:12px}
  .source{display:block}.source a{max-width:100%}
  dialog{padding:0 1rem 1rem}
@@ -438,28 +448,29 @@ body.sheet-open{overflow:hidden}
 #codeFilter{width:12em}
 #treeCount,.treeTotal{color:var(--muted);font-size:13px}
 #treeCount{margin:12px 0}
-#codeTree{background:var(--surface)}
-#codeTree details{border-top:1px solid var(--line-light)}
-#codeTree>details{border:1px solid var(--line);margin-bottom:10px}
-#codeTree details details{margin-left:18px;border-left:1px solid var(--line-light)}
-#codeTree summary,.codeFinding{display:flex;align-items:center;gap:9px;cursor:pointer;text-align:left;padding:10px 14px}
+#codeTree details details{margin-left:22px}
+#codeTree .fileLink{font:500 13px/1.5 var(--font-heading);white-space:nowrap;text-underline-offset:3px;padding:2px 0}
+#codeTree summary,.codeFinding{display:flex;align-items:center;gap:9px;cursor:pointer;text-align:left;padding:6px 4px}
 #codeTree summary{font:500 14px/1.5 var(--font-heading);color:var(--link)}
 #codeTree summary::-webkit-details-marker{display:none}
 #codeTree summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);flex:none;margin-right:4px}
 #codeTree details[open]>summary::before{transform:rotate(45deg)}
-#codeTree .repo>summary{background:var(--soft);font-weight:600;color:var(--ink)}
+#codeTree .repo>summary{font-weight:600;color:var(--ink)}
 #codeTree .file>summary{font:13px/1.5 var(--font-mono);color:var(--ink)}
 .pathName{overflow-wrap:anywhere}
 .treeTotal{margin-left:auto;flex:none;font:400 13px/1.4 var(--font-body)}
-.codeFinding{width:100%;justify-content:space-between;background:transparent;border:0;border-top:1px solid var(--line-light);font:14px/1.5 var(--font-body);padding-left:33px}
+.codeFinding{width:100%;justify-content:space-between;background:transparent;border:0;font:14px/1.5 var(--font-body);padding:8px 4px 8px 24px}
 .codeFinding>span:first-child{min-width:0;overflow-wrap:anywhere}
 .codeFinding small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 .codeFinding [data-tone]{color:var(--tone);flex:none;font-size:13px}
 #codeTree summary:hover,.codeFinding:hover{background:var(--hover)}
 @media(max-width:600px){
  .ptab{font-size:14px;gap:4px;padding:0 4px}
- #codeTree details details{margin-left:8px}
- #codeTree summary,.codeFinding{padding:9px;gap:5px}
+ #codeTree details details{margin-left:12px}
+ #codeTree summary,.codeFinding{padding:8px 2px;gap:6px}
+ #codeTree .file>summary{display:grid;grid-template-columns:12px minmax(0,1fr) auto;row-gap:0}
+ #codeTree .file .pathName{grid-column:2/-1}
+ #codeTree .file .treeTotal{grid-column:2;margin-left:0}
  .codeFinding{flex-direction:column;align-items:stretch}
  .codeFinding small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
  #codeSearch{flex-basis:100%}
@@ -505,7 +516,7 @@ body.sheet-open{overflow:hidden}
 
 <nav class="pagetabs" aria-label="Report pages">
   <div class="in"><div class="tabstrip">
-    <button class="ptab" id="openResults" type="button" aria-current="page">Results</button>
+    <button class="ptab" id="openResults" type="button" aria-current="page">Text</button>
     <button class="ptab" id="openSources" type="button">Sources <span class="n" id="srcCount"></span></button>
     <button class="ptab" id="openCode" type="button" hidden>Code</button>
     <a class="dl" id="wordReport" hidden title="Download the report as a Word document: your paper with every suggested edit as a tracked change, each with a comment saying why"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Report</a>
@@ -515,12 +526,8 @@ body.sheet-open{overflow:hidden}
 <div class="toolbar">
   <div class="in" id="evidence" hidden>
     <div id="layers" role="group" aria-label="Evidence layers"></div>
-    <div id="evidenceTools" hidden>
-      <select id="filter" aria-label="Filter verification findings" disabled><option value="">All findings</option><option value="open">Needs review</option></select>
-      <button id="nextFinding" disabled>Next finding</button>
-      <span id="count" role="status"></span>
-    </div>
     <div id="legend" aria-label="Marker key"></div>
+    <span id="count" role="status"></span>
     <div id="coverage" role="status"></div>
   </div>
   <div class="in">
@@ -574,6 +581,9 @@ body.sheet-open{overflow:hidden}
 
 <footer class="foot"><div class="in" id="foot"></div></footer>
 
+<button type="button" id="backTop" hidden>
+  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3M4 11l8-8 8 8"/></svg>Back to top
+</button>
 <div class="rail" id="rail" aria-hidden="true"></div>
 <div class="card" id="card" role="dialog" aria-label="Claim analysis" tabindex="-1"></div>
 
@@ -940,29 +950,45 @@ function applyFilter(){
 }
 
 /* ---------- navigation list ---------- */
-var editsMode=false;
+var editsMode=false,currentMarker=null;
 function hasEdit(it){return it.edit===true&&!it.el.classList.contains('sug-off');}
 function navList(){
-  var any=anyActive(),out=[];
-  items.forEach(function(it,i){
+  var any=citationsOn()&&anyActive(),out=[];
+  if(citationsOn())items.forEach(function(it){
     if(it.kind==='ref'&&!editsMode)return; // a reference fix is reviewed among the edits
-    if(editsMode){if(hasEdit(it)&&(it.kind==='ref'||!any||shown(it)))out.push(i);}
-    else if(any){if(shown(it))out.push(i);}
-    else if(it.verdict!=='supported')out.push(i);
+    if(editsMode){if(hasEdit(it)&&(it.kind==='ref'||!any||shown(it)))out.push(it.el);}
+    else if(any){if(shown(it))out.push(it.el);}
+    else if(it.verdict!=='supported')out.push(it.el);
   });
+  if(!any&&!editsMode){
+    const markers=paper.querySelectorAll('.marker[data-review]');
+    if(markers.length){
+      out.push(...markers);
+      out.sort((a,b)=>{
+        if(a===b)return 0;
+        return a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1;
+      });
+    }
+  }
   return out;
 }
 var cur=-1;
 function updateNav(){
-  var l=navList(),pos=l.indexOf(cur);
+  var l=navList(),pos=l.indexOf(currentMarker||items[cur]?.el);
   /* before anything is picked it reads 1: the next press goes to the first one */
-  $('#navLabel').textContent=l.length?((pos>=0?pos+1:1)+' of '+l.length+(editsMode?(l.length===1?' edit':' edits'):(anyActive()?' shown':' to review'))):(editsMode?'no edits':'nothing to review');
+  $('#navLabel').textContent=l.length?((pos>=0?pos+1:1)+' of '+l.length+(editsMode?(l.length===1?' edit':' edits'):(citationsOn()&&anyActive()?' shown':' to review'))):(editsMode?'no edits':'nothing to review');
 }
 function go(delta){
   var l=navList();if(!l.length)return;
-  var pos=l.indexOf(cur);
+  var pos=l.indexOf(currentMarker||items[cur]?.el);
   var next=pos<0?(delta>0?0:l.length-1):(pos+delta+l.length)%l.length;
-  focusItem(l[next],true);
+  const target=l[next];
+  if(target.matches('.marker')){
+    closeCard();
+    target.scrollIntoView({block:'center',behavior:'instant'});
+    target.focus({preventScroll:true});
+    target.click();
+  }else focusItem(+target.dataset.idx,true);
 }
 function focusItem(i,scroll){
   if(cur>=0&&items[cur])items[cur].el.classList.remove('active');
@@ -1121,6 +1147,7 @@ function buildCard(i){
 
 var cardAnchor=null;
 function openCard(i,pin,focus,anchor){
+  if(pin)currentMarker=null;
   clearTimeout(hideT);clearTimeout(showT);
   if(items[i].kind==='ref'){openRefCard(items[i].d,anchor||items[i].el);openIdx=i;pinned=!!pin;return;}
   openIdx=i;pinned=!!pin;cardAnchor=anchor||null;
@@ -1143,8 +1170,6 @@ function showCardAt(r,focus){
     var below=window.innerHeight-r.bottom;
     var top=(below>=Math.min(h,360)+16||r.top<h+16)?r.bottom+8+window.scrollY:r.top-h-8+window.scrollY;
     card.style.left=left+'px';card.style.top=top+'px';card.style.visibility='';
-  }else{
-    requestAnimationFrame(function(){card.classList.add('open');});
   }
   card.classList.add('open');
   if(focus)card.focus({preventScroll:true});
@@ -1200,7 +1225,7 @@ document.addEventListener('keydown',function(e){
   var tag=(e.target&&e.target.tagName)||'';
   if(e.key==='Escape'){closeCard();return;}
   if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(docView.hidden||!citationsOn()||document.querySelector('dialog[open]'))return;
+  if(docView.hidden||document.querySelector('dialog[open]'))return;
   if(e.key==='j')go(1);else if(e.key==='k')go(-1);
 });
 
@@ -1551,7 +1576,16 @@ const hasCode=review&&review.rows.some(r=>r.reviews.some(v=>layer(v)==="code"));
 $('#openCode').hidden=!hasCode;
 $('.pagetabs').hidden=!hasCitations&&!hasCode;
 var docView=$('#docView'),srcView=$('#sourcesView'),codeView=$('#codeView'),paperY=0,pendingClaim=null;
-function jumpTo(y){window.scrollTo({top:y,behavior:'instant'});}
+const backTop=$('#backTop');
+function updateTopButton(){backTop.hidden=window.scrollY<250;}
+window.addEventListener('scroll',updateTopButton,{passive:true});
+updateTopButton();
+function jumpTo(y){window.scrollTo({top:y,behavior:'instant'});updateTopButton();}
+backTop.addEventListener('click',()=>{
+  closeCard();
+  jumpTo(0);
+  $('.ptab[aria-current="page"]').focus({preventScroll:true});
+});
 function syncView(){
   const page=hasCitations&&location.hash==='#sources'?srcView:
     hasCode&&location.hash==='#code-files'?codeView:docView;
@@ -1686,21 +1720,26 @@ try{var t=localStorage.getItem('athetize-theme');if(t==='light'||t==='dark')docu
 updateNav();
 setTimeout(placeRail,200);
 
+function layerControl(id,title,checked,change){
+ const label=el('label'),control=el('input');
+ control.type='checkbox';
+ control.id=id;
+ control.checked=checked;
+ control.addEventListener('change',()=>change(control.checked));
+ label.append(control,title);
+ $('#layers').append(label);
+}
 function setCitations(on){
  closeCard();
  if(!on&&editsMode)setEditsMode(false);
  paper.classList.toggle('citations-off',!on);
  document.body.classList.toggle('citations-off',!on);
- if(hasCitations)$('#citations').setAttribute('aria-pressed',String(on));
+ if(hasCitations)$('#citations').checked=on;
  items.forEach(it=>{it.el.tabIndex=on?0:-1;});
- placeRail();
+ updateNav();placeRail();
 }
 if(hasCitations){
- const toggle=el('button',null,'Citations');
- toggle.id='citations';
- toggle.setAttribute('aria-pressed','true');
- toggle.onclick=()=>setCitations(!citationsOn());
- $('#layers').append(toggle);
+ layerControl('citations','Citation Check',true,setCitations);
  $('#evidence').hidden=false;
 }else setCitations(false);
 if(review)verificationLayers(review);
@@ -1867,22 +1906,20 @@ function marker(el,row,type,reviews){
  const description=row.kind==="equation"?"equation in "+row.section:row.text.slice(0,95);
  b.setAttribute("aria-label",b.title+" for "+description);
  b.setAttribute("aria-haspopup","dialog");
- b.onclick=()=>show(el,row,type,reviews);
+ if(type==="changes"||reviews.some(needsReview))b.dataset.review="true";
+ b.onclick=()=>{currentMarker=b;show(el,row,type,reviews);updateNav();};
  findings.push(b);
 }
-let cursor=-1;
 function refresh(){
- findings.length=0;cursor=-1;tones.clear();
- if(!active.size)get("filter").value="";
- const filter=get("filter").value;
+ findings.length=0;currentMarker=null;tones.clear();
  data.rows.forEach((row,i)=>{
  const el=targets[i];el.replaceChildren();
  for(const type of Object.keys(names)){
  if(!active.has(type))continue;
  if(type==="changes"){
- if((row.changes.length)&&(!filter||(filter==="open"&&row.issues.length)))marker(el,row,type,row.reviews.filter(v=>v.type!=="citations"));
+ if(row.changes.length)marker(el,row,type,row.reviews.filter(v=>v.type!=="citations"));
  }else{
- const reviews=row.reviews.filter(v=>layer(v)===type&&matchesVerdict(v,filter));
+ const reviews=row.reviews.filter(v=>layer(v)===type);
  if(reviews.length)marker(el,row,type,reviews);
  }
  }
@@ -1915,9 +1952,7 @@ function refresh(){
   key(item,tone);
   item.append(statuses[tone].label);
  }
- get("filter").disabled=!active.size;
- placeRail();
- get("nextFinding").disabled=!findings.length;
+ updateNav();placeRail();
  get("count").textContent=active.size?findings.length+(findings.length===1?" marker":" markers"):"";
 }
 // A finding can use several files. Each file lists it once, at its first matching excerpt.
@@ -1945,7 +1980,8 @@ function buildCodeTree(){
   node.open=open;
   const summary=add(node,"summary");
   add(summary,"span",name).className="pathName";
-  summary.addEventListener("click",()=>{
+  summary.addEventListener("click",event=>{
+   if(event.target.closest("a"))return;
    if(node.open)opened.delete(id);
    else opened.add(id);
   });
@@ -1982,6 +2018,11 @@ function buildCodeTree(){
   for(const [name,file] of [...folder.files].sort(byName)){
    const {node,summary}=branch(parent,name,file.id,"file",opened.has(file.id));
    tally(summary,file.entries.length,"finding","findings");
+   if(file.url){
+    const gh=link(summary,"GitHub ↗",file.url);
+    gh.className="fileLink";
+    gh.setAttribute("aria-label","Open "+name+" on GitHub in a new tab");
+   }
    file.entries.sort((a,b)=>a.line-b.line||a.i-b.i);
    const populate=()=>{for(const entry of file.entries)finding(node,entry);};
    if(node.open)populate();
@@ -2011,7 +2052,7 @@ function buildCodeTree(){
    ancestors.push(parent);
   }
   if(!parent.files.has(file)){
-   parent.files.set(file,{id:key,entries:[]});
+   parent.files.set(file,{id:key,url:s.url.split("#")[0],entries:[]});
    for(const ancestor of ancestors)ancestor.filesBelow++;
   }
   parent.files.get(file).entries.push({...check,id,line:s.start||0});
@@ -2055,22 +2096,17 @@ function buildCodeTree(){
  render();
 }
 if(hasCode)buildCodeTree();
-const verdicts=new Set(data.rows.flatMap(r=>r.reviews.filter(v=>v.type!=="citations").map(v=>v.verdict)));
-for(const verdict of verdicts)add(get("filter"),"option",statusLabel({verdict})).value=verdict;
 for(const [key,title] of Object.entries(names)){
  if(key==="changes"?!data.summary.compared:!data.rows.some(r=>r.reviews.some(v=>layer(v)===key)))continue;
- const b=add(get("layers"),"button",title); b.id=key;
- b.setAttribute("aria-pressed","false");
- b.onclick=()=>{if(active.has(key))active.delete(key);else active.add(key);b.setAttribute("aria-pressed",String(active.has(key)));refresh()};
+ layerControl(key,key==="code"?"Code Check":title,false,on=>{
+  if(on)active.add(key);else active.delete(key);
+  refresh();
+ });
 }
 const removed=add(paper,"div");
-get("evidenceTools").hidden=!get("layers").querySelector("button:not(#citations)");
 get("evidence").hidden=!get("layers").childElementCount;
 
-get("filter").onchange=refresh;
 refresh();
-get("nextFinding").onclick=()=>{cursor=(cursor+1)%findings.length;findings[cursor].focus();findings[cursor].scrollIntoView({block:"center"})};
-
 }
 })();
 </script>
