@@ -134,7 +134,7 @@ def images(path: Path, paragraphs: list[dict]) -> dict[str, str]:
                 continue
             page = doc[p["page"] - 1]
             rect = pdf.Rect(p["clip"]) & page.rect
-            if rect.is_empty or rect.get_area() > 4_000_000:
+            if rect.is_empty or rect.width * rect.height > 4_000_000:
                 raise ValueError("Invalid PDF image dimensions")
             pix = page.get_pixmap(matrix=pdf.Matrix(2, 2), clip=rect, annots=False)
             png = pix.tobytes("png")

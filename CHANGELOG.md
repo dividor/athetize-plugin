@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.10] - 2026-12-20
+
+### Fixed
+- PDF checks calculate image area using the rectangle dimensions available on Python 3.9 through 3.13.
+
 ## [0.9.9] - 2026-12-20
 
 ### Fixed
