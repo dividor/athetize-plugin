@@ -217,8 +217,13 @@ test("the same reader shows citations alone or alongside code", async t => {
   const review = () => run("review",paper,"--review",map,"--citations",dir,
     "--report",join(dir,"audit.json"),"--html",output);
   const result=review();
-  assert.match(result.stderr,/unresolved items/);
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/Incomplete review/);
+  const coverage=JSON.parse(result.stdout).coverage;
+  assert.equal(coverage.code.missing,1);
+  assert.equal(coverage.citations.missing,1);
   await page.reload();
+  assert.match(await page.locator("#coverage").innerText(),/Code review incomplete.*Citation review incomplete/);
   assert.deepEqual(await page.locator(".ptab").allTextContents(), ["Text","Sources 1","Code"]);
   const before=await positions(page);
   await page.locator("#code").click();
@@ -261,7 +266,7 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.ok(await page.locator("#code").isChecked());
   data.references_hash="changed";
   writeFileSync(map,JSON.stringify(data));
-  assert.match(review().stderr,/unresolved items/);
+  assert.match(review().stderr,/Incomplete review/);
   await page.reload();
   await page.getByRole("checkbox",{name:"Compare versions"}).check();
   assert.match(await page.locator("article").innerText(),/bibliography changed/);
@@ -311,7 +316,9 @@ test("browse reviewed files, filter findings and open matching source lines", as
   const record = run("record","--repo","lab="+dir);
   assert.equal(record.status,0,record.stderr);
   const result = run("review","--repo","lab="+dir,"--report",join(dir,"audit.json"),"--html",output);
-  assert.match(result.stderr,/unresolved items/);
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/Incomplete review/);
+  assert.equal(JSON.parse(result.stdout).coverage.code.missing,20);
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({viewport:{width:375,height:780}});
@@ -320,6 +327,7 @@ test("browse reviewed files, filter findings and open matching source lines", as
   page.on("pageerror",error=>errors.push(error.message));
   const get = selector => page.locator(selector);
   await page.goto(pathToFileURL(output).href);
+  assert.match(await get("#coverage").innerText(),/20 passages still need a code check/);
   assert.ok(await get("#openSources").isHidden());
   await get("#openCode").click();
   assert.equal(await get("#treeCount").innerText(),"2 files · 2 findings");
@@ -400,7 +408,8 @@ test("browse reviewed files, filter findings and open matching source lines", as
   for(const entry of Object.values(local.sources))delete entry.github;
   writeFileSync(map,JSON.stringify(local));
   const offline = run("review","--repo","lab="+dir,"--report",join(dir,"audit.json"),"--html",output);
-  assert.match(offline.stderr,/unresolved items/);
+  assert.match(offline.stderr,/Incomplete review/);
+  assert.deepEqual(JSON.parse(offline.stdout).coverage,JSON.parse(result.stdout).coverage);
   await page.reload();
   await get("#code").check();
   await get(".marker").first().click();
