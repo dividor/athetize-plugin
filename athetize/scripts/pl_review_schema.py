@@ -94,6 +94,15 @@ def _assessment(review: dict, sources: dict) -> None:
         _support(review, [sources[key] for key in keys])
 
 
+def _check_exclusion(item: dict) -> None:
+    if "code_exclusion" not in item:
+        return
+    required(item, "code_exclusion")
+    layers = set(item.get("pending", [])) | {r["type"] for r in item.get("reviews", [])}
+    if layers & {"code", "math"}:
+        raise ValueError("A code finding or pending check cannot also have a code exclusion")
+
+
 def validate_review(data: dict) -> None:
     if not isinstance(data, dict) or not isinstance(data["sources"], dict):
         raise ValueError("Expected a review with named sources")
@@ -119,5 +128,6 @@ def validate_review(data: dict) -> None:
         for review in item.get("reviews", []):
             _assessment(review, sources)
             used.update(review["sources"])
+        _check_exclusion(item)
     if set(sources) - used:
         raise ValueError(f"Unused evidence: {sorted(set(sources) - used)}")

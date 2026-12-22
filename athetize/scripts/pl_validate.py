@@ -169,8 +169,8 @@ def validate(work: Work, fix: bool = False):
     cov = pl_cites.coverage(work)
     if cov["uncovered_markers"]:
         chk.warnings.append(
-            f"{cov['uncovered_markers']} of {cov['citation_markers']} citation markers are outside"
-            " every claim; run `pl.py coverage` and extract them"
+            f"{cov['uncovered_markers']} of {cov['citation_markers']} citation markers need"
+            " a claim or additional source links. Run `pl.py coverage` to find them."
         )
 
     claim_ids = {c.get("id") for c in claims}

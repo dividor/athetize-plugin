@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from pl_cites import coverage
 from pl_compare import compare
 from pl_evidence import Repository, inspect_source
 from pl_manuscript import Paper, digest, read_paper
@@ -94,11 +95,48 @@ def _combine_equations(reviews: list[dict]) -> list[dict]:
     return combined
 
 
+def _code_status(row: dict) -> str:
+    if {"code", "math"}.intersection(row.get("pending", [])):
+        return "missing"
+    if row.get("code_exclusion"):
+        return "excluded"
+    checks = [r for r in row["reviews"] if r["type"] in {"code", "math"}]
+    if not checks or any(r["state"] != "current" for r in checks):
+        return "missing"
+    if any(r["verdict"] in {"unverifiable", "requires_runtime"} for r in checks):
+        return "open"
+    return "assessed"
+
+
+def _coverage(rows: list[dict], citations: Path | None, check_code: bool) -> dict:
+    result = {}
+    if check_code:
+        for row in rows:
+            row["code_status"] = _code_status(row)
+        counts = Counter(r["code_status"] for r in rows)
+        result["code"] = {key: counts[key] for key in ("assessed", "open", "excluded", "missing")}
+    if citations:
+        markers = coverage(Work(citations))
+        pairs = [
+            v for r in rows for v in r["reviews"] if v["type"] == "citations" and "ref_id" in v
+        ]
+        result["citations"] = dict(
+            markers=markers["citation_markers"],
+            uncovered=markers["uncovered_markers"],
+            pairs=len(pairs),
+            missing=sum("basis" not in v for v in pairs),
+            no_text=sum(v.get("basis") == "none" for v in pairs),
+        )
+    return result
+
+
 def _problems(row: dict) -> list[str]:
     result = []
     if row["status"] not in {"unchanged", "moved"}:
         result.append(row["status"])
-    if not row["reviews"]:
+    if row.get("code_status") == "missing":
+        result.append("code not reviewed")
+    elif not row["reviews"] and not row.get("code_exclusion"):
         result.append("not reviewed")
     for review in row["reviews"]:
         if review["state"] == "stale":
@@ -110,11 +148,7 @@ def _problems(row: dict) -> list[str]:
     return result
 
 
-def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) -> None:
-    rows, removed = compare(data["claims"], paper.items, sources)
-    references = None
-    if args.citations:
-        references, verified = add_citations(Work(args.citations), args.paper, rows)
+def _review_totals(rows: list[dict]) -> dict:
     totals: dict[str, Counter] = defaultdict(Counter)
     for row in rows:
         for layer in row.get("pending", []):
@@ -128,10 +162,35 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
                 )
             )
         row["reviews"] = _combine_equations(row["reviews"])
-        row["issues"] = _problems(row)
         for review in row["reviews"]:
             label = "stale" if review["state"] == "stale" else review["verdict"]
             totals[review["type"]][label] += 1
+    return totals
+
+
+def _check_completion(summary: dict) -> None:
+    coverage_counts = summary["coverage"]
+    cited = coverage_counts.get("citations", {})
+    if (
+        coverage_counts.get("code", {}).get("missing")
+        or cited.get("missing")
+        or cited.get("uncovered")
+    ):
+        raise SystemExit("Incomplete review. Check the unresolved coverage gaps in the audit.")
+    if summary["unresolved"]:
+        raise SystemExit("Review unresolved items in the report.")
+
+
+def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) -> None:
+    rows, removed = compare(data["claims"], paper.items, sources)
+    references = None
+    if args.citations:
+        references, verified = add_citations(Work(args.citations), args.paper, rows)
+    totals = _review_totals(rows)
+    check_code = bool(args.repo or not args.citations or {"code", "math"} & totals.keys())
+    coverage_counts = _coverage(rows, args.citations, check_code)
+    for row in rows:
+        row["issues"] = _problems(row)
     references_changed = data["references_hash"] != digest("\n".join(paper.references))
     summary = dict(
         compared=bool(
@@ -140,6 +199,7 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
         references_changed=references_changed,
         references=references,
         verdicts=totals,
+        coverage=coverage_counts,
         paper_changes=sum(r["status"] != "unchanged" for r in rows),
         source_changes=sum(s["state"] != "unchanged" for s in sources.values()),
         passages=len(rows),
@@ -168,8 +228,7 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
             report["library"] = library
         args.html.write_text(_page(paper, report), "utf-8")
     print(json.dumps(summary))
-    if summary["unresolved"]:
-        raise SystemExit("Review unresolved items in the report.")
+    _check_completion(summary)
 
 
 def _output(path: Path, suffix: str, inputs: list) -> None:
@@ -200,6 +259,8 @@ def _refresh(data: dict, paper: Paper, sources: dict, out: Path) -> None:
             if r["state"] == "current"
         ]
         item["id"] = row["id"]
+        if "code_exclusion" in row:
+            item["code_exclusion"] = row["code_exclusion"]
         pending = set(row.get("pending", []))
         pending.update(r["type"] for r in row["reviews"] if r["state"] == "stale")
         if pending:

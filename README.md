@@ -105,6 +105,7 @@ text first. Athetize does not read citations inside images.
 - Open **Text**. **Citation Check** shows highlighted sentences. Hover or tap to read the quoted evidence. **Sources** lists the references and any missing full texts.
 - Select **Code Check** to show markers beside the text and equations. Open a marker for the reason, paper location and matching lines. When GitHub links are available, the filename opens the reviewed range and a line number opens that specific line at the reviewed commit.
 - Open **Code** to browse the reviewed files, search by path or text, and filter findings. The GitHub link beside a file opens the whole file.
+- Athetize checks each passage for claims about the code, including sentences that cite other papers. An incomplete review shows a warning. The audit lists which passages still need attention and explains which ones have no code claim.
 
 Both checks can be visible together. The controls show completed checks.
 Ask Athetize to do any check you left out. Keep the review map if you want to

@@ -139,6 +139,12 @@ Roles are `implementation`, `configuration`, `input`, `run`, `test`, `result`,
 by LF for excerpts. The audit includes the source text, target position,
 reviewed URL and comparison state.
 
+For a code check, each passage needs a `code` review or a nonempty
+`code_exclusion` explaining why the text has no claim about the implementation
+or run. Never supply both. An exclusion is not a verdict. The audit reports
+`code_status` as `assessed`, `open` (missing evidence or run), `excluded` or
+`missing` (no decision or stale evidence). Citation checks are independent.
+
 Add a `reviews` array to a claim. Here is one assessment.
 
 ```json

@@ -1966,6 +1966,17 @@ function refresh(){
  }
  const notes=[];
  const summary=data.summary;
+ const scope=summary.coverage;
+ if(scope?.code?.missing){
+  notes.push("Code review incomplete. "+count(scope.code.missing,"passage","passages")+
+   (scope.code.missing===1?" still needs":" still need")+" a code check or a reason it does not apply.");
+ }
+ if(scope?.citations?.uncovered||scope?.citations?.missing){
+  const {uncovered,missing}=scope.citations;
+  notes.push("Citation review incomplete.");
+  if(uncovered)notes.push("Check the source links for "+count(uncovered,"citation marker","citation markers")+".");
+  if(missing)notes.push("A verdict is missing for "+count(missing,"claim and source pair","claim and source pairs")+".");
+ }
  if(active.has("changes")){
   if(summary.references_changed)notes.push("The bibliography changed.");
   const pairs=[...new Set(Object.values(data.sources).map(s=>s.repo+" "+s.commit.slice(0,8)+" → "+s.target.slice(0,8)))];
@@ -2135,7 +2146,7 @@ for(const [key,title] of Object.entries(names)){
  });
 }
 const removed=add(paper,"div");
-get("evidence").hidden=!get("layers").childElementCount;
+get("evidence").hidden=!get("layers").childElementCount&&!data.summary.coverage?.code?.missing;
 
 refresh();
 }

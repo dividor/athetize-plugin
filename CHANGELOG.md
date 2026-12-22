@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.11] - 2026-12-22
+
+### Fixed
+- Check coverage of code and citations independently. Flag gaps in the report, including cited methods with no code review. Keep the reason when code checking does not apply.
+
 ## [0.9.10] - 2026-12-20
 
 ### Fixed

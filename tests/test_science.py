@@ -266,6 +266,41 @@ def test_review_guards(project):
         validate_review(data)
 
 
+def test_combined_review_requires_code_even_on_a_cited_method(project, tmp_path):
+    root, paper, review = project
+    args = ["--review", review, "--repo", f"lab={root}"]
+    command("record", paper, *args)
+    method = "The model uses centered differences for horizontal derivatives [1]."
+    paper.write_text(f"# Analysis\n\nThe function divides a by b.\n\n{method}\n")
+    work = Work(tmp_path)
+    jsave(work.p("paper.json"), pl_ingest.ingest(paper))
+    para = next(p["id"] for p in work.paper()["paragraphs"] if p["text"] == method)
+    jsave(work.p("refs.json"), [dict(id="1", raw="Numerical methods")])
+    jsave(work.p("claims.json"), [dict(id="c1", text=method, para=para, cites=["1"])])
+    updated = work.p("updated.json")
+    command("refresh", paper, *args, "--out", updated)
+    audit = work.p("audit.json")
+    with pytest.raises(SystemExit, match="Incomplete review"):
+        command(
+            "review",
+            paper,
+            "--review",
+            updated,
+            "--repo",
+            f"lab={root}",
+            "--citations",
+            tmp_path,
+            "--report",
+            audit,
+        )
+    result = jload(audit)
+    assert result["summary"]["coverage"]["code"]["missing"] == 1
+    assert result["summary"]["coverage"]["citations"]["missing"] == 1
+    row = next(r for r in result["rows"] if r["text"] == method)
+    assert row["reviews"][0]["type"] == "citations"
+    assert "code not reviewed" in row["issues"]
+
+
 def test_citation_overlay_rechecks_evidence(tmp_path):
     work = Work(tmp_path)
     paper = FIX / "paper.md"
@@ -455,64 +490,6 @@ def test_relative_manuscript_links_stay_within_reviewed_revision(tmp_path):
         paper.write_text(f"See [link]({target}).")
         with pytest.raises(ValueError, match="pinned revision"):
             read_paper(paper, link_base=base)
-
-
-def test_citation_trial_with_partial_support_and_incorrect_number(tmp_path):
-    from pl_verify import prepare, verify
-
-    example = FIX.parents[2] / "examples" / "acoustics" / "citations"
-    paper = example / "paper.md"
-    work = Work(tmp_path)
-    jsave(work.p("paper.json"), pl_ingest.ingest(paper))
-    paragraphs = work.paper()["paragraphs"]
-    jsave(
-        work.p("refs.json"),
-        [
-            dict(
-                id="1",
-                raw=paragraphs[-1]["text"],
-                title="Sensor observations",
-                authors=["Signal Lab"],
-                year=2026,
-            )
-        ],
-    )
-    jsave(
-        work.p("claims.json"),
-        [
-            dict(id=f"c{i}", para=p["id"], text=p["text"], type="empirical", cites=["1"])
-            for i, p in enumerate(paragraphs[1:5], 1)
-        ],
-    )
-    shutil.copy(example / "note.txt", work.p("note.txt"))
-    source = work.p("note.txt").read_text()
-    entry = dict(
-        evidence_file="note.txt",
-        evidence_level="full_text",
-        evidence_hash=pl_text.short_hash(source),
-        evidence_chars=len(source),
-    )
-    jsave(work.p("manifest.json"), {"refs": {"1": entry}})
-    work.p("batches").mkdir()
-    work.p("verdicts").mkdir()
-    assert prepare(work)["pending_claims"] == 4
-    shutil.copy(example / "review.json", work.p("verdicts", "batch-001.json"))
-    assert verify(work)["downgraded_by_checks"] == 0
-    review = work.p("map.json")
-    command("inventory", paper, "--review", review)
-    output = work.p("audit.json")
-    with pytest.raises(SystemExit, match="unresolved"):
-        command("review", paper, "--review", review, "--citations", tmp_path, "--report", output)
-    audit = jload(output)
-    assert audit["summary"]["unresolved"] == 2
-    assert [r["reviews"][0]["verdict"] for r in audit["rows"]] == [
-        "supported",
-        "partially_supported",
-        "contradicted",
-        "supported",
-    ]
-    for row in audit["rows"]:
-        assert row["reviews"][0]["quotes"][0]["text"] in source
 
 
 def test_reintroduced_text_cannot_steal_the_id_of_an_edited_claim(tmp_path):

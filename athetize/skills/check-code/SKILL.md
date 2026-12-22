@@ -49,6 +49,22 @@ State that this is the revision inspected. Establish what ran separately.
 
 ## Investigate each passage
 
+- Work through the entire inventory in order in batches of 15–25. Read the surrounding
+  section for each batch. Never select only a sample of examples, keywords or equations.
+  Each passage needs its own decision. A citation or nearby finding never substitutes
+  for a code check. Include prose about how the model works, even if it cites a paper.
+  Follow references like "this scheme" and "in that run" back to their subjects.
+- For a numerical method, independently check each direction, operator, order of
+  accuracy, time level and equation family. Inspect coefficients, indexing, boundary
+  exceptions, filters and the solver. Record separate findings when their evidence differs.
+  Include assumptions, defaults, optional settings, limitations, captions and tables.
+  For results, identify the calculation and the outputs needed to reproduce it. When
+  evidence is missing, state exactly what is missing and leave the question open.
+- Only for passages with no implementation, configuration or run assertion, write a
+  specific `code_exclusion` reason. Never exclude a passage just because it is cited,
+  because the repository lacks the evidence, or because another passage covers it.
+  Revisit exclusions after reading the rest of the section. Record decisions directly
+  in the review map. Do not write a script to select or judge passages or edit generated output.
 - Split the statement into independently falsifiable assertions. Identify quantities, signs,
   units, domains, thresholds, normalization, assumptions and qualifiers. Distinguish a claim
   about the written algorithm from one about an actual run or an observed result.
@@ -90,6 +106,12 @@ every source. Then run `PL review PAPER --review MAP --repo NAME=DIR --report W/
 the single HTML in that workspace so the local source links work. Reuse the
 citation results for this exact paper and verify that the highlights, source cards
 and typeset equations stay available when Code is on. Open the code findings and
-verify their reasons and locations. A matching excerpt alone is never a judgment. Check unresolved
+verify their reasons and locations. A matching excerpt alone is never a judgment.
+Read `summary.coverage` before delivery. Revisit every row with `code_status: missing`
+and run record and review again. Review all exclusions in context. If citations were
+requested, also resolve uncovered markers and missing verdicts using check-paper.
+Never present an incomplete audit as a finished review. Distinguish open questions
+from missing checks. State the scope, exclusions and limits using the helper counts.
+Check unresolved
 items even when the helper exits nonzero. Return the paper, map and audit locally.
 Explain changed evidence separately from scientific errors. Reports disclose excerpts.

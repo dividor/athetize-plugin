@@ -82,9 +82,22 @@ A claim is one checkable sentence or clause. Rules are in `references/schemas.md
 
 ### 5. Validate
 
+Read each section a second time for indirect attributions, including sentences
+like “They found…” or “In that study…” after a citation. Link those statements to
+the named source when the context is clear. Inspect captions and grouped references
+individually. A detected marker inside a claim does not establish that all its sources
+were checked. Compare the names, years and suffixes with the bibliography. Check each
+claim and source pair, even when that sentence also needs a code check.
+
 Run `PL validate --work W --fix`. Fix every ERROR in the JSON and run again until it prints OK. Never edit `paper.json`.
 
-Then run `PL coverage --work W`. Every citation marker in the body should sit inside a claim. For each uncovered sentence, add the claim (split clauses when different markers support different parts), or confirm it is the authors' own framing and leave it. For a second pass over existing claims, have extractors write `claims_parts/add-NN.json` with only new, non-overlapping claims and run `PL merge-claims --work W --append 'add-*.json'`, which keeps existing ids and verdicts. Do not skip the extractor agents for long papers: a single pass over many paragraphs misses claims.
+Then run `PL coverage --work W`. For every marker listed, check whether the claim is
+missing or its source list is incomplete. Repair links on the existing claim, including
+each member of a grouped citation. For missing claims, have extractors write only new,
+non-overlapping claims to `claims_parts/add-NN.json`. Run
+`PL merge-claims --work W --append 'add-*.json'` to keep existing ids and verdicts.
+Repeat validation and coverage. Report any remaining gaps, including ambiguous
+citations. Never count them as checked. A zero count covers recognized markers only.
 
 ### 6. Resolve and download sources
 

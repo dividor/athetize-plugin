@@ -1,7 +1,7 @@
 {
   "name": "athetize",
   "displayName": "Athetize Fact Checker",
-  "version": "0.9.10",
+  "version": "0.9.11",
   "description": "Check a paper against its citations, source code, equations and run records. Read quoted evidence and reviewed code in one HTML report. Get suggested edits as Word tracked changes.",
   "author": {
     "name": "Matthew Harris",
