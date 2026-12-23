@@ -105,6 +105,10 @@ A source you provide always wins over a downloaded one.
 
 `suggest-edits` adds, for each partly supported, overstated or contradicted claim, the smallest rewording that stays within the quoted evidence, plus factual reference-list fixes confirmed by Crossref or the source PDF (years, DOIs, missing volume and pages, leftover working notes, orphan fragments). Cards show each suggestion as a phrase-level diff with a copy button and an include/exclude toggle. `pl.py export-docx` writes a new copy of the Word manuscript with the included suggestions as tracked changes (needs `lxml`); the original file and its existing tracked changes are left as they are.
 
+If `audit.json` includes Code Check, Word also gets a comment for each assessed passage,
+even where there is no proposed edit. See [Word export options](scientific-review.md#exporting-word-comments)
+for selecting the checks to include.
+
 ## Contact email
 
 Unpaywall asks for a contact email with each lookup. Set one in the report's Settings, or tell Athetize and it runs `pl.py config set-email you@example.org`. It is stored in `~/.athetize/config.json`, readable only by you, and sent only to the lookup services. Without it, Unpaywall is skipped and everything else still works.

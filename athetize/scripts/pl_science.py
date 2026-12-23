@@ -208,12 +208,12 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
         changed=sum(bool(r["changes"]) for r in rows),
         unresolved=sum(bool(r["issues"]) for r in rows) + len(removed) + int(references_changed),
     )
+    paper_hash = sha256_file(args.paper)
     report = dict(
         summary=summary,
         paper=args.paper.name,
-        paper_url=(
-            data.get("link_base", "") if data.get("paper_hash") == sha256_file(args.paper) else ""
-        ),
+        paper_hash=paper_hash,
+        paper_url=(data.get("link_base", "") if data.get("paper_hash") == paper_hash else ""),
         rows=rows,
         removed=removed,
         sources=sources,

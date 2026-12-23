@@ -18,6 +18,8 @@ CT_COMMENTS = "application/vnd.openxmlformats-officedocument.wordprocessingml.co
 DOCUMENT_PART = "word/document.xml"
 COMMENTS_PART = "word/comments.xml"
 RELS_PART = "word/_rels/document.xml.rels"
+COMMENT_RELS = "word/_rels/comments.xml.rels"
+REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 CONTENT_TYPES_PART = "[Content_Types].xml"
 
 
@@ -28,6 +30,7 @@ class Parts(NamedTuple):
     comments: Optional[bytes]
     rels: Optional[bytes]
     content_types: Optional[bytes]
+    comment_rels: Optional[bytes] = None
 
 
 def parse_xml(data: bytes, etree):
@@ -48,7 +51,42 @@ def read_parts(src) -> Parts:
         comments_xml = z.read(COMMENTS_PART) if COMMENTS_PART in names else None
         rels_xml = z.read(RELS_PART) if RELS_PART in names else None
         ct_xml = z.read(CONTENT_TYPES_PART) if CONTENT_TYPES_PART in names else None
-    return Parts(xml, comments_xml, rels_xml, ct_xml)
+        comment_rels = z.read(COMMENT_RELS) if COMMENT_RELS in names else None
+    return Parts(xml, comments_xml, rels_xml, ct_xml, comment_rels)
+
+
+class CommentLinks:
+    """Manage external links in comments without changing the manuscript's existing links."""
+
+    def __init__(self, parts: Parts, etree):
+        ns = "http://schemas.openxmlformats.org/package/2006/relationships"
+        self.root = (
+            parse_xml(parts.comment_rels, etree)
+            if parts.comment_rels is not None
+            else etree.Element(f"{{{ns}}}Relationships", nsmap={None: ns})
+        )
+        self.etree = etree
+        self.ns = ns
+        self.used = {r.get("Id") for r in self.root}
+        self.ids: dict[str, str] = {}
+
+    def add(self, url: str) -> str:
+        if url not in self.ids:
+            n = len(self.used) + 1
+            while f"rId{n}" in self.used:
+                n += 1
+            rid = f"rId{n}"
+            self.used.add(rid)
+            self.ids[url] = rid
+            self.etree.SubElement(
+                self.root,
+                f"{{{self.ns}}}Relationship",
+                Id=rid,
+                Type=REL_NS + "/hyperlink",
+                Target=url,
+                TargetMode="External",
+            )
+        return self.ids[url]
 
 
 def _rels_with_comments(rels_xml: bytes, etree) -> bytes:

@@ -68,7 +68,26 @@ File renames, missing sources and repeated blocks require review.
 For a combined report, add `--citations study-check` after completing the ordinary
 citation check on the identical manuscript. The reader locates each claim uniquely,
 checks hashes and verifies quotations again. Ambiguous claims and changed evidence
-require another check. Keep using the citation workflow for suggested edits and Word.
+require another check.
+
+## Exporting Word comments
+
+For a Word manuscript, run `pl.py ingest draft.docx --work study-check` before
+review. Save the audit as `study-check/audit.json`. Then run
+`pl.py export-docx --work study-check`. The export follows the checks in the
+audit. Choose `--checks code`, `--checks citations` or `--checks both` to request
+a specific selection. Display toggles in an open HTML file do not change the audit.
+
+Word groups the code findings for each passage into one comment. It includes
+the reason and the reviewed source locations. A stale finding asks for another
+check. Citation suggestions remain separate tracked edits with their own comments.
+`--only` and `--exclude` select citation edits. `--no-notes` removes all comments.
+The original manuscript and combined HTML stay unchanged.
+
+For a PDF review, supply a corresponding Word copy with `--paper draft.docx`.
+Its paragraph order and text must match the review. If an earlier audit lacks the
+manuscript fingerprint or Word locations, rerun `review` with the saved map before
+exporting.
 
 ## Read the report
 

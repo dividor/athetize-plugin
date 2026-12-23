@@ -178,3 +178,11 @@ After refresh, a passage can have a `pending` list of scientific layers whose ev
 The optional `link_base` contains the GitHub file URL of the manuscript at its
 reviewed revision. A relative file link must resolve within that revision.
 The reader uses these URLs for navigation only. Record evidence separately.
+
+## Word locations in the audit
+
+`audit.json` records `paper_hash`, the SHA-256 of the manuscript passed to review.
+Word passage rows include the ingested paragraph ID in `para` and a zero-based
+character `offset` in the normalized paragraph text. PDF rows identify the whole
+paragraph with `para`. The exporter validates the manuscript hash and passage text
+before anchoring comments. The selected checks come from `summary.coverage`.

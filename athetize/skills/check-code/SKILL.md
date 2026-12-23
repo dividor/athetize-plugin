@@ -40,7 +40,7 @@ State that this is the revision inspected. Establish what ran separately.
    Locate this file through the installed skill. Confirm Git and Python are available.
    For Markdown or LaTeX also check Pandoc 3.8 and defusedxml. If the client cannot access
    the local files or run commands, explain the missing capability. Do not upload them.
-3. For a new paper run `PL inventory PAPER --review W/review.json` in the check folder W. Use a distinct
+3. For a Word paper, run `PL ingest PAPER --work W` if this manuscript has not already been ingested. Use the same workspace for the audit and Word export. For a new paper run `PL inventory PAPER --review W/review.json` in the check folder W. Use a distinct
    path per manuscript. For relative file links, pass `--link-base URL` with the
    manuscript's GitHub file URL pinned to the full reviewed commit. Never invent
    a remote URL for a local repository. Check the resulting passages against the paper, including captions,
@@ -115,3 +115,11 @@ from missing checks. State the scope, exclusions and limits using the helper cou
 Check unresolved
 items even when the helper exits nonzero. Return the paper, map and audit locally.
 Explain changed evidence separately from scientific errors. Reports disclose excerpts.
+
+## Word output
+
+After a code-only review of a Word manuscript, run `PL export-docx --work W --checks code`
+and deliver the Word file alongside the HTML. For a combined review follow check-paper
+and export both checks once. Check the printed counts. Code findings are comments,
+including open questions. Do not invent edits from a difference in code. If the audit
+predates Word locations, run review again on the same revision before exporting.

@@ -122,7 +122,8 @@ Try the [sample papers and code](https://github.com/dividor/athetize-plugin/tree
 - **Finds the sources.** Downloads open-access copies, follows addresses printed in a reference, and looks on the web for reports that have no record in the academic indexes.
 - **Uses your files.** Point it at a folder or pick files. Each one is read and matched to its reference by its content, whatever it is called.
 - **Interactive report.** One HTML file: your paper with its figures and tables, claims highlighted by result, filters, a card for each claim, and a Sources tab where missing sources can be added.
-- **Suggested edits.** Rewordings bounded by the evidence, and fixes to the reference list. View them in the report, or download a Word copy with tracked changes and comments.
+- **Suggested edits.** Rewordings bounded by the evidence, and fixes to the reference list. View them in the report or request a Word copy with tracked changes and comments.
+- **Code comments in Word.** When you run Code Check, each reviewed passage gets a comment explaining the finding. Select a file and line range in the comment to open the reviewed revision on GitHub when available. A code-only review also works without citation edits.
 - **Reference checks.** Flags a source as retracted when Crossref lists a retraction, withdrawal, removal or expression of concern for it, or OpenAlex marks it retracted. Each reference is matched to its Crossref or OpenAlex record, and the Sources tab shows when no record is found, when the record behind a printed DOI is a different work, or when the matched record's year is more than a year out, its title clearly differs, or it has a DOI the reference does not print.
 - **Fast rechecks.** After new sources or a new draft, only what changed is checked again.
 

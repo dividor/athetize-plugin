@@ -199,7 +199,12 @@ def _add_output_commands(sub) -> None:
     c.add_argument("--exclude")
     c.add_argument("--author", default="Athetize")
     c.add_argument(
-        "--no-notes", action="store_true", help="skip the explanatory comment on each edit"
+        "--checks",
+        choices=("citations", "code", "both"),
+        help="choose which checks to export (default: checks in this review)",
+    )
+    c.add_argument(
+        "--no-notes", action="store_true", help="omit all comments and keep only tracked edits"
     )
     c.set_defaults(fn=pl_cmd_report.cmd_export_docx)
 

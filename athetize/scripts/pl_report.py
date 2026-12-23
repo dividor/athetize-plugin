@@ -577,13 +577,19 @@ def safe_json_for_html(obj) -> str:
     )
 
 
+def has_code_report(path: Path) -> bool:
+    """A combined or code-only report must be refreshed with review."""
+    if not path.exists():
+        return False
+    with path.open("rb") as previous:
+        return b"data-code-review" in previous.read(120)
+
+
 def build_report(work: Work, out: Path | None = None) -> Path:
     """Write the HTML report (the template with the report data put in) and return its path."""
     out = out or work.p("report.html")
-    if out.exists():
-        with out.open("rb") as previous:
-            if b"data-code-review" in previous.read(120):
-                raise ValueError("Use review with --citations to preserve code findings.")
+    if has_code_report(out):
+        raise ValueError("Use review with --citations to preserve code findings.")
     template = (Path(__file__).resolve().parent.parent / "templates" / "report.html").read_text(
         "utf-8"
     )

@@ -14,6 +14,8 @@ from pl_cmd_setup import out
 from pl_cmd_sources import _needs_rows
 from pl_core import Work, jsave
 from pl_identify import _ref_title, _ref_year
+from pl_report import has_code_report
+from pl_word_code import selected_checks
 
 
 def _request_links(ref: dict, e: dict, proxy: str) -> list[tuple[str, str]]:
@@ -249,19 +251,34 @@ def cmd_export_docx(args):
             "Warning: this .docx differs from the one that was checked; "
             "unmatched paragraphs will be skipped."
         )
-    sugs = _chosen_suggestions(work, args.only, args.exclude)
+    try:
+        citations, code_notes = selected_checks(work, paper, getattr(args, "checks", None))
+    except (ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(f"Cannot export code comments. {exc}") from exc
+    sugs = _chosen_suggestions(work, args.only, args.exclude) if citations else []
     outp = Path(args.out) if args.out else work.p(pl_core.word_export_name(paper, src.name))
-    notes = {} if args.no_notes else pl_core.suggestion_notes(work)
-    res = pl_docx.apply(src, outp, paper, sugs, author=args.author, notes=notes)
+    notes = pl_core.suggestion_notes(work) if sugs and not args.no_notes else {}
+    if args.no_notes:
+        code_notes = []
+    try:
+        res = pl_docx.apply(
+            src, outp, paper, sugs, author=args.author, notes=notes, code_notes=code_notes
+        )
+    except ValueError as exc:
+        raise SystemExit(f"Cannot export Word copy. {exc}") from exc
     ok = [r for r in res if r["applied"]]
     print(
         f"Wrote {outp}: {len(ok)} of {len(res)} suggestions applied as tracked changes"
-        + ("" if args.no_notes else ", each with a comment explaining why")
+        + (", each with a comment explaining why" if notes else "")
         + f" (author: {args.author})."
     )
+    if code_notes:
+        count = sum(note.findings for note in code_notes)
+        print(f"Added {len(code_notes)} code comments covering {count} findings.")
     for r in res:
         if not r["applied"]:
             print(f"  skipped {r['id']}: {r['reason']}")
-    if not args.out and work.p("report.html").exists():
+    report = work.p("report.html")
+    if not args.out and report.exists() and not has_code_report(report):
         pl_core.build_report(work)
         print("Updated report.html so its Word report button offers this file.")

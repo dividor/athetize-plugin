@@ -4,6 +4,15 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.14] - 2026-12-23
+
+### Added
+- Word exports now put Code Check findings on the passages they assess, including equations. The comments explain the verdict and link to the reviewed GitHub lines when available.
+- The default export uses the checks in the workspace. You can also choose citations, code or both. Citation edits remain tracked separately.
+
+### Fixed
+- Exporting a Word copy preserves the combined HTML report.
+
 ## [0.9.13] - 2026-12-23
 
 ### Fixed
