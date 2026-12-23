@@ -88,6 +88,8 @@ the named source when the context is clear. Inspect captions and grouped referen
 individually. A detected marker inside a claim does not establish that all its sources
 were checked. Compare the names, years and suffixes with the bibliography. Check each
 claim and source pair, even when that sentence also needs a code check.
+Apply the citation scope rules in `references/verdict-rubric.md`. Separate what
+each reference is cited for from the authors' own implementation or results.
 
 Run `PL validate --work W --fix`. Fix every ERROR in the JSON and run again until it prints OK. Never edit `paper.json`.
 

@@ -4,6 +4,15 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.12] - 2026-12-23
+
+### Fixed
+- Source requests work across both platforms and keep the year the paper cites when a catalogue lists another edition.
+- DOI lookups preserve balanced parentheses in identifiers.
+- Source imports reject an exact copy of the manuscript even if its title matches a reference or the file was renamed.
+- Folder imports prefer readable PDFs over text copies of the same work. Browser retrieval now checks the article reader for original PDF downloads.
+- Citation checks distinguish the method a source describes from the current authors' use of that method. They still check every detail explicitly attributed to the source.
+
 ## [0.9.11] - 2026-12-22
 
 ### Fixed

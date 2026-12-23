@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 from pathlib import Path
 
@@ -169,10 +170,15 @@ def _remove_user_files(src: Path, ref_id: str) -> None:
             old.unlink()
 
 
-def _download_source(url: str, src: Path, ref_id: str) -> Path:
+_SELF_SOURCE = "This file is the manuscript being checked and cannot verify its own citations."
+
+
+def _download_source(url: str, src: Path, ref_id: str, manuscript: str) -> Path:
     """Fetch a source from a web address into the sources folder and return where it was saved."""
     cfg = pl_core.load_config()
     data, ctype, final = pl_http.http_get(url, cfg.get("email"))
+    if hashlib.sha256(data).hexdigest() == manuscript:
+        raise SystemExit(_SELF_SOURCE)
     if data[:5] == b"%PDF-":
         ext = ".pdf"
     elif b"<html" in data[:2000].lower() or "html" in ctype.lower():
@@ -184,11 +190,13 @@ def _download_source(url: str, src: Path, ref_id: str) -> Path:
     return dest
 
 
-def _copy_source_file(target: str, src: Path, ref_id: str) -> Path:
+def _copy_source_file(target: str, src: Path, ref_id: str, manuscript: str) -> Path:
     """Copy a file the person supplied into the sources folder and return where it was saved."""
     f = Path(target).expanduser()
     if not f.exists():
         raise SystemExit(f"File not found: {f}")
+    if f.is_file() and pl_text.sha256_file(f) == manuscript:
+        raise SystemExit(_SELF_SOURCE)
     if f.suffix.lower() not in pl_resolve.USER_FILE_EXTS:
         raise SystemExit(
             f"Unsupported type {f.suffix}. Use one of: {', '.join(pl_resolve.USER_FILE_EXTS)}"
@@ -219,10 +227,11 @@ def cmd_add_source(args):
     src = work.p("sources")
     src.mkdir(exist_ok=True)
     target = args.source
+    manuscript = work.paper().get("sha256", "")
     if target.startswith(("http://", "https://")):
-        dest = _download_source(target, src, args.ref)
+        dest = _download_source(target, src, args.ref, manuscript)
     else:
-        dest = _copy_source_file(target, src, args.ref)
+        dest = _copy_source_file(target, src, args.ref, manuscript)
     manifest = work.manifest()
     cfg = pl_core.load_config()
     entry = _resolve_into_manifest(work, manifest, args.ref, refs[args.ref], cfg.get("email"))
@@ -258,7 +267,9 @@ def _candidate_files(folders: list, recursive: bool) -> list[Path]:
                 and p.suffix.lower() in pl_resolve.USER_FILE_EXTS
                 and not p.name.startswith(".")
             ]
-    return files
+    # Prefer a readable original PDF when the same work also has an extracted copy.
+    # Keep the caller's order within each group. Only accepted files reserve a reference.
+    return sorted(files, key=lambda path: path.suffix.lower() != ".pdf")
 
 
 def _place_file(
@@ -293,7 +304,7 @@ def _place_file(
 
 
 def _sort_files(
-    files: list[Path], refs: dict[str, dict], wanted: set, have_hashes: set, since
+    files: list[Path], refs: dict[str, dict], wanted: set, have_hashes: set, since, manuscript: str
 ) -> tuple[dict, dict[str, str]]:
     """Sort files into matched, ambiguous, unmatched, duplicates and already imported.
 
@@ -314,6 +325,9 @@ def _sort_files(
         if since and f.stat().st_mtime < since:
             continue
         digest = pl_text.sha256_file(f)
+        if digest == manuscript:
+            found["duplicates"].append({"file": f.name, "why": _SELF_SOURCE})
+            continue
         if digest in have_hashes:
             found["skipped"].append(f.name)
             continue
@@ -363,6 +377,8 @@ def add_file_for(work: Work, ref_id: str, path: Path) -> dict:
     refs = {r["id"]: r for r in work.refs()}
     if ref_id not in refs:
         raise NotAdded(f"Reference {ref_id} is not in this paper.")
+    if path.is_file() and pl_text.sha256_file(path) == work.paper().get("sha256"):
+        raise NotAdded(_SELF_SOURCE)
     try:
         text = pl_text.extract_file_text(path)
     except Exception as exc:  # unreadable file
@@ -413,7 +429,9 @@ def import_paths(
     src = work.p("sources")
     src.mkdir(exist_ok=True)
     files = _candidate_files(paths, recursive)
-    found, taken = _sort_files(files, candidates, wanted, source_hashes(work), since)
+    found, taken = _sort_files(
+        files, candidates, wanted, source_hashes(work), since, work.paper().get("sha256", "")
+    )
     matched = found["matched"]
     if not dry_run:
         _import_matched(work, refs, src, matched)

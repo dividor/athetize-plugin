@@ -51,7 +51,7 @@ When the person says they have saved files:
    - Attached to the chat: they are already in the uploads folder.
 2. Run `PL import-sources FOLDER --work W --dry-run` first. It reads each file and identifies its reference from the DOI or arXiv number printed on its first pages, or from the reference title together with the first author's surname. The file name is looked at only when the text does not settle it. Files already imported are skipped by content hash, and repeats are listed under `duplicates` with the reason: the same content as another file, a second copy of a work already taken, or a reference that already has its full text.
 3. Show the person anything listed under `ambiguous` or `unmatched` and ask which reference each belongs to; add those with `PL add-source --work W REF FILE`. Never guess between two references, and never ask the person to rename a file.
-4. Run `PL import-sources FOLDER --work W` without `--dry-run`. A matched file with almost no text (a scanned page or a publisher preview) is refused; say so and ask for a different copy.
+4. Run `PL import-sources FOLDER --work W` without `--dry-run`. A readable PDF takes priority over a text copy of the same work in the import. For an existing text source that the user wants to replace with a verified PDF, use `PL add-source --work W REF FILE.pdf`. Report files with too little readable text and request a better copy.
 5. Hand off to the `recheck` skill so the affected claims are re-verified, and report `still_need_source` from the output.
 
 ## Rules

@@ -11,6 +11,23 @@ Judge the claim against the cited source only. Do not use outside knowledge to f
 | unsupported | The full text was searched and nothing in it addresses or backs the claim. Only allowed at full-text level. | no |
 | unverifiable | The passages given do not settle it, the source text is only an abstract, the claim concerns something the source cannot show, or the evidence is missing or unreadable. | no |
 
+## Citation scope
+
+Judge each source against the assertion the authors attribute to it. Use the
+marker location and surrounding prose. Keep the original highlight intact.
+
+- In “We ran two trials using method M (Lee, 2001)”, check that Lee describes M.
+  The trial count belongs to the present study. If Lee describes M, mark the
+  citation supported and explain that the evidence covers the method.
+- In “Lee (2001) ran two trials using M”, both the method and the count belong
+  to Lee. Evidence for M alone leaves this claim partially supported.
+- Follow explicit mappings such as “respectively”. For a shared assertion
+  followed by a group of citations, check that assertion against each source.
+  Never pick a narrower interpretation simply to make a verdict positive.
+- Check the exact version, equation, inputs or observed result when the authors
+  attribute those details to the source. A related method alone is insufficient.
+  Explain uncertain attribution and use unverifiable if it cannot be resolved.
+
 ## Procedure
 
 1. Restate the claim as its specific parts: who or what, what was measured, direction, size, scope, causal strength.

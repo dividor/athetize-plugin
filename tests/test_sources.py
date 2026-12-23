@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 import pl
+import pl_cmd_sources
 import pl_core
 import pl_download
 import pl_http
@@ -26,6 +27,27 @@ import pl_text
 from pl_core import Work, jload, jsave
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "sample"
+
+
+class ReferenceIdentifierTests(unittest.TestCase):
+    def test_verified_title_keeps_the_edition_year_cited_in_the_paper(self):
+        ref = {"title": "Coastal currents", "year": 2021, "authors": ["Lin"]}
+        record = dict(ref, year=1995)
+        citation, _, _ = pl_resolve.display_fields(ref, "verified", record, None)
+        self.assertIn("(2021)", citation)
+        self.assertIn("1995", pl_resolve.discrepancies(ref, record)[0])
+        del ref["year"]
+        self.assertIn("(1995)", pl_resolve.citation_string(ref, record))
+
+    def test_doi_preserves_balanced_parentheses_and_drops_surrounding_punctuation(self):
+        for raw, expected in (
+            ("https://doi.org/10.1234/paper(A)", "10.1234/paper(a)"),
+            ("(doi: 10.1234/supplement(a(b))).", "10.1234/supplement(a(b))"),
+            ("10.1234/paper).", "10.1234/paper"),
+            ("10.1234/issue(4)/paper(2);", "10.1234/issue(4)/paper(2)"),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(pl_resolve.normalize_doi(raw), expected)
 
 
 def _offline(*a, **k):
@@ -306,6 +328,47 @@ class DuplicateSourcesTests(unittest.TestCase):
     def put(self, name, text):
         (self.papers / name).write_text(text, "utf-8")
 
+    def test_renamed_manuscript_cannot_claim_a_matching_reference(self):
+        self.put("renamed.txt", self.BRANDT + "Article body. " * 60)
+        jsave(self.work.p("paper.json"), pl_ingest.ingest(self.papers / "renamed.txt"))
+        self.put("reference.txt", self.BRANDT + "Independent publication. " * 40)
+        result = pl.import_paths(self.work, [self.papers], every=True, dry_run=True)
+        self.assertEqual([m["file"] for m in result["matched"]], ["reference.txt"])
+        self.assertIn("manuscript", result["duplicates"][0]["why"])
+
+    def test_direct_upload_refuses_the_manuscript_before_replacing_a_source(self):
+        path = self.papers / "other-name.md"
+        shutil.copyfile(FIX / "paper.md", path)
+        with self.assertRaisesRegex(pl_cmd_sources.NotAdded, "manuscript"):
+            pl_cmd_sources.add_file_for(self.work, "3", path)
+        args = argparse.Namespace(work=str(self.work.root), ref="3", source=str(path))
+        with self.assertRaisesRegex(SystemExit, "manuscript"):
+            pl.cmd_add_source(args)
+        args.source = "https://example.org/paper"
+        response = (path.read_bytes(), "text/plain", args.source)
+        with mock.patch.object(pl_http, "http_get", return_value=response):
+            with self.assertRaisesRegex(SystemExit, "manuscript"):
+                pl.cmd_add_source(args)
+        self.assertFalse(list(self.work.p("sources").iterdir()))
+
+    def test_readable_pdf_takes_priority_over_an_earlier_text_copy(self):
+        self.put("article.txt", self.BRANDT + "Article body. " * 60)
+        self.put("publisher.PDF", "PDF fixture")
+        with mock.patch.object(
+            pl_text, "read_pdf_text", return_value=self.BRANDT + "Published version. " * 180
+        ):
+            result = pl.import_paths(self.work, [self.papers], dry_run=True)
+        self.assertEqual([m["file"] for m in result["matched"]], ["publisher.PDF"])
+        self.assertEqual(result["duplicates"][0]["file"], "article.txt")
+
+    def test_unreadable_pdf_leaves_the_text_copy_available(self):
+        self.put("article.txt", self.BRANDT + "Article body. " * 60)
+        self.put("publisher.pdf", "PDF fixture")
+        with mock.patch.object(pl_text, "read_pdf_text", side_effect=ValueError("broken PDF")):
+            result = pl.import_paths(self.work, [self.papers], dry_run=True)
+        self.assertEqual([m["file"] for m in result["matched"]], ["article.txt"])
+        self.assertEqual(result["unmatched"][0]["file"], "publisher.pdf")
+
     def test_repeats_are_named_and_only_one_copy_is_taken(self):
         self.put("a.txt", self.BRANDT + "Published version. " * 40)
         self.put("b.txt", self.BRANDT + "Published version. " * 40)
@@ -566,6 +629,7 @@ class SourcesNeededTests(unittest.TestCase):
         rows = [line for line in md.splitlines() if line.startswith("| [")]
         self.assertEqual(len(rows), 3)
         self.assertTrue(rows[0].startswith("| [2] Okafor"), rows[0])
+        self.assertIn("tell Athetize where to find it", md)
         self.assertIn("| 2 | abstract |", rows[0])
         self.assertIn("| nothing |", rows[1])
         self.assertNotIn("##", md)

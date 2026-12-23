@@ -18,7 +18,16 @@ def normalize_doi(doi: str | None) -> str | None:
     doi = doi.strip()
     doi = re.sub(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", "", doi, flags=re.I)
     m = re.search(r"10\.\d{4,9}/\S+", doi)
-    return m.group(0).rstrip(".,;)").lower() if m else None
+    if not m:
+        return None
+    value = m.group(0).rstrip(".,;").lower()
+    # Parentheses can be part of a DOI. Strip only unmatched closing punctuation.
+    extra = value.count(")") - value.count("(")
+    end = len(value)
+    while extra > 0 and value[end - 1] == ")":
+        end -= 1
+        extra -= 1
+    return value[:end].rstrip(".,;")
 
 
 def doi_slug(doi: str) -> str:
@@ -208,7 +217,8 @@ def citation_string(ref: dict, matched: dict | None) -> str:
     """
     base = matched or {}
     who = _who(ref, base)
-    year = base.get("year") or ref.get("year") or ""
+    # A catalogue record can describe a different edition of the same book.
+    year = ref.get("year") or base.get("year") or ""
     title = base.get("title") or ref.get("title") or ""
     if ref.get("title") and _same_title(ref["title"], title):
         title = ref["title"]  # the paper's own wording, not a record's capitals or footnote
