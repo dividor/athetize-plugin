@@ -219,6 +219,7 @@ class FileTests(unittest.TestCase):
                 "README.md",
                 "agents",
                 "logo.png",
+                "plugin.json",
                 "scripts",
                 "skills",
                 "templates",

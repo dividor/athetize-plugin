@@ -4,6 +4,106 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.12] - 2026-12-23
+
+### Fixed
+- Source requests work across both platforms and keep the year the paper cites when a catalogue lists another edition.
+- DOI lookups preserve balanced parentheses in identifiers.
+- Source imports reject an exact copy of the manuscript even if its title matches a reference or the file was renamed.
+- Folder imports prefer readable PDFs over text copies of the same work. Browser retrieval now checks the article reader for original PDF downloads.
+- Citation checks distinguish the method a source describes from the current authors' use of that method. They still check every detail explicitly attributed to the source.
+
+## [0.9.11] - 2026-12-22
+
+### Fixed
+- Check coverage of code and citations independently. Flag gaps in the report, including cited methods with no code review. Keep the reason when code checking does not apply.
+
+## [0.9.10] - 2026-12-20
+
+### Fixed
+- PDF checks calculate image area using the rectangle dimensions available on Python 3.9 through 3.13.
+
+## [0.9.9] - 2026-12-20
+
+### Fixed
+- Give Athetize a paper and a code location to check both. It asks about missing references and delivers one report.
+- PDF checks use the original file. Athetize keeps page numbers and shows recognized numbered equations as they appear in the paper. It distinguishes a table column called “Reference” from the bibliography.
+- Changing a formula without changing its number now invalidates the previous PDF finding.
+
+## [0.9.8] - 2026-12-20
+
+### Documentation
+- The installation guide covers Claude Code and Codex, explains which versions include code checks and shows how to check citations and code together.
+- The examples show how to follow a paper's claim to a setting in the reviewed code. The reference and privacy notes cover both clients.
+
+## [0.9.7] - 2026-12-20
+
+### Fixed
+- The Text tab and review dialogs now show each equation in a comma-separated group on its own line. Commas inside formulas stay in place.
+
+## [0.9.6] - 2026-12-20
+
+### Fixed
+- Expanded source excerpts use the full dialog width. Wrapped code stays aligned with its line number.
+- Select a line number to open that line on GitHub at the reviewed commit. The filename still opens the full range.
+
+## [0.9.5] - 2026-12-19
+
+### Changed
+- The manuscript tab is now called Text. Use the Citation Check and Code Check checkboxes to show either or both layers. The arrows step through findings that need review. The marker count sits to the right of the legend.
+- A Back to top button appears after scrolling on each report page.
+- The Code tab uses a plain indented tree. Each file with a GitHub location links to the full file at the reviewed commit.
+
+### Fixed
+- Closing a citation card immediately on a phone no longer lets it reopen over the navigation arrows.
+
+## [0.9.4] - 2026-12-19
+
+### Added
+- The Code tab groups findings by repository, folder and file. Search reviewed excerpts and paper text, filter findings by verdict, and select one to open the matching source lines and paper passage.
+
+### Fixed
+- The missing-sources notice appears below the controls so the Citations and Code buttons stay in place when you switch layers.
+
+## [0.9.3] - 2026-12-19
+
+### Changed
+- Code now includes equation checks and the key to the symbols. When an equation repeats the same code finding, the report counts it once.
+- Suggested edits for Markdown papers no longer offer Word export controls.
+
+## [0.9.2] - 2026-12-19
+
+### Changed
+- One HTML reader shows the checks you requested. Citations and Code can be switched on independently.
+- Findings lead with the evidence and link to the relevant Markdown lines and source files.
+- Compare versions explains what changed since the saved review, including when nothing changed.
+
+### Fixed
+- The original Fact Checker highlights and citation cards stay available alongside code findings. The cards and the audit now use the same rechecked quotations.
+- Markdown display equations render offline in the paper and review dialogs, including when only citations are checked.
+- Markdown contents links no longer start the bibliography. Citation checks include table rows and match scientific subscripts in the paper.
+
+## [0.9.1] - 2026-12-19
+
+### Fixed
+- The scientific reader uses the original Athetize icon, wordmark and colors.
+- Markers distinguish unverified claims and context from support or disagreement. Each dialog explains the marker.
+- Equations stay typeset in evidence dialogs. Clicking outside a dialog closes it.
+- The evidence controls stay in place when you switch layers or filter findings.
+
+## [0.9.0] - 2026-12-19
+
+### Added
+- Install the shared skills from a local Codex marketplace.
+- Review code, equations, tests and results, then refresh a draft without losing current evidence.
+- Run the review in GitHub Actions without a model key and download both reports.
+- Review manuscript passages against pinned Git evidence and compare them with a new revision.
+- Build an offline reader with independent evidence markers, source lines, verdict filters and changes.
+- Recheck quotations when adding citation findings from an existing workspace.
+
+### Changed
+- Installation instructions and support links now point to `dividor/athetize-plugin`. The plugin and marketplace names stay the same.
+
 ## [0.8.11] - 2026-11-12
 
 ### Added
@@ -113,7 +213,7 @@ Prepared for submission to the Claude plugin directory.
 - Listing details in the manifest: a display name, an icon, and links to the documentation, support and privacy policy
 - A privacy policy, `docs/privacy.md`
 - A copy of the licence and a README of its own inside the plugin folder, so a zip of the plugin stands alone. A test keeps that README's account of what the plugin runs and sends identical to the main one
-- The one-step install line, `/plugin install athetize --marketplace dividor/athetize-plugin-claude`
+- The one-step install line, `/plugin install athetize --marketplace dividor/athetize-plugin`
 - CI validates the plugin with the directory profile
 - Tests that hold the plugin folder to the directory's file rules: text and pictures only, size and count limits
 
@@ -378,7 +478,7 @@ First release from the public repository. The plugin's features are unchanged fr
 - Agents refer to the helper script and reference files through `${CLAUDE_PLUGIN_ROOT}`, and the skills pass them the helper's full path
 
 ### Added
-- Marketplace manifest, so the repository installs with `/plugin marketplace add dividor/athetize-plugin-claude`
+- Marketplace manifest, so the repository installs with `/plugin marketplace add dividor/athetize-plugin`
 - Pre-commit hooks and CI: black, isort, flake8, mypy, bandit, detect-secrets, gitleaks, a complexity gate, pip-audit, SBOM, tests on Python 3.9 to 3.13 and `claude plugin validate`
 - Tests for the network module, the security hardening, the complexity gate and the plugin layout
 - CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates

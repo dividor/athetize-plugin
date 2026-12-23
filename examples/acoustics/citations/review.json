@@ -1,0 +1,36 @@
+{
+    "verdicts": [
+        {
+            "claim_id": "c1",
+            "ref_id": "1",
+            "analysis": "The source reports a sensor peak of 5 pascals, exactly matching the claim.",
+            "evidence_quote": "The sensor recorded a peak of 5 pascals.",
+            "verdict": "supported",
+            "confidence": 1
+        },
+        {
+            "claim_id": "c2",
+            "ref_id": "1",
+            "analysis": "The source reports four measurements at 10 degrees Celsius. It provides no evidence of measurements at 20 degrees Celsius.",
+            "evidence_quote": "The dataset contains four measurements at 10 degrees Celsius",
+            "verdict": "partially_supported",
+            "confidence": 0.98
+        },
+        {
+            "claim_id": "c3",
+            "ref_id": "1",
+            "analysis": "The source reports a peak of 5 pascals. The claim gives a conflicting value of 50 pascals.",
+            "evidence_quote": "The sensor recorded a peak of 5 pascals.",
+            "verdict": "contradicted",
+            "confidence": 1
+        },
+        {
+            "claim_id": "c4",
+            "ref_id": "1",
+            "analysis": "The source explicitly states that the four measurements were taken at 10 degrees Celsius, matching the claim.",
+            "evidence_quote": "The dataset contains four measurements at 10 degrees Celsius",
+            "verdict": "supported",
+            "confidence": 1
+        }
+    ]
+}

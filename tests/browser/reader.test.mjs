@@ -1,0 +1,420 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright";
+
+function render(dir) {
+  const paper = join(dir, "article.md");
+  const map = join(dir, "review.json");
+  const page = join(dir, "article.html");
+  writeFileSync(paper, String.raw`## A section with a long name for narrow screens
+
+$$q=\frac{x}{y},\qquad r=f(a,b), s=r$$
+
+The ratio may explain the trend.
+
+| Quantity | Value |
+|---|---|
+| Ratio | $x/y$ |
+`);
+  const run = (cmd, ...extra) => spawnSync("python3", [
+    "athetize/scripts/pl.py", cmd, paper, "--review", map, ...extra,
+  ], { encoding: "utf8" });
+  const inventory = run("inventory");
+  assert.equal(inventory.status, 0, inventory.stderr);
+  const data = JSON.parse(readFileSync(map, "utf8"));
+  assert.deepEqual(data.claims.map(c => c.kind), ["equation", "sentence", "row"]);
+  for (const claim of data.claims) {
+    const context = claim.kind === "sentence";
+    claim.reviews = [{
+      type: "code", scope: "static", sources: [], reviewer: "Example", date: "2026-12-19",
+      verdict: context ? "interpretation" : "unverifiable",
+      reason: context ? "The author proposes a possible cause." : "The calculation is missing.",
+      conditions: "Only the paper was supplied.", limitations: "No observations were supplied.",
+    }];
+  }
+  data.claims[0].reviews.push({
+    ...data.claims[0].reviews[0], type: "math", symbols: { x: "numerator" },
+  });
+  data.claims[2].reviews[0].type = "math";
+  writeFileSync(map, JSON.stringify(data));
+  const result = run("review", "--report", join(dir, "audit.json"), "--html", page);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Review unresolved items/);
+  assert.equal(JSON.parse(result.stdout).unresolved, 2);
+  return pathToFileURL(page).href;
+}
+
+async function checkEquationLines(container, count) {
+  const lines = await container.locator('math[display="block"] mtr').evaluateAll(rows =>
+    rows.map(row => {
+      const { top, bottom } = row.getBoundingClientRect();
+      return { top, bottom, text: row.textContent };
+    }));
+  assert.equal(lines.length, count);
+  for (const [i, line] of lines.entries()) {
+    assert.ok(line.top < line.bottom);
+    if (i) assert.ok(line.top >= lines[i - 1].bottom);
+    assert.doesNotMatch(line.text, /,$/);
+  }
+}
+
+async function positions(page) {
+  return page.locator("#layers input").evaluateAll(controls =>
+    controls.map(control => {
+      const { x, y, width } = control.getBoundingClientRect();
+      return [control.id, x, y, width];
+    }));
+}
+
+for (const width of [375, 1100]) {
+  test(`offline evidence reader at ${width}px`, async t => {
+    const dir = mkdtempSync(join(tmpdir(), "reader-"));
+    t.after(() => rmSync(dir, { recursive: true }));
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width, height: 740 } });
+    page.setDefaultTimeout(4000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.route(/^https?:/, route => {
+      errors.push(route.request().url());
+      return route.abort();
+    });
+    await page.goto(render(dir));
+    assert.equal(await page.locator(".brand").innerText(), "Athetize Fact Checker");
+    assert.equal(await page.locator(".brand svg path").count(), 3);
+    const color = await page.locator(".brand").evaluate(el => getComputedStyle(el).color);
+    assert.equal(color, "rgb(74, 116, 144)");
+    const before = await positions(page);
+    assert.equal(before.length, 1);
+    assert.equal(await page.locator("#filter, #nextFinding").count(),0);
+    assert.equal(await page.locator("#openResults").innerText(),"Text");
+    assert.equal(await page.locator("#changes, #citations, #math").count(), 0);
+    assert.ok(before.every(([, x, , w]) => w > 0 && x + w <= width));
+    assert.equal(await page.locator(".marker").count(), 0);
+    await page.locator("#code").click();
+    assert.ok(await page.getByRole("checkbox",{name:"Code Check"}).isChecked());
+    const key = await page.locator("#legend").boundingBox();
+    const count = await page.locator("#count").boundingBox();
+    assert.ok(count.x >= key.x + key.width && count.y < key.y + key.height);
+    assert.equal(await page.locator("#count").innerText(), "3 markers");
+    assert.deepEqual(await positions(page), before);
+    assert.equal(await page.locator('.marker[data-tone="unverified"]').count(), 2);
+    assert.equal(await page.locator('.marker[data-tone="context"]').count(), 1);
+    assert.equal(await page.locator('.marker[data-tone="ok"], .marker[data-tone="bad"]').count(), 0);
+    await checkEquationLines(page.locator("#reviewText"), 3);
+    const dialog = page.locator("dialog");
+    await page.locator(".marker").first().click();
+    assert.equal(await dialog.locator(".statement math mfrac").count(), 1);
+    await checkEquationLines(dialog.locator(".statement"), 3);
+    assert.doesNotMatch(await dialog.innerText(), /\\frac/);
+    assert.match(await dialog.innerText(), /Unverified.*The calculation is missing/s);
+    assert.match(await dialog.innerText(), /article.md:3/);
+    assert.match(await dialog.innerText(), /x → numerator/);
+    assert.equal(await dialog.locator("h4").count(), 1);
+    await dialog.locator("h4").click();
+    assert.ok(await dialog.isVisible());
+    await page.mouse.click(3, 3);
+    assert.ok(!(await dialog.isVisible()));
+    await page.locator(".marker").nth(1).click();
+    assert.match(await dialog.innerText(), /Context only.*The author proposes/s);
+    await page.keyboard.press("Escape");
+    assert.ok(!(await dialog.isVisible()));
+    await page.locator(".marker").last().click();
+    assert.equal(await dialog.locator("tr math").count(), 1);
+    assert.match(await dialog.innerText(), /Equation · Unverified/);
+    assert.equal(await dialog.locator(".marker").count(), 0);
+    await dialog.locator("button").click();
+    await page.locator("#next").click();
+    assert.equal(await dialog.locator(".statement math mfrac").count(), 1);
+    assert.equal(await page.locator("#navLabel").innerText(),"1 of 2 to review");
+    await page.keyboard.press("Escape");
+    await page.locator("#prev").click();
+    assert.equal(await dialog.locator("tr math").count(), 1);
+    await page.keyboard.press("Escape");
+    // The arrows scroll to a finding. Compare both toggle states at the same scroll position.
+    await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
+    assert.deepEqual(await positions(page), before);
+    await page.locator("#code").click();
+    assert.ok(await page.locator("#count").isHidden());
+    assert.deepEqual(await positions(page), before);
+    assert.deepEqual(errors, []);
+  });
+}
+
+test("the same reader shows citations alone or alongside code", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "layers-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 375, height: 740 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.setDefaultTimeout(5000);
+  const paper = join(dir, "study.md");
+  const map = join(dir, "map.json");
+  const output = join(dir, "report.html");
+  const claim = "O₂ was measured by Lee (2025).";
+  writeFileSync(paper, "## Study\n\n"+claim+"\n\n$$N=\\int n\\,dr + \\frac12,\\qquad E=2N$$\n\n## References\n\nLee (2025). Gas measurements.");
+  const run = (...args) => spawnSync("python3", ["athetize/scripts/pl.py", ...args], {encoding:"utf8"});
+  const ingest = run("ingest", paper, "--work", dir);
+  assert.equal(ingest.status, 0, ingest.stderr);
+  writeFileSync(join(dir,"refs.json"), JSON.stringify([{
+    id:"1", raw:"Lee (2025). Gas measurements.", authors:["Lee"], year:2025, title:"Gas measurements",
+    doi:"10.1234/sample",
+  }]));
+  writeFileSync(join(dir,"claims.json"), JSON.stringify([{
+    id:"c1", para:"p2", text:claim.replace("₂","2"), type:"empirical", cites:["1"],
+  }]));
+  writeFileSync(join(dir,"suggestions.json"), JSON.stringify([{
+    id:"s1", kind:"rewrite", claim_id:"c1", para:"p2", refs:["1"],
+    original:claim.replace("₂","2"), suggested:"Lee (2025) measured oxygen.", rationale:"Use active voice.",
+  }]));
+  writeFileSync(join(dir,"manifest.json"), JSON.stringify({ refs: { "1": {status:"missing"} } }));
+  const built = run("build", "--work", dir);
+  assert.equal(built.status, 0, built.stderr);
+  await page.goto(pathToFileURL(output).href);
+  assert.equal(await page.locator("#changes,#code").count(), 0);
+  assert.ok(await page.locator("#openCode").isHidden());
+  assert.ok(await page.locator("#needBand").isVisible());
+  assert.equal(await page.locator("article math mfrac").count(), 1);
+  await checkEquationLines(page.locator("article"), 2);
+  assert.doesNotMatch(await page.locator("article").innerText(), /\\frac/);
+  const highlight = page.locator("#paper .claim");
+  assert.ok(await page.getByRole("checkbox",{name:"Citation Check"}).isChecked());
+  assert.equal(await highlight.count(), 1);
+  assert.equal(await highlight.evaluate(el => getComputedStyle(el).borderBottomStyle), "dotted");
+  const staysClosed = await highlight.evaluate(async node=>{
+    node.click();
+    document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+    await new Promise(requestAnimationFrame);
+    return !document.querySelector("#card.open");
+  });
+  assert.ok(staysClosed);
+  await highlight.click();
+  await page.waitForSelector("#card.open");
+  assert.match(await page.locator("#card").innerText(), /Not checked yet/);
+  await page.keyboard.press("Escape");
+  await page.locator("#openSources").click();
+  await page.waitForSelector("#sourcesView:visible");
+  await page.locator("#openResults").click();
+  await page.waitForSelector("#docView:visible");
+  assert.equal(await highlight.count(), 1);
+  const inventory = run("inventory",paper,"--review",map);
+  assert.equal(inventory.status,0, inventory.stderr);
+  const data = JSON.parse(readFileSync(map));
+  data.claims[0].reviews = [{
+    type:"code",scope:"static",sources:[],reviewer:"Example",date:"2026-12-19",
+    verdict:"unverifiable",reason:"The oxygen routine is missing.",
+    conditions:"Only a paper was provided.",limitations:"No measurement was provided.",
+  }];
+  writeFileSync(map,JSON.stringify(data));
+  const review = () => run("review",paper,"--review",map,"--citations",dir,
+    "--report",join(dir,"audit.json"),"--html",output);
+  const result=review();
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/Incomplete review/);
+  const coverage=JSON.parse(result.stdout).coverage;
+  assert.equal(coverage.code.missing,1);
+  assert.equal(coverage.citations.missing,1);
+  await page.reload();
+  assert.match(await page.locator("#coverage").innerText(),/Code review incomplete.*Citation review incomplete/);
+  assert.deepEqual(await page.locator(".ptab").allTextContents(), ["Text","Sources 1","Code"]);
+  const before=await positions(page);
+  await page.locator("#code").click();
+  assert.deepEqual(await positions(page),before);
+  assert.equal(await page.locator("article math mfrac").count(),1);
+  assert.equal(await page.locator(".marker").count(),1);
+  assert.equal(await highlight.count(),1);
+  await highlight.click();
+  await page.waitForSelector("#card.open");
+  assert.match(await page.locator("#card").innerText(), /study.md:3/);
+  assert.match(await page.locator("#card").innerText(), /Copy new text/);
+  assert.doesNotMatch(await page.locator("#card").innerText(), /Word export/);
+  assert.equal(await page.locator("#sugSum").textContent(), "1 suggested edit.");
+  await page.keyboard.press("Escape");
+  await page.locator("#next").click();
+  assert.match(await page.locator("dialog").innerText(), /oxygen routine is missing/);
+  await page.keyboard.press("Escape");
+  await page.locator("#citations").click();
+  assert.deepEqual(await positions(page),before);
+  assert.ok(await page.locator("#needBand").isHidden());
+  assert.equal(await highlight.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
+  assert.equal(await page.locator(".marker").count(),1);
+  await page.locator(".marker").click();
+  assert.match(await page.locator("dialog").innerText(), /oxygen routine is missing/);
+  await page.keyboard.press("Escape");
+  await page.locator("#citations").click();
+  const banner = await page.locator("#needBand").boundingBox();
+  const layers = await page.locator("#layers").boundingBox();
+  assert.ok(banner.y >= layers.y + layers.height);
+  assert.deepEqual(await positions(page),before);
+  await page.locator("#needSrc button").click();
+  await page.waitForSelector("#sourcesView:visible");
+  await page.locator("#openCode").click();
+  await page.locator("#codeTree summary").click();
+  await page.locator(".codeFinding").click();
+  assert.match(await page.locator("dialog").innerText(), /oxygen routine is missing/);
+  await page.keyboard.press("Escape");
+  await page.locator("#openResults").click();
+  assert.ok(await page.locator("#needBand").isVisible());
+  assert.ok(await page.locator("#code").isChecked());
+  data.references_hash="changed";
+  writeFileSync(map,JSON.stringify(data));
+  assert.match(review().stderr,/Incomplete review/);
+  await page.reload();
+  await page.getByRole("checkbox",{name:"Compare versions"}).check();
+  assert.match(await page.locator("article").innerText(),/bibliography changed/);
+  assert.deepEqual(errors,[]);
+});
+
+test("browse reviewed files, filter findings and open matching source lines", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "code-tree-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => {
+    const result = spawnSync("git", ["-C",dir,...args], {encoding:"utf8"});
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git("init","-q","-b","experiment");
+  const paper = join(dir,"study.md"), map = join(dir,"review.json"), output = join(dir,"report.html");
+  const appendix = Array.from({length:20},(_,i)=>"Observation "+(i+1)+".").join("\n\n");
+  writeFileSync(paper, "The gain is doubled.\n\nThe signal is filtered.\n\n"+appendix);
+  const comment = "# <input> " + "long_name".repeat(16);
+  writeFileSync(join(dir,"gain.py"), "def gain(x):\n    return 2 * x\n\n"+comment+"\n");
+  mkdirSync(join(dir,"inputs"));
+  writeFileSync(join(dir,"inputs/settings.txt"), "gain=2");
+  git("add","gain.py","inputs/settings.txt");
+  git("config","user.name","Reviewer");
+  git("config","user.email","reviewer@example.org");
+  git("commit","-qm","test: record gain");
+  const commit = git("rev-parse","HEAD");
+  const run = (action,...args) => spawnSync("python3",[
+    "athetize/scripts/pl.py",action,paper,"--review",map,...args
+  ],{encoding:"utf8"});
+  const inventory = run("inventory");
+  assert.equal(inventory.status,0,inventory.stderr);
+  const data = JSON.parse(readFileSync(map));
+  const source = {repo:"lab",commit,role:"implementation",github:"example/lab"};
+  data.sources = {
+    head:{...source,path:"gain.py",start:1,end:1,title:"Function signature"},
+    gain:{...source,path:"gain.py",start:2,end:4,title:"Apply gain"},
+    config:{...source,path:"inputs/settings.txt",start:1,end:1,title:"Settings",role:"configuration"},
+  };
+  const review = {type:"code",scope:"static",reviewer:"Example",date:"2026-12-19",
+    conditions:"This comparison checks the source.",limitations:"No run log was provided."};
+  data.claims[0].reviews = [{...review,sources:["head","gain","config"],verdict:"supported",
+    reason:"The input is multiplied by two."}];
+  data.claims[1].reviews = [{...review,sources:["config"],verdict:"requires_runtime",
+    reason:"The filter depends on the run."}];
+  writeFileSync(map,JSON.stringify(data));
+  const record = run("record","--repo","lab="+dir);
+  assert.equal(record.status,0,record.stderr);
+  const result = run("review","--repo","lab="+dir,"--report",join(dir,"audit.json"),"--html",output);
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/Incomplete review/);
+  assert.equal(JSON.parse(result.stdout).coverage.code.missing,20);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:375,height:780}});
+  page.setDefaultTimeout(4000);
+  const errors = [];
+  page.on("pageerror",error=>errors.push(error.message));
+  const get = selector => page.locator(selector);
+  await page.goto(pathToFileURL(output).href);
+  assert.match(await get("#coverage").innerText(),/20 passages still need a code check/);
+  assert.ok(await get("#openSources").isHidden());
+  await get("#openCode").click();
+  assert.equal(await get("#treeCount").innerText(),"2 files · 2 findings");
+  await get(".folder > summary").click();
+  const link = get(".folder .fileLink");
+  assert.equal(await link.getAttribute("href"),"https://github.com/example/lab/blob/"+commit+"/inputs/settings.txt");
+  assert.equal(await link.getAttribute("target"),"_blank");
+  await page.context().route("https://github.com/**", route=>route.fulfill({body:"Fixture"}));
+  const popup = page.waitForEvent("popup");
+  await link.click();
+  const file = await popup;
+  assert.equal(file.url(),await link.getAttribute("href"));
+  await file.close();
+  assert.equal(await get(".folder .file[open]").count(),0);
+  assert.ok(await get("#codeTree details").evaluateAll(nodes=>nodes.every(el=>
+    getComputedStyle(el).borderTopWidth==="0px" && getComputedStyle(el).borderLeftWidth==="0px")));
+  await get(".folder .file .pathName").click();
+  await get("#codeFilter").selectOption("open");
+  assert.equal(await get("#treeCount").innerText(),"1 file · 1 finding");
+  await get(".codeFinding").click();
+  assert.match(await get("dialog").innerText(),/filter depends on the run/);
+  await page.keyboard.press("Escape");
+  await get("#codeFilter").selectOption("supported");
+  await get("#codeSearch").fill("2 * x");
+  await get(".file .pathName").click();
+  await get(".codeFinding").click();
+  assert.match(await get("dialog .statement").innerText(), /gain is doubled/);
+  assert.match(await get("dialog .source details[open]").innerText(), /return 2 \* x/);
+  const panel = get("dialog .source").first();
+  const base = "https://github.com/example/lab/blob/"+commit+"/gain.py";
+  assert.equal(await panel.locator(".range").getAttribute("href"),base+"#L2-L4");
+  const numbers = panel.locator("pre a");
+  assert.deepEqual(await numbers.allTextContents(), ["2","3","4"]);
+  assert.deepEqual(await numbers.evaluateAll(links=>links.map(a=>a.href)),
+    [base+"#L2",base+"#L3",base+"#L4"]);
+  assert.equal(await panel.locator("pre span").last().textContent(),comment);
+  for (const width of [375,1100]) {
+    await page.setViewportSize({width,height:780});
+    const [available,visible,content] = await panel.evaluate(el=>{
+      const code = el.querySelector("pre");
+      return [el.clientWidth,code.clientWidth,code.scrollWidth];
+    });
+    assert.ok(available>0);
+    assert.equal(visible,available);
+    assert.equal(content,visible);
+  }
+  const linePopup = page.waitForEvent("popup");
+  await numbers.last().click();
+  const line = await linePopup;
+  assert.equal(line.url(),base+"#L4");
+  await line.close();
+  assert.ok(await panel.locator("pre").isVisible());
+  await page.setViewportSize({width:375,height:780});
+  await page.mouse.click(2,2);
+  assert.ok(await get("dialog").isHidden());
+  await get("#codeSearch").fill("gain is doubled");
+  assert.equal(await get("#treeCount").innerText(),"2 files · 1 finding");
+  await get("#collapseCode").click();
+  assert.equal(await get("#codeTree details[open]").count(),0);
+  await get("#codeSearch").fill("no matching path");
+  assert.match(await get("#treeCount").innerText(),/No findings match/);
+  await get("#codeSearch").fill("settings.txt");
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+  await page.reload();
+  assert.ok(await get("#codeView").isVisible());
+  await get("#openResults").click();
+  assert.ok(await get("#docView").isVisible());
+  const top = page.getByRole("button",{name:"Back to top"});
+  assert.ok(await top.isHidden());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight > window.innerHeight + 500));
+  await page.evaluate(()=>window.scrollTo({top:500,behavior:"instant"}));
+  await top.waitFor({state:"visible"});
+  assert.equal(await top.innerText(),"Back to top");
+  await top.click();
+  assert.equal(await page.evaluate(()=>window.scrollY),0);
+  assert.ok(await top.isHidden());
+  const local = JSON.parse(readFileSync(map));
+  for(const entry of Object.values(local.sources))delete entry.github;
+  writeFileSync(map,JSON.stringify(local));
+  const offline = run("review","--repo","lab="+dir,"--report",join(dir,"audit.json"),"--html",output);
+  assert.match(offline.stderr,/Incomplete review/);
+  assert.deepEqual(JSON.parse(offline.stdout).coverage,JSON.parse(result.stdout).coverage);
+  await page.reload();
+  await get("#code").check();
+  await get(".marker").first().click();
+  await panel.locator("summary").click();
+  assert.equal(await panel.locator("pre .lineNumber").innerText(),"1");
+  assert.equal(await panel.locator("a").count(),0);
+  assert.deepEqual(errors,[]);
+});

@@ -1,5 +1,22 @@
 # Examples
 
+## Does the paper describe what the code does?
+
+Open the repository in Claude Code or Codex with [Athetize installed](../README.md#install).
+Use the [acoustics paper](acoustics/study.md), [filter](acoustics/filter.mjs),
+[settings](acoustics/run.json) and [test](acoustics/filter.test.mjs).
+
+> Check examples/acoustics/study.md against filter.mjs, run.json and filter.test.mjs in the same directory at HEAD. Use only those four files. Explain each finding and show the source lines in an HTML report.
+
+Open **Text**, enable **Code Check** and select statement E. Compare the setting
+with the branch in the filter. Open **Code** and search for `smooth` to approach
+the same question from the files. The [answer key](acoustics/README.md) lists
+the deliberately introduced discrepancies.
+
+To run the filter test yourself from the repository root, use
+`node --test examples/acoustics/filter.test.mjs`. The tests check the filter.
+The separate review checks what the paper says about it.
+
 ## Bananas: a sample paper to try Athetize on
 
 `bananas/` holds a short, made-up review paper about bananas. It exists so that you can see
@@ -13,7 +30,7 @@ deliberately wrong.
 | `banana_sample.docx` | The paper as a Word file, laid out like a paper with a SAMPLE watermark |
 | `make_docx.py` | Rebuilds the Word file from the text and figures |
 
-Ask Claude to check it:
+Ask Athetize to check the sample.
 
 ```text
 Check the citations in examples/bananas/banana_sample.docx

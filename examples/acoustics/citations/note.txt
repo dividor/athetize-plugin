@@ -1,0 +1,1 @@
+The sensor recorded a peak of 5 pascals. The dataset contains four measurements at 10 degrees Celsius.

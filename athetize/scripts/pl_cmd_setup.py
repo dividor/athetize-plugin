@@ -80,7 +80,7 @@ def cmd_doctor(args):
         "network": {},
     }
     info["pdf_extractor"] = pl_text.pdf_extractor()
-    info["missing_packages"] = pl_packages.missing_packages()
+    info["missing_packages"] = pl_packages.missing_packages(pdf=getattr(args, "pdf", False))
     info["network"] = _check_services(cfg.get("email"))
     info["notes"] = _doctor_notes(info)
     out(info)
@@ -120,6 +120,8 @@ def cmd_ingest(args):
         work.p(d).mkdir(exist_ok=True)
     paper = pl_ingest.ingest(paper_path)
     jsave(work.p("paper.json"), paper)
+    if paper_path.suffix.lower() == ".pdf":
+        shutil.copy2(paper_path, work.p("manuscript.pdf"))
     if paper_path.suffix.lower() == ".docx":
         # a private copy, so the Word export never depends on (or touches) the user's original
         shutil.copy2(paper_path, work.p("manuscript.docx"))

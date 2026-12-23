@@ -34,7 +34,7 @@ Related to #(issue number)
 - [ ] Tests pass locally (`pytest`)
 - [ ] New tests added for new functionality
 - [ ] The golden-output test passes, or `tests/fixtures/sample/golden.json` was regenerated and the diff is explained below
-- [ ] Manual testing completed (ran the affected skill in Claude Code on a real paper)
+- [ ] Manual testing completed (recorded the client and version and tried the affected workflow on a real paper)
 
 ### Manual Testing Steps
 1. Step 1
@@ -53,7 +53,7 @@ Related to #(issue number)
 
 - [ ] No new network destinations, or the README section "What it runs, sends and fetches" is updated to list them
 - [ ] No change to how sources are obtained (open-access routes, user-provided files, the user's own browser only)
-- [ ] `version` in `.claude-plugin/plugin.json` and `CHANGELOG.md` updated if users should receive this change
+- [ ] Updated both `athetize/plugin.json` and `athetize/.claude-plugin/plugin.json` and added the matching `CHANGELOG.md` entry for changes under `athetize/`
 
 ## Documentation
 

@@ -109,3 +109,72 @@ A JSON array, one object per claim and reference pair in the batch:
 ## manifest.json, verdicts.json, report.html
 
 Generated. Do not edit by hand.
+
+## Versioned scientific review
+
+`inventory` creates a separate JSON document with `format` 1, `group_rows`,
+`end_before`, a bibliography fingerprint in `references_hash`, `sources` and ordered `claims`. Keep each claim's generated `id`,
+`section`, `text`, `kind` and `hash`. Here is one entry inside `sources`.
+Replace the example commit with the full hash printed by Git.
+
+```json
+{
+  "ratio": {
+    "repo": "lab",
+    "commit": "FULL_COMMIT_FROM_GIT",
+    "path": "analysis.py",
+    "title": "ratio function",
+    "role": "implementation",
+    "start": 12,
+    "end": 14
+  }
+}
+```
+
+Optional `github` is an owner/repository pair. Identify the routine, class or
+input in the title. Line numbers start at one and include both endpoints.
+Roles are `implementation`, `configuration`, `input`, `run`, `test`, `result`,
+`dependency` and `dataset`. The last two use whole files without line numbers.
+`record` adds `sha256` from file bytes for whole files and from UTF-8 lines joined
+by LF for excerpts. The audit includes the source text, target position,
+reviewed URL and comparison state.
+
+For a code check, each passage needs a `code` review or a nonempty
+`code_exclusion` explaining why the text has no claim about the implementation
+or run. Never supply both. An exclusion is not a verdict. The audit reports
+`code_status` as `assessed`, `open` (missing evidence or run), `excluded` or
+`missing` (no decision or stale evidence). Citation checks are independent.
+
+Add a `reviews` array to a claim. Here is one assessment.
+
+```json
+{
+  "type": "code",
+  "scope": "static",
+  "verdict": "supported",
+  "sources": ["ratio"],
+  "reason": "The function divides the numerator by the denominator in the stated order.",
+  "symbols": {"x": "numerator", "y": "denominator"},
+  "conditions": "The denominator must be nonzero.",
+  "limitations": "This establishes only the formula. Run inputs were unavailable.",
+  "reviewer": "Example reviewer",
+  "date": "2026-12-19"
+}
+```
+
+Use `code` with `symbols` for equations. The reader also shows existing `math`
+assessments under Code. Use `tests` and `results` for those checks.
+Import citations only from the
+checked workspace. Verdicts are `supported`, `partially_supported`, `overstated`,
+`unsupported`, `contradicted`, `unverifiable`, `interpretation` and
+`requires_runtime`. Include `correction` for an evidence-bounded suggestion.
+Use scope `experiment` for a particular run. Support requires `enabled` true,
+configuration and run evidence and a `run_commits` object mapping each repository
+name to the matching revision used by that run. Audit state is separate. A stale
+assessment describes only the earlier evidence.
+
+After refresh, a passage can have a `pending` list of scientific layers whose evidence changed. Each stays unresolved until you review that layer again and remove its name.
+
+The optional `link_base` contains the GitHub file URL of the manuscript at its
+reviewed revision. A relative file link must resolve within that revision.
+The reader uses these URLs for navigation only. Record evidence separately.

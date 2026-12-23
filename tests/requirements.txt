@@ -1,0 +1,13 @@
+# Offline fixture and quality tests across the supported Python versions.
+pytest
+pytest-cov
+lxml
+defusedxml
+pypdf
+lizard
+radon
+cognitive-complexity
+
+# PDF manuscript layout and equation rendering tests
+pymupdf>=1.24.3; python_version < "3.11"
+pymupdf>=2.1; python_version >= "3.11"

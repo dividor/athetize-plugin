@@ -13,9 +13,9 @@ _NAME_TAIL = r"(?:\s(?:et al\.|and|&)\s?[A-Z]?[A-Za-z\u00C0-\u017F'\-]*)?"
 # "(... 2020a; ...)": the inside of a pair of brackets that holds a year.
 _GROUP_RX = re.compile(r"\(([^()]*\b(?:19|20)\d{2}[a-z]?[^()]*)\)")
 # "Surname et al. (2020a": a name followed by a year in brackets.
-_NARRATIVE_RX = re.compile(
-    "(" + _NAME + _NAME_TAIL + ")" r"(?:\u2019s|'s)?\s?\(((?:19|20)\d{2}[a-z]?)"
-)
+_YEAR = r"(?:19|20)\d{2}[a-z]?"
+_YEARS = _YEAR + r"(?:,\s*" + _YEAR + ")*"
+_NARRATIVE_RX = re.compile("(" + _NAME + _NAME_TAIL + ")" r"(?:\u2019s|'s)?\s?\((" + _YEARS + ")")
 
 _CITE_PATTERNS = [
     re.compile(
@@ -24,7 +24,7 @@ _CITE_PATTERNS = [
     ),
     re.compile(
         r"\b" + _NAME + _NAME_TAIL + r"(?:,\s[A-Z][A-Za-z'\-]+)*\s?(?:\u2019s|'s)?\s?"
-        r"\((?:19|20)\d{2}[a-z]?(?:,\s*(?:19|20)\d{2})?\)"
+        r"\(" + _YEARS + r"\)"
     ),
     re.compile(r"\[\d+(?:[\u2013\-,\s]+\d+)*\]"),
 ]
@@ -82,8 +82,9 @@ def _marker_candidates(text: str) -> list[tuple[str, int, str]]:
     for g in groups:
         for part in g.split(";"):
             cands += _part_candidates(part)
-    for name, y in narrative:
-        cands.append((name, int(y[:4]), y[4:]))
+    for name, years in narrative:
+        for y in re.findall(_YEAR, years):
+            cands.append((name, int(y[:4]), y[4:]))
     return cands
 
 
@@ -139,17 +140,39 @@ def link_cites(work: Work, write: bool = True) -> dict:
 # --------------------------------------------------------------------------
 # Coverage of citation markers by claims
 # --------------------------------------------------------------------------
-def _claim_spans(claims: list[dict], paras: dict) -> dict[str, list[tuple[int, int]]]:
-    """Character span of each claim inside its paragraph, grouped by paragraph id."""
-    spans: dict[str, list[tuple[int, int]]] = {}
+def _claim_spans(claims: list[dict], paras: dict) -> dict:
+    """Keep reference links with their claim so a nearby citation cannot cover a gap."""
+    spans: dict[str, list[tuple[int, int, set[str]]]] = {}
     for c in claims:
+        if not c.get("checkworthy", True) or not c.get("cites"):
+            continue
         para = paras.get(c.get("para"))
         if not para:
             continue
         sp = pl_text.find_span(para["text"], c.get("text", ""))
         if sp:
-            spans.setdefault(c["para"], []).append(sp)
+            spans.setdefault(c["para"], []).append((*sp, set(c["cites"])))
     return spans
+
+
+def _expected_ids(marker: str, keys: list, numbers: dict[int, str]) -> set[str]:
+    """Identify unambiguous members of a group without guessing ambiguous authors."""
+    expected: set[str] = set()
+    if marker.startswith("["):
+        for first, last in re.findall(r"(\d+)(?:\s*[-–]\s*(\d+))?", marker):
+            low, high = int(first), int(last or first)
+            expected.update(rid for n, rid in numbers.items() if low <= n <= high)
+        return expected
+    for name, year, suffix in _marker_candidates(marker):
+        surname = _surname(name).casefold()
+        hits = [
+            rid
+            for author, date, letter, rid in keys
+            if author == surname and date == year and (not suffix or suffix == letter)
+        ]
+        if len(hits) == 1:
+            expected.add(hits[0])
+    return expected
 
 
 def _sentence_bounds(text: str) -> list[tuple[int, int]]:
@@ -172,14 +195,16 @@ def _markers(text: str) -> list[tuple[int, int, str]]:
     return marks
 
 
-def _uncovered_in_para(p: dict, spans: dict, missing: list[dict], seen: set) -> int:
-    """Record the markers of one paragraph that no claim covers; return how many markers it has."""
+def _uncovered_in_para(p: dict, spans: list, missing: list[dict], keys: list, numbers: dict) -> int:
+    """Record each missing or incompletely linked marker in this paragraph."""
     text = p["text"]
     bounds = _sentence_bounds(text)
+    seen: set = set()
     total = 0
     for ms, me, mtxt in _markers(text):
         total += 1
-        if any(a <= ms and me <= b for a, b in spans.get(p["id"], [])):
+        expected = _expected_ids(mtxt, keys, numbers)
+        if any(a <= ms and me <= b and expected <= ids for a, b, ids in spans):
             continue
         sb = next(((a, b) for a, b in bounds if a <= ms < b), (ms, me))
         key = (p["id"], sb)
@@ -192,7 +217,7 @@ def _uncovered_in_para(p: dict, spans: dict, missing: list[dict], seen: set) -> 
 
 
 def coverage(work: Work) -> dict:
-    """Find citation markers in body paragraphs that sit outside every claim span.
+    """Find citation markers outside a checked claim or missing identifiable references.
 
     Reports the sentence around each uncovered marker, once per sentence.
     """
@@ -200,12 +225,14 @@ def coverage(work: Work) -> dict:
     paras = {p["id"]: p for p in paper["paragraphs"]}
     spans = _claim_spans(work.claims(), paras)
     missing: list[dict] = []
-    seen: set = set()
+    refs = [r for r in work.refs() if r.get("id")]
+    keys = _ref_keys(refs)
+    numbers = {int(r["id"]): r["id"] for r in refs if str(r.get("id", "")).isdecimal()}
     total = 0
     for p in paper["paragraphs"]:
         if p["kind"] != "body":
             continue
-        total += _uncovered_in_para(p, spans, missing, seen)
+        total += _uncovered_in_para(p, spans.get(p["id"], []), missing, keys, numbers)
     return {
         "citation_markers": total,
         "uncovered_sentences": len(missing),

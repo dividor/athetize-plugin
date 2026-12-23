@@ -22,16 +22,19 @@ import pl_text
 NEEDED_FOR = {
     "defusedxml": "reading Word (.docx) papers and Word or XML sources",
     "lxml": "the Word copy with suggested edits",
-    "pypdf": "reading PDF papers and sources",
+    "pypdf": "reading PDF sources",
+    "pymupdf": "reading PDF manuscripts with their original equations",
 }
 # Installing can take a while on a slow connection, but not for ever.
 _PIP_WAIT = 600
 
 
-def missing_packages() -> list[str]:
+def missing_packages(pdf: bool = False) -> list[str]:
     """The packages that are not installed. pypdf counts only when nothing else reads PDFs."""
     missing = [name for name in ("defusedxml", "lxml") if importlib.util.find_spec(name) is None]
-    if pl_text.pdf_extractor() is None:
+    if pdf and importlib.util.find_spec("pymupdf") is None:
+        missing.append("pymupdf")
+    if not pdf and pl_text.pdf_extractor() is None:
         missing.append("pypdf")
     return missing
 
@@ -82,9 +85,9 @@ def _still_missing(packages: list[str]) -> list[str]:
     return json.loads(res.stdout or "[]")
 
 
-def install_missing() -> dict:
+def install_missing(pdf: bool = False) -> dict:
     """Install the missing packages and say what happened."""
-    missing = missing_packages()
+    missing = missing_packages(pdf=pdf)
     if not missing:
         return {"installed": [], "still_missing": [], "command": None}
     command = pip_install_command(missing)
@@ -104,7 +107,7 @@ def install_missing() -> dict:
 
 def cmd_install_packages(args):
     """Install the Python packages Athetize needs and that are missing; fail if any still are."""
-    report = install_missing()
+    report = install_missing(pdf=getattr(args, "pdf", False))
     print(json.dumps(report, indent=2, ensure_ascii=False))
     if report["still_missing"]:
         raise SystemExit(1)

@@ -1,0 +1,53 @@
+name: Review a scientific paper
+description: Check recorded evidence locally and save an offline paper and audit. Requires Git, Pandoc 3.8, Python and defusedxml.
+inputs:
+  paper:
+    description: Manuscript path in the checkout
+    required: true
+  review:
+    description: Versioned review file
+    required: true
+  repositories:
+    description: One NAME=CHECKOUT per line
+    required: true
+  targets:
+    description: One NAME=REVISION per line. Unspecified repositories use the pinned revision.
+    required: false
+  citations:
+    description: Optional existing citation workspace
+    required: false
+  artifact:
+    description: Unique name for the private or public artifact. Both reports contain source excerpts.
+    default: scientific-review
+runs:
+  using: composite
+  steps:
+    - name: Compare evidence and render the manuscript
+      id: check
+      shell: bash
+      env:
+        PAPER: ${{ inputs.paper }}
+        REVIEW: ${{ inputs.review }}
+        REPOSITORIES: ${{ inputs.repositories }}
+        TARGETS: ${{ inputs.targets }}
+        CITATIONS: ${{ inputs.citations }}
+      run: |
+        set -euo pipefail
+        dest="$(mktemp -d "$RUNNER_TEMP/athetize.XXXXXXXX")"
+        printf 'dest=%s\n' "$dest" >> "$GITHUB_OUTPUT"
+        args=(review "$PAPER" --review "$REVIEW" --report "$dest/audit.json" --html "$dest/paper.html")
+        while IFS= read -r pair; do
+          if [[ -n "$pair" ]]; then args+=(--repo "$pair"); fi
+        done <<< "$REPOSITORIES"
+        while IFS= read -r pair; do
+          if [[ -n "$pair" ]]; then args+=(--target "$pair"); fi
+        done <<< "$TARGETS"
+        if [[ -n "$CITATIONS" ]]; then args+=(--citations "$CITATIONS"); fi
+        python3 "$GITHUB_ACTION_PATH/athetize/scripts/pl.py" "${args[@]}"
+    - name: Save the paper and audit even when findings remain open
+      if: always() && steps.check.outputs.dest != ''
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ steps.check.outputs.dest }}
+        if-no-files-found: error

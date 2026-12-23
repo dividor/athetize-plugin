@@ -66,12 +66,12 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 1. Fork the repository on GitHub
 2. Clone your fork locally:
    ```bash
-   git clone https://github.com/YOUR-USERNAME/athetize-plugin-claude.git
-   cd athetize-plugin-claude
+   git clone https://github.com/YOUR-USERNAME/athetize-plugin.git
+   cd athetize-plugin
    ```
 3. Add the upstream repository:
    ```bash
-   git remote add upstream https://github.com/dividor/athetize-plugin-claude.git
+   git remote add upstream https://github.com/dividor/athetize-plugin.git
    ```
 
 ### 💻 Development Setup
@@ -93,14 +93,16 @@ claude --plugin-dir athetize
 
 ## 🗂️ Repository Layout
 
-The plugin lives in `athetize/`. The repository root is its marketplace: `.claude-plugin/marketplace.json` points at it with `"source": "./athetize"`.
+The plugin lives in `athetize/`. Both marketplaces point to this directory. See the [install guide](README.md#install) to try a local checkout in Claude Code or Codex.
 
 | Path | What it is |
 |---|---|
+| `athetize/plugin.json` | OpenAI plugin manifest. Keep both manifest versions in sync. |
+| `.agents/plugins/marketplace.json` | Local marketplace for Codex |
 | `athetize/.claude-plugin/plugin.json` | Plugin manifest (name, version, description, author) |
 | `.claude-plugin/marketplace.json` | Makes this repository its own plugin marketplace |
-| `athetize/skills/<name>/SKILL.md` | One skill per folder: instructions Claude follows |
-| `athetize/agents/<name>.md` | Subagents the skills launch in parallel |
+| `athetize/skills/<name>/SKILL.md` | One skill per folder: instructions for both clients |
+| `athetize/agents/<name>.md` | Agent instructions. Claude can delegate batches and Codex processes them in order. |
 | `athetize/scripts/pl.py`, `athetize/scripts/pl_*.py` | The helper the skills call for every deterministic step (see the module map below) |
 | `athetize/scripts/requirements.txt` | The helper's optional runtime packages |
 | `athetize/templates/report.html` | The self-contained report page |
@@ -116,6 +118,8 @@ The plugin lives in `athetize/`. The repository root is its marketplace: `.claud
 |---|---|
 | `pl.py`, `pl_cli.py`, `pl_cmd_setup.py`, `pl_cmd_sources.py`, `pl_cmd_report.py` | Command line: argument parser and one `cmd_*` function per subcommand |
 | `pl_workspace.py`, `pl_validate.py`, `pl_claims.py`, `pl_cites.py` | The check workspace: JSON files, validation, claim merging, citation markers |
+| `pl_science.py`, `pl_review_schema.py`, `pl_evidence.py` | Inventory, judgment validation, version comparison and pinned Git excerpts |
+| `pl_manuscript.py`, `pl_equations.py`, `pl_overlay_citations.py` | Manuscript layout, display math and placement of citation findings |
 | `pl_ingest.py`, `pl_text.py`, `pl_xml.py` | Reading manuscripts and sources (Word, PDF, Markdown, LaTeX, HTML, XML) |
 | `pl_resolve.py`, `pl_metadata.py`, `pl_refmatch.py`, `pl_download.py`, `pl_http.py` | Looking references up and fetching open-access full text. `pl_http.py` is the only module that touches the network |
 | `pl_identify.py` | Working out which reference a supplied file is, from the DOI, arXiv number or title on its first pages |
@@ -316,11 +320,11 @@ pytest --cov=athetize/scripts --cov=tools --cov-report=term-missing
 
 ### Manual verification
 
-Tests cannot judge what Claude does with the skills. For changes to skills, agents, the report or the Word export, run the affected skill in Claude Code on a real paper (`claude --plugin-dir athetize`), open `report.html` in a browser, and open the exported `.docx` in Word. Say in the PR what you checked.
+Tests cannot judge what the client does with the skills. Check the [acoustics example](examples/README.md) in Codex when changing the code workflow. For changes to skills, agents, the report or the Word export, run the affected skill in Claude Code on a real paper (`claude --plugin-dir athetize`), open `report.html` in a browser, and open the exported `.docx` in Word. Say in the PR what you checked.
 
 ## 🧩 Plugin Standards
 
-The plugin follows the [Claude Code plugin documentation](https://code.claude.com/docs/en/plugins) and the requirements for directory listing.
+Use a current Claude Code CLI for the [plugin directory checks](https://code.claude.com/docs/en/plugins). Run `claude --version` first. Version 2.1.322 passed the manifest checks locally. Versions 2.1.98 and 2.1.226 rejected listing fields such as `icon`. If you have multiple installations, check which executable your terminal uses before changing the manifest.
 
 ```bash
 claude plugin validate --strict athetize/.claude-plugin/plugin.json
@@ -331,7 +335,7 @@ claude plugin validate --strict --profile directory athetize
 - The plugin `name` is permanent. Never rename it.
 - Only the manifest lives in `athetize/.claude-plugin/`. Skills, agents, scripts and templates sit beside it in `athetize/`.
 - Every skill has `name` and `description` frontmatter; every agent has `name`, `description` and an explicit `tools` list with the fewest tools it needs.
-- Skills and agents refer to bundled files through `${CLAUDE_PLUGIN_ROOT}`.
+- In Claude, resolve files from `${CLAUDE_PLUGIN_ROOT}`. In Codex, locate the plugin root two directories above the installed skill file.
 - No hooks, no MCP servers and nothing that runs without the user asking.
 - No binaries, symlinks, submodules or files over 256 KiB; no `.DS_Store` or `__pycache__` (`tests/test_plugin_layout.py` checks this).
 - The README must describe everything the plugin runs, sends and fetches.
@@ -342,6 +346,7 @@ The CI workflow in `.github/workflows/ci.yml` runs on push and PRs:
 
 - **code-quality**: Pre-commit hooks (formatting, linting, type checks, security scans, complexity gate).
 - **tests**: `pytest` on Python 3.9, 3.10, 3.11, 3.12 and 3.13.
+- **scientific-review** runs the acoustics example, offline reader tests and the GitHub Action.
 - **plugin-validate**: `claude plugin validate --strict` on both manifests and the plugin folder, then builds the release zip and validates it unpacked. No model calls and no API key.
 - **security-scan**: Dependency audit (pip-audit), Bandit SAST, Gitleaks.
 - **sbom**: CycloneDX bill of materials.
@@ -388,7 +393,7 @@ CI needs no secrets.
 ### Bug Reports
 
 Include:
-- **Environment**: OS, Claude Code version, plugin version, Python version, output of `pl.py doctor`
+- **Environment**: OS, client and version, plugin version, Python version, output of `pl.py doctor`
 - **Steps to reproduce** the issue
 - **Expected behavior**
 - **Actual behavior**
@@ -416,9 +421,9 @@ Include:
 
 ## 🔄 Release Process
 
-1. Update `version` in `athetize/.claude-plugin/plugin.json`. Users only receive an update when this changes.
+1. Update `version` in both `athetize/.claude-plugin/plugin.json` and `athetize/plugin.json`. Users only receive an update when this changes.
 2. Add an entry to `CHANGELOG.md`.
-3. Merge the PR to `main` once CI passes.
+3. Merge the PR to `main` after CI passes and the maintainer approves.
 4. Tag `vX.Y.Z` on `main` and push the tag. The Release workflow (`.github/workflows/release.yml`) checks that the tag, `plugin.json` and the changelog agree, builds and validates `athetize.zip`, and publishes a GitHub release with the zip and that version's changelog section.
 
 ## 📞 Getting Help

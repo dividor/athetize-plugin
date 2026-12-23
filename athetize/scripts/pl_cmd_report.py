@@ -101,11 +101,11 @@ def _request_markdown(items: list[dict], proxy: str, summary: dict) -> str:
         "",
         _request_overview(summary),
         "",
-        "Get what you can, in any order. Keep whatever file names you get. Then point Claude at "
-        "the folder they are in, or pick the files, and each one is read and matched to its "
-        "reference. PDF is best; a saved web page, Word file or text file also works, and for a "
-        "book the cited pages are enough. Skip anything you cannot get: those claims stay "
-        'marked "can\'t verify".'
+        "Save the original PDFs in a folder and tell Athetize where to find it. "
+        "Keep whatever file names you get. Athetize reads each file and matches it to a "
+        "reference. If a PDF is unavailable, you can supply a saved web page, Word document "
+        "or text file. For a book, the cited pages are enough. You can skip any sources you "
+        "cannot get. The report shows which claims still need evidence."
         + (" The Library links go through your library sign-in." if proxy else ""),
         "",
     ]
