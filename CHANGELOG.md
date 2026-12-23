@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.13] - 2026-12-23
+
+### Fixed
+- When you supply a matching Word copy for a PDF review, the exporter preserves superscripts and subscripts while locating tracked edits. It still skips changed paragraphs.
+
 ## [0.9.12] - 2026-12-23
 
 ### Fixed

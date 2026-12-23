@@ -379,6 +379,20 @@ class DocxNormalisedTextTests(unittest.TestCase):
     # an angstrom sign (U+212B) and an fi ligature (U+FB01), as Word files often hold them
     RAW = "The exobase sits near 4000 \u212b and the \ufb01t is good (Lee, 2020)."
 
+    def test_pdf_review_keeps_superscripts_distinct_from_baseline_numbers(self):
+        original = "The measured area is 10⁻² m²."
+        changed = "The estimated area is 10⁻² m²."
+        paper = {"source_file": "source.PDF", "paragraphs": [{"id": "p1", "text": original}]}
+        edit = {"id": "s1", "para": "p1", "original": original, "suggested": changed}
+        with tempfile.TemporaryDirectory() as folder:
+            src, out = Path(folder) / "input.docx", Path(folder) / "output.docx"
+            for text in (original, "The measured area is 10−2 m2."):
+                with self.subTest(text=text):
+                    _docx_with(src, f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>")
+                    result = pl_docx.apply(src, out, paper, [edit])
+                    self.assertEqual(result[0]["applied"], text == original)
+                    self.assertEqual(_accepted_text(out), changed if text == original else text)
+
     def _export(self, suggestions):
         d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, d, ignore_errors=True)

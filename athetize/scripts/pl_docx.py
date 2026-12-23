@@ -18,7 +18,6 @@ import unicodedata
 from pathlib import Path
 
 import pl_docx_package
-import pl_text
 from pl_docx_comments import (
     _BAD_XML,
     _anchor_comment,
@@ -79,11 +78,6 @@ def _para_text(p) -> str:
         elif el.tag in (W + "tab", W + "br", W + "cr"):
             parts.append(" ")
     return re.sub(r"\s+", " ", "".join(parts)).strip()
-
-
-def _stored_text(p) -> str:
-    """The paragraph's text as ingest stores it, for telling whether it is the same one."""
-    return pl_text.clean_extracted(_para_text(p)).replace("\n", " ")
 
 
 def _split_run(r, content) -> None:
@@ -147,10 +141,11 @@ def _clusters(raw: str):
         i = j
 
 
-def _norm_with_map(raw: str):
+def _norm_with_map(raw: str, source_ext: str = ".docx"):
     """The paragraph text as it is stored at ingest, with where each character came from.
 
-    Ingest normalises text (NFKC, soft hyphens dropped, runs of spaces collapsed), so the
+    PDF ingest preserves scientific notation, including superscripts and subscripts.
+    Word ingest normalises text (NFKC, soft hyphens dropped, runs of spaces collapsed), so the
     stored text can differ from Word's: an angstrom sign becomes a capital A with a ring, a
     ligature becomes two letters. Returns that text and, for each of its characters, the
     (start, end) of the raw characters it stands for; a ligature's letters share one span.
@@ -158,7 +153,10 @@ def _norm_with_map(raw: str):
     out, spans = [], []
     prev_space = True
     for start, end in _clusters(raw):
-        for ch in unicodedata.normalize("NFKC", raw[start:end]).replace("\u00ad", ""):
+        cluster = raw[start:end]
+        if source_ext != ".pdf":
+            cluster = unicodedata.normalize("NFKC", cluster).replace("\u00ad", "")
+        for ch in cluster:
             if ch.isspace():
                 if prev_space:
                     continue
@@ -485,11 +483,15 @@ def _apply_located(job: _Job, p, located: list, text: tuple) -> None:
         last_start = start
 
 
-def _apply_paragraph(job: _Job, p, items: list[dict]) -> None:
-    """Locate every suggestion for paragraph p first, then apply them."""
+def _apply_paragraph(
+    job: _Job, p, items: list[dict], expected: str | None, source_ext: str
+) -> None:
+    """Check the paragraph and locate edits using the same character mapping."""
+    text = _norm_with_map(_raw_text(_segments(p)), source_ext) if p is not None else None
+    if text is None or text[0].strip() != expected:
+        job.results.extend(_not_applied(s, _PARAGRAPH_NOT_FOUND) for s in items)
+        return
     _split_multi_content_runs(p)
-    segs = _segments(p)
-    text = _norm_with_map(_raw_text(segs))
     located = _locate(items, text[0], job.results)
     _apply_located(job, p, located, text)
 
@@ -514,16 +516,13 @@ def apply(
     croot = comments_root(parts.comments, etree)
     next_cid = first_free_comment_id(root, croot)
     pid = _index_paragraphs(root)
+    source_ext = Path(paper.get("source_file", "")).suffix.lower()
     paper_text = {pp["id"]: pp["text"] for pp in paper.get("paragraphs", [])}
     ids = _Ids(root)
     date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     job = _Job(etree, croot, author, date, notes, ids, next_cid)
     for para, items in _group_by_paragraph(suggestions).items():
-        p = pid.get(para)
-        if p is None or _stored_text(p) != paper_text.get(para):
-            job.results.extend(_not_applied(s, _PARAGRAPH_NOT_FOUND) for s in items)
-            continue
-        _apply_paragraph(job, p, items)
+        _apply_paragraph(job, pid.get(para), items, paper_text.get(para), source_ext)
     new_xml = pl_docx_package.to_bytes(root, etree)
     extra = pl_docx_package.comment_parts(parts, croot, job.added_comments, etree)
     pl_docx_package.write_package(src, out, new_xml, extra)
