@@ -43,8 +43,10 @@ def _edited(old: list[dict], new: list[dict], pairs: dict[int, int]) -> dict[int
 
 def _attach(row: dict, original: dict, sources: dict) -> None:
     row["id"] = original["id"]
-    if original.get("code_exclusion") and row["section"] == original["section"]:
-        row["code_exclusion"] = original["code_exclusion"]
+    if row["section"] == original["section"]:
+        for key in ("code_exclusion", "needs_results", "code_check"):
+            if key in original:
+                row[key] = original[key]
     if original.get("pending"):
         row["pending"] = original["pending"]
         row["changes"].append("Review again: " + ", ".join(row["pending"]))

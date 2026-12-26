@@ -17,9 +17,9 @@ If the user supplies both and has not limited the check to code, start with
 When that workflow sends you here, continue with the existing workspace.
 Do not restart either workflow. Use the same original file for both checks.
 For a PDF run `PL doctor --pdf` if preflight has not run. Follow the setup consent
-rules in check-paper. Inspect the original page for each numbered equation. The
+rules in check-paper. Inspect the original page for each numbered equation before deciding its scope. The
 inventory label identifies the equation, while the PDF supplies the actual symbols.
-Save the symbol map and reasoning in a single Code finding.
+For an implemented equation, save the symbol map and reasoning in a single Code finding.
 
 Use the named local checkout. For a user-supplied GitHub repository URL use an
 authorized local clone or clone the exact HTTPS repository into a new private
@@ -40,31 +40,49 @@ State that this is the revision inspected. Establish what ran separately.
    Locate this file through the installed skill. Confirm Git and Python are available.
    For Markdown or LaTeX also check Pandoc 3.8 and defusedxml. If the client cannot access
    the local files or run commands, explain the missing capability. Do not upload them.
-3. For a Word paper, run `PL ingest PAPER --work W` if this manuscript has not already been ingested. Use the same workspace for the audit and Word export. For a new paper run `PL inventory PAPER --review W/review.json` in the check folder W. Use a distinct
+3. For a Word paper, run `PL ingest PAPER --work W` if this manuscript has not already been ingested. Use the same workspace for the audit and Word export. For a new paper run `PL inventory PAPER --review W/inventory.json` in the check folder W. Use a distinct
    path per manuscript. For relative file links, pass `--link-base URL` with the
    manuscript's GitHub file URL pinned to the full reviewed commit. Never invent
    a remote URL for a local repository. Check the resulting passages against the paper, including captions,
    equations, tables, appendices and uncited methods. Record any gaps in the final report.
    For an existing map use check-changes first. Keep the map in the check folder as `W/review.json` for combined checks.
 
-## Investigate each passage
+## Decide what the code can show
 
-- Work through the entire inventory in order in batches of 15–25. Read the surrounding
-  section for each batch. Never select only a sample of examples, keywords or equations.
-  Each passage needs its own decision. A citation or nearby finding never substitutes
-  for a code check. Include prose about how the model works, even if it cites a paper.
-  Follow references like "this scheme" and "in that run" back to their subjects.
+1. Run `PL scope-code --review W/inventory.json` on the inventory or refreshed map.
+   Read **every** passage in context in batches of 15–25, including captions, tables,
+   equations and uncited prose. Follow “this scheme” and “that run” to their subjects.
+   Do not use keyword lists, section filters or a script to judge relevance.
+2. For each passage, name the operation, setting or processing step a reviewer could
+   inspect. Write the decisions in `W/code-scope.json` as specified in the schema.
+   - **check** the implementation, including negative claims, defaults, numerical
+     methods, formulas, limitations, optional behavior and actual run settings.
+     Include data processing such as masking samples **before fitting a model**.
+     A citation, a repeated assertion or missing evidence never justifies skipping it.
+   - **results** when only observations, output values, benchmarks or the plotted
+     data could settle the claim. “The peak rose 20%” needs results. A caption that
+     only reports the plotted comparison belongs here too. Do not turn these into
+     runtime warnings, run a data check or claim to have verified them.
+   - **exclude** background, earlier work, goals, future plans, figure layout and
+     other prose that makes no claim about the reviewed software. Give the reason.
+   - For mixed text, check **only** the code assertion. For “we averaged hourly
+     readings and the peak rose 20%”, trace the averaging and explain that testing
+     the peak needs the readings. Do not grade the increase as a code discrepancy.
+     Assess any citations independently for every category.
+3. Revisit decisions after reading the section. Apply them with
+   `PL scope-code --review W/inventory.json --decisions W/code-scope.json --out W/review.json`.
+   Use fresh paths for revisions and retain the earlier map. This step makes no
+   verdicts. Investigate each selected claim, including any kept finding whose
+   explanation previously addressed a different part of the sentence. Never edit
+   generated reports. Omit repository arguments if no evidence uses that repository.
+
+## Investigate each selected passage
+
 - For a numerical method, independently check each direction, operator, order of
   accuracy, time level and equation family. Inspect coefficients, indexing, boundary
   exceptions, filters and the solver. Record separate findings when their evidence differs.
   Include assumptions, defaults, optional settings, limitations, captions and tables.
-  For results, identify the calculation and the outputs needed to reproduce it. When
-  evidence is missing, state exactly what is missing and leave the question open.
-- Only for passages with no implementation, configuration or run assertion, write a
-  specific `code_exclusion` reason. Never exclude a passage just because it is cited,
-  because the repository lacks the evidence, or because another passage covers it.
-  Revisit exclusions after reading the rest of the section. Record decisions directly
-  in the review map. Do not write a script to select or judge passages or edit generated output.
+  When evidence is missing, state exactly what is missing and leave the question open.
 - Split the statement into independently falsifiable assertions. Identify quantities, signs,
   units, domains, thresholds, normalization, assumptions and qualifiers. Distinguish a claim
   about the written algorithm from one about an actual run or an observed result.
@@ -78,8 +96,7 @@ State that this is the revision inspected. Establish what ran separately.
   disabled behavior, initial and boundary conditions. Look for evidence that contradicts
   the first match. A defined feature may have been disabled. A missing search hit alone
   cannot establish absence.
-- For each equation follow check-equations. For a test or result use check-tests or
-  check-results. Trace dependencies outside the primary file. Compare the run revision
+- For each equation follow check-equations. Use check-tests or check-results only when explicitly requested. Trace dependencies outside the primary file. Compare the run revision
   with the reviewed revision before interpreting outputs. Record changed dependencies.
 - For a dynamic assertion, require a run record, configuration and matching revision.
   Without them choose requires_runtime. State where to instrument, what values to log,

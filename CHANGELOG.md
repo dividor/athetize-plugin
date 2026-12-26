@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.18] - 2026-12-26
+
+### Fixed
+- Code Check screens each passage for claims about implementation, settings or data processing. The report counts passages that need the underlying results separately. They no longer generate code markers or Word comments.
+
 ## [0.9.17] - 2026-12-26
 
 ### Fixed

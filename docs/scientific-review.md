@@ -27,7 +27,7 @@ Run these commands from the plugin repository with Python 3.9 or later, Git,
 `defusedxml` and Pandoc 3.8 for Markdown or LaTeX.
 
 ```sh
-python3 athetize/scripts/pl.py inventory study.md --review reviews/study.json
+python3 athetize/scripts/pl.py inventory study.md --review reviews/inventory.json
 ```
 
 This creates a new file and refuses to replace one. It lists passages, text and
@@ -42,6 +42,23 @@ inventory. Use the manuscript's GitHub file URL with a full commit in place of
 a branch. The helper resolves relative links within that revision without fetching
 them. Without this option relative file links appear as plain text. A link by
 itself supplies no evidence. Declare any relevant files as sources below.
+
+## Decide which passages describe the software
+
+The plugin reads every passage in context. For example, “We applied a five-point
+moving average” describes a calculation. “The peak fell 20%” needs the underlying
+results. When both appear together, Code Check assesses the moving average.
+Citations are checked independently.
+
+For a command-line review, read the first command’s output and write a decision
+for each passage using [the decision format](../athetize/skills/check-paper/references/schemas.md).
+Then run the second command to apply the decisions to a new map.
+
+```sh
+python3 athetize/scripts/pl.py scope-code --review reviews/inventory.json
+python3 athetize/scripts/pl.py scope-code --review reviews/inventory.json \
+  --decisions reviews/code-scope.json --out reviews/study.json
+```
 
 ## Record what you found
 

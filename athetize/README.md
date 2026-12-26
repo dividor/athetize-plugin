@@ -98,7 +98,7 @@ the imported text, especially columns, captions and tables. Scans need selectabl
 text first. Athetize does not read citations inside images.
 
 - Open **Text**. **Citation Check** shows highlighted sentences. Hover or tap to read the quoted evidence. **Sources** lists the references and any missing full texts.
-- Select **Code Check** to show markers beside the text and equations. Open a marker for the reason, paper location and matching lines. When GitHub links are available, the filename opens the reviewed range and a line number opens that specific line at the reviewed commit.
+- **Code Check** screens every passage for claims about how the software works, how it was configured or how it processed data. The report counts claims that need the underlying results separately. These get no code marker or Word comment. Select **Code Check** and open a marker for the reason, paper location and matching lines. When GitHub links are available, the filename opens the reviewed range and a line number opens that specific line at the reviewed commit.
 - Open **Code** to browse the reviewed files, search by path or text, and filter findings. The GitHub link beside a file opens the whole file.
 
 Both checks can be visible together. The controls show completed checks.

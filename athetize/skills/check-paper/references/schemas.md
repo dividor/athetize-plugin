@@ -144,9 +144,38 @@ reviewed URL and comparison state.
 
 For a code check, each passage needs a `code` review or a nonempty
 `code_exclusion` explaining why the text has no claim about the implementation
-or run. Never supply both. An exclusion is not a verdict. The audit reports
+or run configuration. For a results-only passage, add `"needs_results": true`
+alongside that reason. Never combine an exclusion with a code finding or pending code check. An exclusion is not a verdict. The audit reports
 `code_status` as `assessed`, `open` (missing evidence or run), `excluded` or
 `missing` (no decision or stale evidence). Citation checks are independent.
+
+Before reviewing code, use `scope-code --review MAP` to read the ordered passages
+and their inventory fingerprint. Write the following decision file, replacing
+the example fingerprint and decisions with those for this manuscript.
+
+```json
+{
+  "inventory": "fingerprint printed by scope-code",
+  "groups": [
+    {"indices": [0, 4], "check": "implementation"},
+    {"indices": [1], "check": "configuration"},
+    {"indices": [2], "check": "processing"},
+    {"indices": [3], "results": "The plotted peak requires measured values."},
+    {"indices": [5], "exclude": "The authors describe future work."}
+  ]
+}
+```
+
+Use every zero-based index exactly once. Group only passages sharing a decision
+and reason. Use one of the three check categories above, or give a specific
+reason for `results` or `exclude`. Apply with
+`scope-code --review MAP --decisions FILE --out NEW.json`.
+The helper records the selected category in `code_check`. A category is not a
+verdict. Selected passages still require code reviews, even with a citation
+assessment. The helper preserves existing reviews on selected passages. It removes obsolete code and math findings and
+pending code checks on excluded rows, and retires any unused evidence. Other
+layers remain independent. The audit counts results-only passages within
+`excluded` and reports their subtotal as `coverage.needs_results`.
 
 Add a `reviews` array to a claim. Here is one assessment.
 

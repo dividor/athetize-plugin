@@ -21,7 +21,9 @@ may have changed outside the recorded ranges. Recheck modified, deleted, ambiguo
 passages. Do not carry judgments across changed evidence. Identify obsolete links explicitly.
 
 For an updated review, run `refresh PAPER --review MAP --repo NAME=DIR --target NAME=HEAD --out NEW.json`. Check the resulting map and preserve only current,
-unambiguous judgments after checking context. Follow check-code for every substantive change.
+unambiguous judgments after checking context. For code checks, repeat the scope step in check-code on
+the refreshed map. Reconsider unchanged sentences when their context changes.
+Follow check-code for every substantive change.
 Use new keys for reviewed replacements, retire unused evidence and validate the new map.
 Keep history in version control. Report only counts printed by the helper. Explain that the
 result needs human review and cannot establish correctness from a fingerprint.

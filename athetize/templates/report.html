@@ -2079,6 +2079,10 @@ function refresh(){
  const notes=[];
  const summary=data.summary;
  const scope=summary.coverage;
+ if(scope?.needs_results&&(active.has("code")||!hasCode)){
+  notes.push("Checking "+count(scope.needs_results,"passage","passages")+
+   " about reported results requires the underlying data. Code Check leaves these out.");
+ }
  if(scope?.code?.missing){
   notes.push("Code review incomplete. "+count(scope.code.missing,"passage","passages")+
    (scope.code.missing===1?" still needs":" still need")+" a code check or a reason it does not apply.");
@@ -2258,7 +2262,7 @@ for(const [key,title] of Object.entries(names)){
  });
 }
 const removed=add(paper,"div");
-get("evidence").hidden=!get("layers").querySelector("input")&&!data.summary.coverage?.code?.missing;
+get("evidence").hidden=!get("layers").querySelector("input")&&!data.summary.coverage?.code?.missing&&!data.summary.coverage?.needs_results;
 
 refresh();
 }
