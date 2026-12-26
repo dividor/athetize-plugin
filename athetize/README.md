@@ -1,14 +1,10 @@
 # Athetize Fact Checker
 
-Athetize helps you check a research paper before someone else does. It reads the
-sources a paper cites and tells you whether they support what the paper says. If
-the paper describes software, it also compares the text and equations with the
-source code.
+Athetize helps you check a research paper before someone else does. It reads the sources a paper cites and tells you whether they support what the paper says. If the paper describes software, it also compares the text and equations with the source code.
 
-You get one report showing your paper with the results marked on it. Select any
-mark to see the evidence. Athetize works with **Claude** and **OpenAI Codex**.
+You get one report showing your paper with the results marked on it. Select any mark to see the evidence. Athetize works with **Claude** and **OpenAI Codex**.
 
-Want to see one first? Open the [demo report](https://www.astrobagel.com/apps/athetize-demo-report/) in your browser. It shows a citation and code check of a research paper, and there is nothing to install.
+To see one first, open the [demo report](https://www.astrobagel.com/apps/athetize-demo-report/) in your browser. There is nothing to install.
 
 [Check citations](#check-citations) · [Check code](#check-code) · [Install](#install) · [Privacy](#what-it-runs-sends-and-fetches) · [Limitations](#limitations)
 
@@ -24,11 +20,9 @@ Give Athetize your paper and ask it to check the citations.
 Athetize, check the citations in draft.docx
 ```
 
-Athetize finds each claim that cites a source, downloads the open-access papers
-and compares the two. For papers it can't download, it asks whether you have a
-copy. Point it at a folder and it works out which file belongs to which reference.
+Athetize finds each claim that cites a source, downloads the source if it is open access, and compares the two. If it can't download a paper, it asks whether you have a copy. You can point it at a folder of papers and it works out which file belongs to which reference.
 
-Each claim is then marked with a result.
+Each claim is marked with one of these results.
 
 | Result | Meaning |
 | --- | --- |
@@ -39,14 +33,9 @@ Each claim is then marked with a result.
 | Can't verify | The source is missing, unreadable or inconclusive. |
 | Uncited | A specific claim has no citation. |
 
-Every quotation is searched for in the source text, so a result can't rest on a
-passage that isn't there. Athetize also warns you about retracted papers and
-mistakes in the reference list.
+Select a claim to read the passage behind its result. A script checks that each quoted passage really appears in the source. Athetize also warns you about retracted papers and mistakes in the reference list.
 
-If a claim goes too far, Athetize can suggest wording that fits the evidence.
-For a Word manuscript, **Download Word** gives you a copy with the edits as
-tracked changes and a comment explaining each result. Your original file is not
-changed.
+If a claim goes too far, Athetize can suggest wording that fits the evidence. If your paper is a Word document, **Download Word** gives you a copy with the suggestions as tracked changes and a comment explaining each one. Your original file is not changed.
 
 ## Check code
 
@@ -54,26 +43,19 @@ changed.
 
 *The paper, station log and code in this example are made up.*
 
-Give Athetize the paper and the code it describes. The code can be a folder or a
-GitHub repository.
+Give Athetize the paper and the code it describes. The code can be a folder or a GitHub repository.
 
 ```text
 Athetize, check paper.pdf and ./model
 ```
 
-This checks the citations and the code together. Say "code only" to skip the
-citations.
+This checks the citations as well. Say "code only" to skip them.
 
-Code Check looks for statements about how the software works, how it was set up
-and how it processed data. It finds the lines that carry them out and compares
-the equations, constants, units and settings. Select a mark to read the
-explanation beside the code. When the code is on GitHub, the line numbers link to
-the exact version that was reviewed. You can also start from the **Code** tab and
-find the parts of the paper that describe a file.
+Athetize looks for places where the paper describes the software, such as an equation, a constant or a setting. It finds the matching lines of code and tells you whether they agree with the paper.
 
-The code shows what the software can do. To check what happened in a particular
-run, include its settings, logs and outputs. The [code review guide](https://github.com/dividor/athetize-plugin/blob/main/docs/scientific-review.md)
-explains how to do this and how to compare a later version.
+Select a mark to see the code with an explanation beside it. If the code is on GitHub, the line numbers link to the version that was checked. You can also work the other way round: open the **Code** tab, choose a file and see which parts of the paper describe it.
+
+If the paper reports results from a particular run, you can include that run's settings, logs and outputs in the check. The [code review guide](https://github.com/dividor/athetize-plugin/blob/main/docs/scientific-review.md) explains how.
 
 ## Example prompts
 
@@ -86,12 +68,9 @@ To try Athetize without a paper of your own, use the [sample papers and code](ht
 
 ## Install
 
-The easiest way is to add this repository as a plugin marketplace. Use a session
-that can read your files and run commands on your computer.
-
 ### Claude Code
 
-Enter these commands in Claude Code.
+Enter these commands.
 
 ```text
 /plugin marketplace add dividor/athetize-plugin
@@ -100,14 +79,11 @@ Enter these commands in Claude Code.
 
 ### Claude desktop
 
-In Cowork, choose **Customize > Plugins > Add > Add marketplace**. Select
-**Add from a repository**, enter `dividor/athetize-plugin` and install **Athetize
-Fact Checker**.
+1. In Cowork, choose **Customize > Plugins > Add > Add marketplace**.
+2. Select **Add from a repository** and enter `dividor/athetize-plugin`.
+3. Install **Athetize Fact Checker**.
 
-You can also upload [athetize.zip](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip)
-with **Customize > Plugins > Add > Upload plugin**. Check the
-[release notes](https://github.com/dividor/athetize-plugin/releases/latest) first.
-Version 0.8.11 checks citations only, and code checks need 0.9 or later.
+You can also download [athetize.zip](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip) and add it with **Customize > Plugins > Add > Upload plugin**. The current download, version 0.8.11, checks citations but not code.
 
 ### Codex
 
@@ -120,30 +96,28 @@ codex plugin marketplace add "$PWD"
 codex plugin add athetize@athetize-plugin
 ```
 
-To use Codex in the ChatGPT desktop app, follow [OpenAI's local marketplace instructions](https://developers.openai.com/plugins/build/plugins)
-with the same folder.
+To use Codex in the ChatGPT desktop app, follow [OpenAI's local marketplace instructions](https://developers.openai.com/plugins/build/plugins) with the same folder.
 
 ### What we have tested
 
-We have run citation checks in Claude Code and Claude desktop, and a combined
-citation and code check in Claude Code. We have tested installation with the Codex
-command line. We have not yet tested the ChatGPT desktop app or ChatGPT on the web.
+| Where | Tested so far |
+| --- | --- |
+| Claude Code | Citation and code checks |
+| Claude desktop | Citation checks |
+| Codex command line | Installation |
+| ChatGPT desktop and web | Not yet tested |
 
 ### Requirements
 
-You need Python 3.9 or newer. Athetize asks before installing any missing Python
-packages. Code checks also need Git, and Pandoc 3.8 if the paper is in Markdown or
-LaTeX. Papers can be Word, PDF, Markdown, LaTeX or plain text. See the
-[full requirements](https://github.com/dividor/athetize-plugin/blob/main/docs/reference.md#requirements-in-detail).
+Your paper can be Word, PDF, Markdown, LaTeX or plain text.
+
+You need Python 3.9 or newer. If a Python package is missing, Athetize asks before installing it. Code checks also need Git, and Pandoc 3.8 if the paper is in Markdown or LaTeX. See the [full requirements](https://github.com/dividor/athetize-plugin/blob/main/docs/reference.md#requirements-in-detail).
 
 ## What it runs, sends and fetches
 
-Your paper is not sent to the services Athetize uses to look up references. They
-receive reference details, such as titles, authors and DOIs, and your contact email
-if you set one. The AI service you use, such as Claude or Codex, does see the
-material you give it. The report is
-a file on your computer. It can contain your manuscript and excerpts from sources,
-so check what's in it before you share it.
+The AI service you use, such as Claude or Codex, sees the paper and code you give it. The services that look up references do not. They receive only reference details, such as titles, authors and DOIs, and your contact email if you set one.
+
+The report is a file on your computer. It can contain your manuscript and excerpts from sources, so check what's in it before you share it.
 
 <details>
 <summary>Everything it runs, sends, fetches and saves</summary>
@@ -163,15 +137,9 @@ See the [privacy policy](https://github.com/dividor/athetize-plugin/blob/main/do
 
 ## Limitations
 
-The checking is done by AI and it makes mistakes. Read the quoted evidence before
-you change your paper.
+The checking is done by AI, which makes mistakes. Read the evidence before you change your paper.
 
-Athetize can only judge a citation if it has the source. Many papers are not open
-access, so expect to add some yourself. It does not interpret figures, tables or
-equations in the cited papers. Scanned PDFs need text recognition first.
-
-Code that matches the paper does not prove that an experiment ran with those
-settings.
+Many papers are not open access, so expect to add some sources yourself. Athetize reads the text of a source, but not its figures, tables or equations.
 
 ## Help
 

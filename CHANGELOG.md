@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.22] - 2026-12-26
+
+### Changed
+- The README is plainer. It drops caveats that did not help the reader, gives the desktop install as numbered steps and lists what has been tested in a small table.
+
 ## [0.9.21] - 2026-12-26
 
 ### Changed

@@ -59,8 +59,8 @@ The plugin has no hooks and no MCP servers. The skills run when requested. The o
 
 Ask for both checks on the same file. For instance, “Check the citations in
 `study.md` and compare its equations with `../model` at the commit used in the
-run. Show both in one report.” Give the reviewer that commit, settings and run
-records. A checkout alone cannot prove what ran.
+run. Show both in one report.” Give Athetize that commit, the
+settings and the run records.
 
 The [code review guide](scientific-review.md) explains the separate review map,
 JSON audit, HTML report and revision comparisons. The map records judgments and
