@@ -13,6 +13,8 @@ source code.
 You get one report showing your paper with the results marked on it. Select any
 mark to see the evidence. Athetize works with **Claude** and **OpenAI Codex**.
 
+Want to see one first? Open the [demo report](https://www.astrobagel.com/apps/athetize-demo-report/) in your browser. It shows a citation and code check of a research paper, and there is nothing to install.
+
 [Check citations](#check-citations) · [Check code](#check-code) · [Install](#install) · [Privacy](#what-it-runs-sends-and-fetches) · [Limitations](#limitations)
 
 ## Check citations
