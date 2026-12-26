@@ -13,6 +13,7 @@ import pl_text
 from pl_cmd_setup import out
 from pl_core import Work, jsave
 from pl_identify import _match_file_to_ref, with_known_doi
+from pl_verify import citation_entries
 
 
 def _remember_email(email, cfg: dict) -> None:
@@ -61,7 +62,7 @@ def cmd_resolve(args):
 
 
 def _status_data(work: Work):
-    manifest = work.manifest().get("refs", {})
+    manifest = citation_entries(work)
     refs = work.refs()
     claims = work.claims()
     cited_by: dict[str, list[str]] = {}

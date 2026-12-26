@@ -27,7 +27,7 @@ Run these commands from the plugin repository with Python 3.9 or later, Git,
 `defusedxml` and Pandoc 3.8 for Markdown or LaTeX.
 
 ```sh
-python3 athetize/scripts/pl.py inventory study.md --review reviews/study.json
+python3 athetize/scripts/pl.py inventory study.md --review reviews/inventory.json
 ```
 
 This creates a new file and refuses to replace one. It lists passages, text and
@@ -42,6 +42,23 @@ inventory. Use the manuscript's GitHub file URL with a full commit in place of
 a branch. The helper resolves relative links within that revision without fetching
 them. Without this option relative file links appear as plain text. A link by
 itself supplies no evidence. Declare any relevant files as sources below.
+
+## Decide which passages describe the software
+
+The plugin reads every passage in context. For example, “We applied a five-point
+moving average” describes a calculation. “The peak fell 20%” needs the underlying
+results. When both appear together, Code Check assesses the moving average.
+Citations are checked independently.
+
+For a command-line review, read the first command’s output and write a decision
+for each passage using [the decision format](../athetize/skills/check-paper/references/schemas.md).
+Then run the second command to apply the decisions to a new map.
+
+```sh
+python3 athetize/scripts/pl.py scope-code --review reviews/inventory.json
+python3 athetize/scripts/pl.py scope-code --review reviews/inventory.json \
+  --decisions reviews/code-scope.json --out reviews/study.json
+```
 
 ## Record what you found
 
@@ -68,7 +85,37 @@ File renames, missing sources and repeated blocks require review.
 For a combined report, add `--citations study-check` after completing the ordinary
 citation check on the identical manuscript. The reader locates each claim uniquely,
 checks hashes and verifies quotations again. Ambiguous claims and changed evidence
-require another check. Keep using the citation workflow for suggested edits and Word.
+require another check.
+
+## Exporting Word comments
+
+For a Word manuscript, run `pl.py ingest draft.docx --work study-check` before
+review. Save the audit as `study-check/audit.json`. Then run
+`pl.py export-docx --work study-check`. The export follows the checks in the
+audit. Choose `--checks code`, `--checks citations` or `--checks both` to request
+a specific selection. Display toggles in an open HTML file do not change the audit.
+
+Word groups the code findings for each passage into one comment. It includes
+the reason and the reviewed source locations. A stale finding asks for another
+check. Citation suggestions remain separate tracked edits with their own comments.
+`--only` and `--exclude` select citation edits. `--no-notes` removes all comments.
+The original manuscript stays unchanged. Save the HTML as `study-check/report.html`.
+The report opens with each available check selected. Clear any check you want to omit, then select
+**Download Word** on the same row. The browser creates a new document each time.
+Citation Check adds a comment to every highlighted claim with its verdict and
+the assessment of each source. An edit gets its own explanation. Excluding an
+edit keeps the citation assessment. Code Check adds comments on reviewed passages. With both
+checks off, the link is disabled. The command-line options control the separate
+file written by the helper.
+
+The HTML includes the Word manuscript, its metadata and any existing revisions.
+Check these before sharing the HTML. Downloads work offline even if the separate
+Word export has been moved or deleted.
+
+For a PDF review, run the default export with `--paper draft.docx` after building the report. Reload the report to enable **Download Word**.
+Its paragraph order and text must match the review. If an earlier audit lacks the
+manuscript fingerprint or Word locations, rerun `review` with the saved map before
+exporting.
 
 ## Read the report
 

@@ -82,13 +82,16 @@ A JSON array, one object per claim and reference pair in the batch:
 ```json
 [{"claim_id": "c1", "ref_id": "2",
   "verdict": "partially_supported",
+  "readable": true,
   "confidence": 0.8,
   "evidence_quote": "Participants recalled 12% fewer words the next morning. The effect held after controlling for baseline memory.",
   "evidence_quotes": ["All 48 participants were healthy adults aged 18 to 30."],
   "analysis": "The study shows the effect after one night of restriction in a lab; the claim generalises to ordinary short sleep."}]
 ```
 
-`verdict`: `supported`, `partially_supported`, `overstated`, `unsupported`, `contradicted`, `unverifiable`. `evidence_quote` (and each entry of the optional `evidence_quotes`) must be copied character for character from a passage or from the output of `pl.py passages`. Quote whole sentences, enough to cover the claim; the report adds the surrounding source sentences itself. Keep `analysis` to one to three plain sentences.
+`verdict`: `supported`, `partially_supported`, `overstated`, `unsupported`, `contradicted`, `abstract_only`, `unverifiable`. Set the boolean `readable` to false if the material needed to decide the claim could not be read. Only readable full text can earn partial support. Earlier partial matches without a readability check return in a new batch with their analysis, confidence and quotes in `previous_partial`. Reassess them against the supplied passages.
+
+`evidence_quote` (and each entry of the optional `evidence_quotes`) must be copied character for character from a passage or from the output of `pl.py passages`. Quote whole sentences, enough to cover the claim; the report adds the surrounding source sentences itself. Keep `analysis` to one to three plain sentences.
 
 ## suggestions.json (merged by `pl.py merge-suggestions`)
 
@@ -141,9 +144,38 @@ reviewed URL and comparison state.
 
 For a code check, each passage needs a `code` review or a nonempty
 `code_exclusion` explaining why the text has no claim about the implementation
-or run. Never supply both. An exclusion is not a verdict. The audit reports
+or run configuration. For a results-only passage, add `"needs_results": true`
+alongside that reason. Never combine an exclusion with a code finding or pending code check. An exclusion is not a verdict. The audit reports
 `code_status` as `assessed`, `open` (missing evidence or run), `excluded` or
 `missing` (no decision or stale evidence). Citation checks are independent.
+
+Before reviewing code, use `scope-code --review MAP` to read the ordered passages
+and their inventory fingerprint. Write the following decision file, replacing
+the example fingerprint and decisions with those for this manuscript.
+
+```json
+{
+  "inventory": "fingerprint printed by scope-code",
+  "groups": [
+    {"indices": [0, 4], "check": "implementation"},
+    {"indices": [1], "check": "configuration"},
+    {"indices": [2], "check": "processing"},
+    {"indices": [3], "results": "The plotted peak requires measured values."},
+    {"indices": [5], "exclude": "The authors describe future work."}
+  ]
+}
+```
+
+Use every zero-based index exactly once. Group only passages sharing a decision
+and reason. Use one of the three check categories above, or give a specific
+reason for `results` or `exclude`. Apply with
+`scope-code --review MAP --decisions FILE --out NEW.json`.
+The helper records the selected category in `code_check`. A category is not a
+verdict. Selected passages still require code reviews, even with a citation
+assessment. The helper preserves existing reviews on selected passages. It removes obsolete code and math findings and
+pending code checks on excluded rows, and retires any unused evidence. Other
+layers remain independent. The audit counts results-only passages within
+`excluded` and reports their subtotal as `coverage.needs_results`.
 
 Add a `reviews` array to a claim. Here is one assessment.
 
@@ -178,3 +210,11 @@ After refresh, a passage can have a `pending` list of scientific layers whose ev
 The optional `link_base` contains the GitHub file URL of the manuscript at its
 reviewed revision. A relative file link must resolve within that revision.
 The reader uses these URLs for navigation only. Record evidence separately.
+
+## Word locations in the audit
+
+`audit.json` records `paper_hash`, the SHA-256 of the manuscript passed to review.
+Word passage rows include the ingested paragraph ID in `para` and a zero-based
+character `offset` in the normalized paragraph text. PDF rows identify the whole
+paragraph with `para`. The exporter validates the manuscript hash and passage text
+before anchoring comments. The selected checks come from `summary.coverage`.

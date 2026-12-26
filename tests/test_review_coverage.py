@@ -176,3 +176,145 @@ def test_citation_trial_with_partial_support_and_incorrect_number(tmp_path):
     ]
     for row in audit["rows"]:
         assert row["reviews"][0]["quotes"][0]["text"] in source
+
+    from pl_scope import inventory
+
+    # Even when every passage has a citation verdict and none are excluded,
+    # selecting the passages for Code Check must expose missing code reviews.
+    plan = tmp_path / "scope.json"
+    scoped = tmp_path / "scoped.json"
+    jsave(
+        plan,
+        dict(
+            inventory=inventory(jload(review))["inventory"],
+            groups=[dict(indices=[0, 1, 2, 3], check="processing")],
+        ),
+    )
+    command("scope-code", "--review", review, "--decisions", plan, "--out", scoped)
+    with pytest.raises(SystemExit, match="Incomplete review"):
+        command("review", paper, "--review", scoped, "--citations", tmp_path, "--report", output)
+    assert jload(output)["summary"]["coverage"]["code"]["missing"] == 4
+
+
+def test_scope_screens_every_passage_without_creating_verdicts(tmp_path, capsys):
+    import json
+
+    paper = tmp_path / "paper.md"
+    paper.write_text(
+        "We use a centered difference.\n\nThe peak rose by 20%.\n\nFuture work will add tides."
+    )
+    original = tmp_path / "inventory.json"
+    command("inventory", paper, "--review", original)
+    capsys.readouterr()
+    command("scope-code", "--review", original)
+    listing = json.loads(capsys.readouterr().out)
+    assert [p["index"] for p in listing["passages"]] == [0, 1, 2]
+    assert listing["passages"][1]["text"] == "The peak rose by 20%."
+    decisions = tmp_path / "scope.json"
+    groups = [
+        dict(indices=[0], check="implementation"),
+        dict(indices=[1], results="The peak requires the output series."),
+        dict(indices=[2], exclude="A proposal for future work."),
+    ]
+    jsave(decisions, dict(inventory=listing["inventory"], groups=groups))
+    review = tmp_path / "review.json"
+    args = ("scope-code", "--review", original, "--decisions", decisions, "--out", review)
+    command(*args)
+    assert json.loads(capsys.readouterr().out)["decisions"] == dict(check=1, results=1, exclude=1)
+    with pytest.raises(SystemExit, match="new review file"):
+        command(*args)
+    audit = tmp_path / "audit.json"
+    with pytest.raises(SystemExit, match="Incomplete"):
+        command("review", paper, "--review", review, "--report", audit)
+    saved = jload(audit)
+    assert [r["code_status"] for r in saved["rows"]] == ["missing", "excluded", "excluded"]
+    assert saved["summary"]["coverage"]["needs_results"] == 1
+    assert saved["summary"]["unresolved"] == 1
+    refreshed = tmp_path / "refreshed.json"
+    command("refresh", paper, "--review", review, "--out", refreshed)
+    assert jload(refreshed)["claims"][1]["needs_results"]
+    changed = jload(original)
+    changed["claims"][1]["section"] = "Other context"
+    jsave(original, changed)
+    with pytest.raises(SystemExit, match="do not match"):
+        command(*args[:-1], tmp_path / "different.json")
+
+
+def test_scope_keeps_other_layers_and_shared_evidence(tmp_path):
+    from pl_scope import apply_scope, inventory
+
+    paper = tmp_path / "paper.md"
+    paper.write_text("The peak rose.\n\nWe enabled smoothing.")
+    review = tmp_path / "review.json"
+    command("inventory", paper, "--review", review)
+    data = jload(review)
+    first, second = data["claims"]
+    source = dict(
+        repo="model",
+        path="run.py",
+        role="implementation",
+        title="Run",
+        commit="a" * 40,
+        start=1,
+        end=1,
+    )
+    data["sources"] = dict(shared=source, old=source)
+    code = dict(
+        type="code",
+        scope="static",
+        verdict="unverifiable",
+        reason="Missing inputs.",
+        sources=["shared", "old"],
+        reviewer="Tester",
+        date="2026-12-26",
+        conditions="No logs.",
+        limitations="No data.",
+    )
+    test = dict(code, type="tests", sources=["shared"])
+    first.update(reviews=[code, dict(code, type="math"), test], pending=["results", "code"])
+    second.update(code_exclusion="Old decision.", needs_results=True)
+    groups = [
+        dict(indices=[0], results="Need a time series."),
+        dict(indices=[1], check="configuration"),
+    ]
+    summary = apply_scope(data, dict(inventory=inventory(data)["inventory"], groups=groups))
+    assert summary["removed_findings"] == 2
+    assert first["reviews"] == [test] and first["pending"] == ["results"]
+    assert first["needs_results"] and set(data["sources"]) == {"shared"}
+    assert "needs_results" not in second and "code_exclusion" not in second
+    assert second["code_check"] == "configuration"
+    second["code_exclusion"] = "Cannot also be excluded."
+    with pytest.raises(ValueError, match="code_check"):
+        validate_review(data)
+    del second["code_exclusion"]
+    second["needs_results"] = True
+    with pytest.raises(ValueError, match="needs_results"):
+        validate_review(data)
+
+
+@pytest.mark.parametrize(
+    "group",
+    [
+        dict(indices=[0, 0], check="processing"),
+        dict(indices=[True], check="configuration"),
+        dict(indices=[-1], check="processing"),
+        dict(indices=[0], check="other"),
+        dict(indices=[0], exclude=" "),
+        dict(indices=[0], exclude="Old", check="processing"),
+        dict(indices=[], results="No data."),
+        dict(indices=[0], check="processing"),
+    ],
+)
+def test_scope_rejects_invalid_or_incomplete_plans(tmp_path, group):
+    from pl_scope import inventory
+
+    paper = tmp_path / "paper.md"
+    paper.write_text("We averaged the readings.\n\nThe peak fell.")
+    review = tmp_path / "map.json"
+    command("inventory", paper, "--review", review)
+    plan = tmp_path / "plan.json"
+    jsave(plan, dict(inventory=inventory(jload(review))["inventory"], groups=[group]))
+    output = tmp_path / "new.json"
+    with pytest.raises(SystemExit, match="Cannot scope-code"):
+        command("scope-code", "--review", review, "--decisions", plan, "--out", output)
+    assert not output.exists()

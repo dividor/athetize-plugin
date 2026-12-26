@@ -25,6 +25,7 @@
   },
   "c6|2": {
     "verdict": "partially_supported",
+    "readable": true,
     "confidence": 0.8,
     "evidence_quote": "recalled 12% fewer words the next morning than after a night of normal sleep",
     "analysis": "Lab evidence of lower recall after restricted sleep, in one night only."

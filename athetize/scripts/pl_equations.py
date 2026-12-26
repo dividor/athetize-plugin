@@ -81,3 +81,26 @@ def stack_equations(math: ET.Element) -> None:
         for left, right in lines:
             ET.SubElement(ET.SubElement(table, "mtr"), "mtd").extend(left + right)
         semantics[0] = table
+
+
+def split_display(node: ET.Element):
+    """Separate block equations from surrounding text for individual review."""
+    children = list(node)
+    text = node.text
+    node.text = None
+    for child in children:
+        node.remove(child)
+    part = ET.SubElement(node, "span")
+    part.text = text
+    for child in children:
+        if child.tag == "math" and child.get("display") == "block":
+            yield part
+            equation = ET.SubElement(node, "span")
+            equation.append(child)
+            yield equation
+            part = ET.SubElement(node, "span")
+            part.text = child.tail
+            child.tail = None
+        else:
+            part.append(child)
+    yield part

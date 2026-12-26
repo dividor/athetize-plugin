@@ -7,7 +7,6 @@ from datetime import date
 
 from pl_evidence import REVISION, check_path
 from pl_manuscript import passage_hash
-from pl_verify import VERDICTS
 
 ROLES = {
     "implementation",
@@ -19,7 +18,17 @@ ROLES = {
     "test",
     "result",
 }
+CHECK_CATEGORIES = ("implementation", "configuration", "processing")
 LAYERS = {"code", "math", "tests", "results"}
+
+VERDICTS = (
+    "supported",
+    "partially_supported",
+    "overstated",
+    "unsupported",
+    "contradicted",
+    "unverifiable",
+)
 
 
 def required(row: dict, *names: str) -> None:
@@ -95,6 +104,14 @@ def _assessment(review: dict, sources: dict) -> None:
 
 
 def _check_exclusion(item: dict) -> None:
+    if "code_check" in item and (
+        item["code_check"] not in CHECK_CATEGORIES or "code_exclusion" in item
+    ):
+        raise ValueError("Expected one code_check category without a code exclusion")
+    if "needs_results" in item and (
+        item["needs_results"] is not True or "code_exclusion" not in item
+    ):
+        raise ValueError("Only a code exclusion may specify needs_results as true")
     if "code_exclusion" not in item:
         return
     required(item, "code_exclusion")

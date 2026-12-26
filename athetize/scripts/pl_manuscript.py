@@ -14,7 +14,7 @@ from xml.etree import ElementTree as ET
 
 import pl_ingest
 import pl_pdf_display
-from pl_equations import stack_equations
+from pl_equations import split_display, stack_equations
 from pl_xml import parse_xml
 
 
@@ -146,7 +146,10 @@ def _plain(path: Path) -> ET.Element:
         return article
     for para in paras:
         tag = "h2" if para["kind"] == "heading" else "p"
-        ET.SubElement(article, tag).text = para["text"]
+        node = ET.SubElement(article, tag)
+        node.text = para["text"]
+        if path.suffix.lower() == ".docx":
+            node.set("data-word-para", para["id"])
     return article
 
 
@@ -168,40 +171,23 @@ def label(node: ET.Element) -> str:
     return text.strip() if node.tag in {"p", "td", "th", "caption", "figcaption"} else text
 
 
-def _split_display(node: ET.Element):
-    children = list(node)
-    text = node.text
-    node.text = None
-    for child in children:
-        node.remove(child)
-    part = ET.SubElement(node, "span")
-    part.text = text
-    for child in children:
-        if child.tag == "math" and child.get("display") == "block":
-            yield part
-            equation = ET.SubElement(node, "span")
-            equation.append(child)
-            yield equation
-            part = ET.SubElement(node, "span")
-            part.text = child.tail
-            child.tail = None
-        else:
-            part.append(child)
-    yield part
-
-
 def _parts(node: ET.Element):
     if node.tag == "p" and node.find('math[@display="block"]') is not None:
-        yield from _split_display(node)
+        yield from split_display(node)
         return
     if node.tag != "p" or len(node) or not node.text or node.get("data-para"):
         yield node
         return
     pieces = re.split(r"(?<=[.!?])(?=\s+[A-Z\u0391-\u03a9\u2133])", node.text)
     node.text = None
+    offset = 0
     for piece in pieces:
         part = ET.SubElement(node, "span")
         part.text = piece
+        if "data-word-para" in node.attrib:
+            part.set("data-word-para", node.attrib["data-word-para"])
+            part.set("data-word-offset", str(offset + len(piece) - len(piece.lstrip())))
+        offset += len(piece)
         yield part
 
 
@@ -237,6 +223,10 @@ class Paper:
         elif node.find("img") is not None:
             kind = "equation" if node.get("data-visual") == "equation" else "caption"
         details = _pdf_details(node)
+        if "data-word-para" in node.attrib:
+            details.update(
+                para=node.attrib["data-word-para"], offset=int(node.attrib["data-word-offset"])
+            )
         fingerprint = passage_hash(kind, text, details.get("image_hash", ""))
         key = digest(section + "\n" + fingerprint)[:20]
         self.items.append(

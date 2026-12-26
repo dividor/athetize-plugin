@@ -4,6 +4,77 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The GitHub README opens with an animation of how Athetize checks a paper against its cited papers and its code.
+
+## [0.9.22] - 2026-12-26
+
+### Changed
+- The README is plainer. It drops caveats that did not help the reader, gives the desktop install as numbered steps and lists what has been tested in a small table.
+
+## [0.9.21] - 2026-12-26
+
+### Changed
+- The README is shorter and split into checking citations and checking code. Each section opens with an animation of a made-up example. The finer detail moved to `docs/reference.md`.
+- The README links to a demo report you can open in your browser.
+- The README now says that a combined citation and code check has been run in Claude Code.
+
+## [0.9.20] - 2026-12-26
+
+### Added
+- `pl.py open` opens any finished report in your browser: citations, code or both. The new `open-report` skill runs it when you ask to see a report and at the end of every check and recheck. If the report is already open, it is shown again.
+- Saved sources open from the report at that address, as they do when the report is opened as a file.
+
+### Fixed
+- Reports that include Code Check can now take new sources from the Sources page. Previously the local helper could not show them.
+
+### Changed
+- Adding a source no longer rebuilds the page. The report stays as the check wrote it, lists what is waiting, and changes when the claims are rechecked.
+
+### Removed
+- `pl.py serve`. Use `pl.py open`.
+
+## [0.9.19] - 2026-12-26
+
+### Fixed
+- Reports open with Citation Check and Code Check selected when both ran. A single check opens selected on its own. Download Word uses the current selection.
+
+## [0.9.18] - 2026-12-26
+
+### Fixed
+- Code Check screens each passage for claims about implementation, settings or data processing. The report counts passages that need the underlying results separately. They no longer generate code markers or Word comments.
+
+## [0.9.17] - 2026-12-26
+
+### Fixed
+- Citation Check now adds a Word comment to every highlighted claim, including claims that need no edit. Each comment explains the verdict for each source. Excluding an edit keeps the citation assessment.
+
+## [0.9.16] - 2026-12-26
+
+### Fixed
+- **Download Word** now creates a fresh document from the checks selected in the report. It respects excluded edits and preserves the manuscript’s existing comments and tracked changes.
+- The download link sits beside the checkboxes. After each export the report shows the number of new comments and suggested edits. Reports with this link include the Word manuscript, so review the file before sharing it.
+
+## [0.9.15] - 2026-12-26
+
+### Fixed
+- Citation highlights now say “Abstract only” when a cited work has only an abstract and “Can’t verify” when evidence is missing or unreadable. Open the highlight to see each source’s result.
+- A partial match requires a readable passage. Rechecking an older report sends partial matches back for a readability check if they lack one.
+
+## [0.9.14] - 2026-12-23
+
+### Added
+- Word exports now put Code Check findings on the passages they assess, including equations. The comments explain the verdict and link to the reviewed GitHub lines when available.
+- The default export uses the checks in the workspace. You can also choose citations, code or both. Citation edits remain tracked separately.
+
+### Fixed
+- Exporting a Word copy preserves the combined HTML report.
+
+## [0.9.13] - 2026-12-23
+
+### Fixed
+- When you supply a matching Word copy for a PDF review, the exporter preserves superscripts and subscripts while locating tracked edits. It still skips changed paragraphs.
+
 ## [0.9.12] - 2026-12-23
 
 ### Fixed
