@@ -15,14 +15,11 @@ a citation to the quoted passage or a code finding to a specific line on GitHub.
 Choose one client. Use a session that can read the files you select and run
 local commands. Only give it material you have permission to share.
 
-**Which version do I need?** Version 0.8.11 checks citations in Claude. For code checks
-and the OpenAI plugin, use 0.9 or later. Check the [release notes](https://github.com/dividor/athetize-plugin/releases/latest)
-before downloading the zip. To try the [preview](https://github.com/dividor/athetize-plugin/pull/35)
-before it reaches the default branch, use these commands in a terminal.
-Once the preview is merged, omit `--branch codex/athetize-platform`.
+For citation and code checks, install from GitHub. In [Claude desktop](#claude-desktop)
+you can add the repository directly. For a local checkout, run these commands in a terminal.
 
 ```sh
-git clone --branch codex/athetize-platform https://github.com/dividor/athetize-plugin.git
+git clone https://github.com/dividor/athetize-plugin.git
 cd athetize-plugin
 ```
 
@@ -66,10 +63,14 @@ installation and hosted ChatGPT have not been verified.
 
 ### Claude desktop
 
-For the released version, download [athetize.zip](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip).
-In Cowork, choose **Customize > Plugins > Add > Upload plugin** and select the zip.
-Repeat this for a newer release. If you use **Add marketplace** instead, enter
-`dividor/athetize-plugin` to track the default branch.
+In Cowork, choose **Customize > Plugins > Add > Add marketplace**. Select
+**Add from a repository**, enter `dividor/athetize-plugin` and install **Athetize
+Fact Checker**. This uses the default branch on GitHub.
+
+To upload a zip instead, check the [release notes](https://github.com/dividor/athetize-plugin/releases/latest)
+before downloading [athetize.zip](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip).
+Version 0.8.11 checks citations only. Code checks require 0.9 or later.
+Choose **Customize > Plugins > Add > Upload plugin** and select the zip.
 
 We tested the original citation workflow in Claude Code and Claude desktop.
 The new code workflow still needs a signed-in Claude trial.
@@ -103,7 +104,8 @@ the imported text, especially columns, captions and tables. Scans need selectabl
 text first. Athetize does not read citations inside images.
 
 - Open **Text**. **Citation Check** shows highlighted sentences. Hover or tap to read the quoted evidence. **Sources** lists the references and any missing full texts.
-- **Code Check** screens every passage for claims about how the software works, how it was configured or how it processed data. The report counts claims that need the underlying results separately. These get no code marker or Word comment. Select **Code Check** and open a marker for the reason, paper location and matching lines. When GitHub links are available, the filename opens the reviewed range and a line number opens that specific line at the reviewed commit.
+- **Citation Check** and **Code Check** start selected when both ran. Clear either checkbox to hide those findings and leave them out of the Word download.
+- **Code Check** screens every passage for claims about how the software works, how it was configured or how it processed data. The report counts claims that need the underlying results separately. These get no code marker or Word comment. Open a code marker for the reason, paper location and matching lines. When GitHub links are available, the filename opens the reviewed range and a line number opens that specific line at the reviewed commit.
 - Open **Code** to browse the reviewed files, search by path or text, and filter findings. The GitHub link beside a file opens the whole file.
 - Athetize checks each passage for claims about the code, including sentences that cite other papers. An incomplete review shows a warning. The audit lists which passages still need attention and explains which ones have no code claim.
 

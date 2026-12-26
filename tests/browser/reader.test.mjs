@@ -96,8 +96,7 @@ for (const width of [375, 1100]) {
     assert.equal(await page.locator("#openResults").innerText(),"Text");
     assert.equal(await page.locator("#changes, #citations, #math").count(), 0);
     assert.ok(before.every(([, x, , w]) => w > 0 && x + w <= width));
-    assert.equal(await page.locator(".marker").count(), 0);
-    await page.locator("#code").click();
+    assert.equal(await page.locator(".marker").count(), 3);
     assert.ok(await page.getByRole("checkbox",{name:"Code Check"}).isChecked());
     const key = await page.locator("#legend").boundingBox();
     const count = await page.locator("#count").boundingBox();
@@ -141,6 +140,7 @@ for (const width of [375, 1100]) {
     await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
     assert.deepEqual(await positions(page), before);
     await page.locator("#code").click();
+    assert.equal(await page.locator(".marker").count(), 0);
     assert.ok(await page.locator("#count").isHidden());
     assert.deepEqual(await positions(page), before);
     assert.deepEqual(errors, []);
@@ -180,6 +180,7 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.equal(built.status, 0, built.stderr);
   await page.goto(pathToFileURL(output).href);
   assert.equal(await page.locator("#changes,#code").count(), 0);
+  assert.ok(await page.locator("#citations").isChecked());
   assert.ok(await page.locator("#openCode").isHidden());
   assert.ok(await page.locator("#needBand").isVisible());
   assert.equal(await page.locator("article math mfrac").count(), 1);
@@ -226,7 +227,13 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.match(await page.locator("#coverage").innerText(),/Code review incomplete.*Citation review incomplete/);
   assert.deepEqual(await page.locator(".ptab").allTextContents(), ["Text","Sources 1","Code"]);
   const before=await positions(page);
-  await page.locator("#code").click();
+  assert.ok(await page.locator("#citations").isChecked());
+  assert.ok(await page.locator("#code").isChecked());
+  assert.equal(await page.locator(".marker").count(),1);
+  await page.locator("#code").uncheck();
+  assert.equal(await page.locator(".marker").count(),0);
+  assert.deepEqual(await positions(page),before);
+  await page.locator("#code").check();
   assert.deepEqual(await positions(page),before);
   assert.equal(await page.locator("article math mfrac").count(),1);
   assert.equal(await page.locator(".marker").count(),1);
@@ -281,6 +288,8 @@ test("the same reader shows citations alone or alongside code", async t => {
   writeFileSync(map,JSON.stringify(data));
   assert.match(review().stderr,/Incomplete review/);
   await page.reload();
+  assert.ok(await page.locator("#code").isChecked());
+  assert.ok(!await page.locator("#changes").isChecked());
   await page.getByRole("checkbox",{name:"Compare versions"}).check();
   assert.match(await page.locator("article").innerText(),/bibliography changed/);
   assert.deepEqual(errors,[]);
@@ -553,9 +562,12 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     const check = await page.locator("#citations").boundingBox();
     assert.ok(box && box.x >= 0 && box.x + box.width <= width);
     assert.ok(Math.abs(box.y+box.height/2-check.y-check.height/2)<1);
+    assert.ok(await page.locator("#citations").isChecked());
+    assert.ok(await page.locator("#code").isChecked());
+    await download("citations-and-code",true,true);
+    await page.locator("#code").uncheck();
     await download("citations",true,false);
     await page.locator("#code").check();
-    await download("citations-and-code",true,true);
     await page.locator("#citations").uncheck();
     for (const tab of ["#openCode", "#openSources", "#openResults"]) {
       await page.locator(tab).click();
@@ -564,8 +576,9 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     await download("code",false,true);
     await page.locator("#code").uncheck();
     assert.equal(await link.getAttribute("aria-disabled"),"true");
-    await page.locator("#citations").check();
+    await page.reload();
   }
+  await page.locator("#code").uncheck();
   await page.locator("article .claim").first().click();
   await page.getByRole("button",{name:"Included in Word export"}).click();
   await page.keyboard.press("Escape");

@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.19] - 2026-12-26
+
+### Fixed
+- Reports open with Citation Check and Code Check selected when both ran. A single check opens selected on its own. Download Word uses the current selection.
+
 ## [0.9.18] - 2026-12-26
 
 ### Fixed

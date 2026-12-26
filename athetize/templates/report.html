@@ -1878,7 +1878,7 @@ const modal=document.querySelector("dialog");
 const body=get("body");
 const names={code:"Code",tests:"Tests",results:"Results",changes:"Compare versions"};
 const glyph={code:"<>",tests:"T",results:"R",changes:"Δ"};
-const active=new Set();
+const active=new Set(hasCode?["code"]:[]);
 const targets=[];
 for(const target of document.querySelectorAll("article [data-item]"))targets[Number(target.dataset.item)]=target;
 const human=x=>x.replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
@@ -2256,7 +2256,7 @@ function buildCodeTree(){
 if(hasCode)buildCodeTree();
 for(const [key,title] of Object.entries(names)){
  if(key==="changes"?!data.summary.compared:!data.rows.some(r=>r.reviews.some(v=>layer(v)===key)))continue;
- layerControl(key,key==="code"?"Code Check":title,false,on=>{
+ layerControl(key,key==="code"?"Code Check":title,active.has(key),on=>{
   if(on)active.add(key);else active.delete(key);
   refresh();
  });

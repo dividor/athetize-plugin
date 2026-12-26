@@ -100,7 +100,7 @@ the reason and the reviewed source locations. A stale finding asks for another
 check. Citation suggestions remain separate tracked edits with their own comments.
 `--only` and `--exclude` select citation edits. `--no-notes` removes all comments.
 The original manuscript stays unchanged. Save the HTML as `study-check/report.html`.
-In the report, choose **Citation Check**, **Code Check** or both, then select
+The report opens with each available check selected. Clear any check you want to omit, then select
 **Download Word** on the same row. The browser creates a new document each time.
 Citation Check adds a comment to every highlighted claim with its verdict and
 the assessment of each source. An edit gets its own explanation. Excluding an
