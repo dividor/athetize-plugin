@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 import pl_text
 import pl_validate
-from pl_verify import verify_verdict
+from pl_verify import citation_entries, current_result, verify_verdict
 from pl_workspace import Work
 
 
@@ -39,6 +39,8 @@ def _citation(
             dict(result, verdict="unverifiable", reason="This reference has not been checked."),
             None,
         )
+    if entry.get("evidence_level") == "none":
+        prior = current_result(prior, entry)
     if prior["claim_hash"] != pl_text.short_hash(claim["text"]) or prior[
         "evidence_hash"
     ] != entry.get("evidence_hash", "none"):
@@ -78,7 +80,7 @@ def add_citations(work: Work, path: Path, rows: list[dict]) -> tuple[int, list[d
     if errors:
         raise ValueError(errors)
     refs = {r["id"]: r for r in work.refs()}
-    entries = work.manifest()["refs"]
+    entries = citation_entries(work)
     lookup = {(v["claim_id"], v["ref_id"]): v for v in work.verdicts()["items"]}
     for claim in work.claims():
         if not claim.get("checkworthy", True):

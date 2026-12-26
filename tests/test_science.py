@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-import pl_cli
 import pl_ingest
 import pl_text
 from pl_compare import compare
@@ -18,74 +17,9 @@ from pl_overlay_citations import add_citations
 from pl_report import build_data
 from pl_validate import validate_review
 from pl_workspace import Work, jload, jsave
+from science_helpers import command, git, save
 
 FIX = Path(__file__).parent / "fixtures" / "sample"
-
-
-def command(*args):
-    parsed = pl_cli.build_parser("tests").parse_args([str(a) for a in args])
-    parsed.fn(parsed)
-
-
-def git(root, *args):
-    return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
-
-
-def save(root):
-    git(root, "add", ".")
-    git(
-        root,
-        "-c",
-        "user.name=Reviewer",
-        "-c",
-        "user.email=review@example.org",
-        "-c",
-        "commit.gpgsign=false",
-        "commit",
-        "-qm",
-        "test: record a lab revision",
-    )
-    return git(root, "rev-parse", "HEAD")
-
-
-@pytest.fixture
-def project(tmp_path):
-    root = tmp_path / "experiment"
-    root.mkdir()
-    git(root, "init", "-q", "-b", "experiment")
-    (root / "ratio.py").write_text("def ratio(a,b):\n    return a/b\n")
-    (root / "values.bin").write_bytes(bytes(range(256)))
-    pin = save(root)
-    paper = tmp_path / "study.md"
-    paper.write_text("# Analysis\n\nThe function divides a by b.\n")
-    review = tmp_path / "map.json"
-    command("inventory", paper, "--review", review)
-    data = jload(review)
-    data["sources"]["ratio"] = dict(
-        repo="lab",
-        path="ratio.py",
-        commit=pin,
-        role="implementation",
-        title="ratio",
-        start=1,
-        end=2,
-        github="example/lab",
-    )
-    data["claims"][0]["reviews"] = [
-        dict(
-            type="code",
-            scope="static",
-            sources=["ratio"],
-            verdict="supported",
-            reason="The return expression divides a by b.",
-            conditions="b != 0",
-            limitations="No run record.",
-            date="2026-12-19",
-            reviewer="Example",
-        )
-    ]
-    jsave(review, data)
-    return root, paper, review
 
 
 def test_record_and_audit(project, tmp_path):

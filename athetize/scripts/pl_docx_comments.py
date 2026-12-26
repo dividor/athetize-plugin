@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from pl_docx_package import W_NS, XML_SPACE, W, parse_xml
+from pl_docx_package import REL_NS, W_NS, XML_SPACE, W, parse_xml
 
 _BAD_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
@@ -49,6 +49,7 @@ def _anchor_comment(p, elems, cid: str, etree):
     ref = etree.SubElement(ref_run, W + "commentReference")
     ref.set(W + "id", cid)
     par.insert(par.index(en) + 1, ref_run)
+    return [st, en, ref_run]
 
 
 def _comment_run(para, run, etree) -> None:
@@ -56,8 +57,14 @@ def _comment_run(para, run, etree) -> None:
     spec: dict = {"t": run} if isinstance(run, str) else run
     if not spec.get("t"):
         return
+    if spec.get("link_id"):
+        para = etree.SubElement(para, W + "hyperlink")
+        para.set(f"{{{REL_NS}}}id", spec["link_id"])
     r = etree.SubElement(para, W + "r")
     rpr = etree.SubElement(r, W + "rPr")
+    if spec.get("link_id"):
+        etree.SubElement(rpr, W + "color").set(W + "val", "185A75")
+        etree.SubElement(rpr, W + "u").set(W + "val", "single")
     if spec.get("b"):
         etree.SubElement(rpr, W + "b")
     if spec.get("i"):

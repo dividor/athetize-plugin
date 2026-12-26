@@ -7,9 +7,9 @@ import argparse
 import pl_cmd_report
 import pl_cmd_setup
 import pl_cmd_sources
+import pl_open
 import pl_packages
 import pl_science
-import pl_serve
 
 
 def _add_setup_commands(sub) -> None:
@@ -126,8 +126,8 @@ def _add_supply_commands(sub) -> None:
     c.set_defaults(fn=pl_cmd_sources.cmd_import_sources)
 
     c = sub.add_parser(
-        "serve",
-        help="Show the report from this computer so its Add sources button can take files",
+        "open",
+        help="Open the finished report in the browser: citations, code or both",
     )
     c.add_argument("--work", required=True)
     c.add_argument("--port", type=int, default=0, help="Port on 127.0.0.1 (default: any free)")
@@ -137,7 +137,7 @@ def _add_supply_commands(sub) -> None:
         default=120,
         help="Stop when the page has not asked for anything for this long",
     )
-    c.set_defaults(fn=pl_serve.cmd_serve)
+    c.set_defaults(fn=pl_open.cmd_open)
 
     c = sub.add_parser("passages")
     c.add_argument("--work", required=True)
@@ -199,7 +199,12 @@ def _add_output_commands(sub) -> None:
     c.add_argument("--exclude")
     c.add_argument("--author", default="Athetize")
     c.add_argument(
-        "--no-notes", action="store_true", help="skip the explanatory comment on each edit"
+        "--checks",
+        choices=("citations", "code", "both"),
+        help="choose which checks to export (default: checks in this review)",
+    )
+    c.add_argument(
+        "--no-notes", action="store_true", help="omit all comments and keep only tracked edits"
     )
     c.set_defaults(fn=pl_cmd_report.cmd_export_docx)
 

@@ -178,6 +178,12 @@ def validate(work: Work, fix: bool = False):
     return chk.errors, chk.warnings
 
 
+def validate_readability(item: dict) -> None:
+    """A verifier records whether the cited detail could actually be read."""
+    if "readable" in item and type(item["readable"]) is not bool:
+        raise ValueError("The citation field readable must be true or false")
+
+
 def validate_review(data: dict) -> None:
     """Check the versioned paper review before opening any repositories."""
     if type(data.get("group_rows")) is not bool or not isinstance(data.get("end_before"), str):

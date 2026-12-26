@@ -92,7 +92,7 @@ def _position(text: str, current: bytes, start: int) -> tuple[str, int | None]:
     return ("unchanged" if hits[0] == start else "moved"), hits[0]
 
 
-def _link(entry: dict) -> str:
+def source_link(entry: dict) -> str:
     project = entry.get("github", "")
     if not project:
         return ""
@@ -131,5 +131,10 @@ def inspect_source(repo: Repository, entry: dict, target: str, record: bool = Fa
     else:
         state, position = _position(excerpt, current, entry["start"])
     return dict(
-        **entry, excerpt=excerpt, url=_link(entry), state=state, target=target, position=position
+        **entry,
+        excerpt=excerpt,
+        url=source_link(entry),
+        state=state,
+        target=target,
+        position=position,
     )

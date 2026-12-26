@@ -14,6 +14,7 @@
             "analysis": "The source reports four measurements at 10 degrees Celsius. It provides no evidence of measurements at 20 degrees Celsius.",
             "evidence_quote": "The dataset contains four measurements at 10 degrees Celsius",
             "verdict": "partially_supported",
+            "readable": true,
             "confidence": 0.98
         },
         {

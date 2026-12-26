@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import copy
+import secrets
 import shutil
 import tempfile
 import zipfile
@@ -18,6 +21,8 @@ CT_COMMENTS = "application/vnd.openxmlformats-officedocument.wordprocessingml.co
 DOCUMENT_PART = "word/document.xml"
 COMMENTS_PART = "word/comments.xml"
 RELS_PART = "word/_rels/document.xml.rels"
+COMMENT_RELS = "word/_rels/comments.xml.rels"
+REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 CONTENT_TYPES_PART = "[Content_Types].xml"
 
 
@@ -28,6 +33,7 @@ class Parts(NamedTuple):
     comments: Optional[bytes]
     rels: Optional[bytes]
     content_types: Optional[bytes]
+    comment_rels: Optional[bytes] = None
 
 
 def parse_xml(data: bytes, etree):
@@ -48,7 +54,42 @@ def read_parts(src) -> Parts:
         comments_xml = z.read(COMMENTS_PART) if COMMENTS_PART in names else None
         rels_xml = z.read(RELS_PART) if RELS_PART in names else None
         ct_xml = z.read(CONTENT_TYPES_PART) if CONTENT_TYPES_PART in names else None
-    return Parts(xml, comments_xml, rels_xml, ct_xml)
+        comment_rels = z.read(COMMENT_RELS) if COMMENT_RELS in names else None
+    return Parts(xml, comments_xml, rels_xml, ct_xml, comment_rels)
+
+
+class CommentLinks:
+    """Manage external links in comments without changing the manuscript's existing links."""
+
+    def __init__(self, parts: Parts, etree):
+        ns = "http://schemas.openxmlformats.org/package/2006/relationships"
+        self.root = (
+            parse_xml(parts.comment_rels, etree)
+            if parts.comment_rels is not None
+            else etree.Element(f"{{{ns}}}Relationships", nsmap={None: ns})
+        )
+        self.etree = etree
+        self.ns = ns
+        self.used = {r.get("Id") for r in self.root}
+        self.ids: dict[str, str] = {}
+
+    def add(self, url: str) -> str:
+        if url not in self.ids:
+            n = len(self.used) + 1
+            while f"rId{n}" in self.used:
+                n += 1
+            rid = f"rId{n}"
+            self.used.add(rid)
+            self.ids[url] = rid
+            self.etree.SubElement(
+                self.root,
+                f"{{{self.ns}}}Relationship",
+                Id=rid,
+                Type=REL_NS + "/hyperlink",
+                Target=url,
+                TargetMode="External",
+            )
+        return self.ids[url]
 
 
 def _rels_with_comments(rels_xml: bytes, etree) -> bytes:
@@ -114,3 +155,48 @@ def write_package(src, out, new_xml: bytes, extra: dict[str, bytes]) -> None:
                 zout.writestr(name, data)
         Path(out).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(tmp, out)
+
+
+def _restored(node, etree) -> str:
+    """Restore text only for a deletion created by this review."""
+    if node.tag != W + "del":
+        return ""
+    restored = copy.deepcopy(node)
+    for text in restored.iter(W + "delText"):
+        text.tag = W + "t"
+    return "".join(etree.tostring(child, encoding="unicode") for child in restored)
+
+
+def _selectable_xml(root, choices, etree) -> list:
+    """Split serialized XML at the boundaries of new annotations, preserving namespaces."""
+    token = "athetize" + secrets.token_hex(16)
+    options = []
+    for node in list(root.iter()):
+        if node not in choices:
+            continue
+        options.append((choices[node], _restored(node, etree)))
+        node.addprevious(etree.ProcessingInstruction(token))
+        end = etree.ProcessingInstruction(token)
+        node.addnext(end)
+        end.tail, node.tail = node.tail, None
+    xml = to_bytes(root, etree).decode("utf-8")
+    chunks = xml.split(etree.tostring(etree.ProcessingInstruction(token), encoding="unicode"))
+    if len(chunks) != 2 * len(options) + 1:
+        raise ValueError("Could not separate Word annotations.")
+    result: list = [chunks[0]]
+    for i, (key, original) in enumerate(options):
+        result.extend([[key, chunks[2 * i + 1], original], chunks[2 * i + 2]])
+    return result
+
+
+def selectable_parts(src, roots: dict, extra: dict, choices: dict, etree) -> dict:
+    """Keep one set of styles and media. The browser assembles the selected XML on demand."""
+    files = {k: base64.b64encode(v).decode("ascii") for k, v in extra.items()}
+    with zipfile.ZipFile(src) as archive:
+        for item in archive.infolist():
+            name = item.filename
+            if item.is_dir() or name in roots or name in files:
+                continue
+            files[name] = base64.b64encode(archive.read(item)).decode("ascii")
+    xml = {name: _selectable_xml(root, choices, etree) for name, root in roots.items()}
+    return {"files": files, "xml": xml}
