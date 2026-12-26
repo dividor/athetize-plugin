@@ -4,6 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.21] - 2026-12-26
+
+### Changed
+- The README is shorter and split into checking citations and checking code. Each section opens with an animation of a made-up example. The finer detail moved to `docs/reference.md`.
+- The README now says that a combined citation and code check has been run in Claude Code.
+
 ## [0.9.20] - 2026-12-26
 
 ### Added

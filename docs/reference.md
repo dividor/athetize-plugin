@@ -103,6 +103,24 @@ A source you provide always wins over a downloaded one.
 - Verdicts are cached against hashes of the claim and the source, so a recheck only redoes what changed.
 - The report shows page numbers when the source is a PDF.
 
+## Reference checks
+
+Athetize matches each reference to its Crossref or OpenAlex record. It marks a source as retracted when Crossref lists a retraction, withdrawal, removal or expression of concern, or when OpenAlex marks it retracted.
+
+The Sources tab shows when no record is found or when a printed DOI belongs to a different work. It also shows when the matched record has a year more than one year out, a clearly different title, or a DOI that the reference does not print.
+
+## Reading the report
+
+**Text** shows the paper with its results. **Citation Check** and **Code Check** start selected when both ran. Clear a checkbox to hide those findings and leave them out of the Word download.
+
+Code Check looks at every passage, including sentences that cite other papers. It counts the claims that need the underlying results separately, and these get no code marker or Word comment. A review that is not finished shows a warning. The audit lists the passages that still need attention and explains which ones make no claim about the code.
+
+**Code** lists the reviewed files. Search by path or text, or filter the findings. When GitHub links are available, a filename opens the reviewed range, a line number opens that line at the reviewed commit, and the link beside a file opens the whole file.
+
+## PDF manuscripts
+
+Use the original searchable file. Athetize keeps the page locations and shows the numbered equations it recognizes as printed. Review the imported text, especially columns, captions and tables. Scans need selectable text first, and citations inside images are not read.
+
 ## Suggested edits
 
 `suggest-edits` adds, for each partly supported, overstated or contradicted claim, the smallest rewording that stays within the quoted evidence, plus factual reference-list fixes confirmed by Crossref or the source PDF (years, DOIs, missing volume and pages, leftover working notes, orphan fragments). Cards show each suggestion as a phrase-level diff with a copy button. For a Word manuscript, exclude individual edits in the cards and choose the checks to include before selecting **Download Word**. The browser creates a fresh file offline. `pl.py export-docx` writes a new copy of the Word manuscript with the included suggestions as tracked changes (needs `lxml`); the original file and its existing tracked changes are left as they are.
