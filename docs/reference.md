@@ -41,6 +41,7 @@ actions depend on the permissions of your session.
 | Skill | `check-tests` | Identify which parts of a claim the tests exercise. |
 | Skill | `check-results` | Compare reported numbers with data, processing steps and run records. |
 | Skill | `check-changes` | Find passages and evidence that need another review after edits. |
+| Skill | `open-report` | Open any report in your browser with one command: citations, code or both |
 | Skill | `add-source` | Add files, a folder of files or a URL as sources; each file is read and matched to its reference |
 | Skill | `recheck` | Re-verify only what changed and rebuild the report |
 | Skill | `suggest-edits` | Draft minimal rewordings for flagged claims and reference-list fixes, show them in the report, export a tracked-changes .docx |
@@ -52,7 +53,7 @@ actions depend on the permissions of your session.
 | Scripts | `athetize/scripts/pl.py` and `pl_*.py` modules | Ingest, reference lookup, downloads, passage retrieval, quote verification, report build |
 | Template | `athetize/templates/report.html` | The report: one file, no external requests |
 
-The plugin has no hooks and no MCP servers. The skills run when requested. The one background process is the local helper described in the [privacy policy](privacy.md), which runs only while you add sources from the report.
+The plugin has no hooks and no MCP servers. The skills run when requested. The one background process is the local helper described in the [privacy policy](privacy.md), which runs while a report is open.
 
 ## Review the paper and code together
 
@@ -71,7 +72,8 @@ not ask a model for fresh judgments or execute the experiment.
 - "Check the citations in `draft.docx`." Athetize runs `check-paper`.
 - "Here is the PDF for reference 4." Athetize runs `add-source`, then offers `recheck`.
 - "Add the sources in `~/Papers`." or "Add the attached files as sources." Athetize runs `add-source`. You do not name or number the files: each one is read and matched to its reference.
-- "Open the report so I can add sources." Athetize runs `pl.py serve` and gives you an address on your own computer. On the report's Sources page, **Add sources** then lets you choose files or a whole folder (one system chooser on a Mac); you can also drop them on the page. Each file is matched to its reference straight away, duplicates are skipped and named, and **Finish and recheck** hands the list back to Athetize. On that page a claim link such as `c5` opens the claim's analysis in place. This works when commands run on your own computer.
+- "Show me the report." Athetize runs `pl.py open`, which opens the finished report in your browser from an address on your own computer. It is the same command for citations, code and both together, and it runs at the end of every check. If the report is already open, it is shown again.
+- "Open the report so I can add sources." The same command. On the report's Sources page, **Add sources** then lets you choose files or a whole folder (one system chooser on a Mac); you can also drop them on the page. Each file is matched to its reference straight away, duplicates are skipped and named, and **Finish and recheck** hands the list back to Athetize. The report itself changes only when the claims are rechecked, so its code findings stay. On that page a claim link such as `c5` opens the claim's analysis in place. This works when commands run on your own computer.
 - "Update the report." Athetize runs `recheck`.
 - "Run it on the new draft." Athetize starts a new workspace and runs `pl.py carry-over` from the old one. Unchanged claims keep their sources and verdicts, so only new or edited text is checked again.
 - "Get the missing sources through my browser." Athetize uses `fetch-sources` if the session provides browser access.

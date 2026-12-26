@@ -661,7 +661,9 @@ function whyLine(reasons,cls){
 function $(s,r){return (r||document).querySelector(s);}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function safeUrl(u){if(!u)return null;try{var x=new URL(u,location.href);return(x.protocol==='https:'||x.protocol==='http:')?x.href:null;}catch(e){return null;}}
-function localHref(p){if(location.protocol!=='file:')return null;return(p&&/^sources\//.test(p)&&p.indexOf('..')<0)?encodeURI(p):null;}
+/* Saved sources open from the check folder and from the helper on this computer. */
+const onThisComputer=location.protocol==='file:'||location.protocol==='http:'&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+function localHref(p){if(!onThisComputer)return null;return(p&&/^sources\//.test(p)&&p.indexOf('..')<0)?encodeURI(p):null;}
 var SVGNS='http://www.w3.org/2000/svg';
 var ICONS={prev:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',close:'M6 6l12 12M18 6L6 18',plus:'M12 5v14M5 12h14'};
 function icon(name){var s=document.createElementNS(SVGNS,'svg');s.setAttribute('class','ic');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');
@@ -1107,7 +1109,7 @@ function refBlock(r,multi){
   if(r.evidence_level==='none')row2.append(pill('No full text found','var(--unv)'));
   var lh=localHref(r.local_file);
   if(lh){var la=el('a',null,'Open local copy');la.href=lh;la.target='_blank';la.rel='noopener';row2.append(la);}
-  else if(r.local_file&&location.protocol!=='file:'){var nt=el('span',null,'Local copy available when report.html is opened from its folder');nt.style.fontSize='11.5px';nt.style.opacity='.7';row2.append(nt);}
+  else if(r.local_file&&!onThisComputer){var nt=el('span',null,'Local copy available when report.html is opened from its folder');nt.style.fontSize='11.5px';nt.style.opacity='.7';row2.append(nt);}
   if(row2.children.length)src.append(row2);
   b.append(src);
   if(r.verdict==='abstract_only'||r.evidence_level!=='full_text'){
@@ -1492,7 +1494,7 @@ $('#layers').addEventListener('change',()=>{syncWord();$('#wordStatus').hidden=t
 
 /* ---------- add sources ----------
    The page can take files only when the plugin's helper on this computer is showing it
-   (pl.py serve). Opened as a plain file, the button says how to get that. */
+   (pl.py open). Opened as a plain file, the button says how to get that. */
 var addBtn=$('#addSources'),picker=$('#srcPicker'),addBox=$('#addSrc'),helper=false,adding=false,oneChooser=false;
 var READS=/\.(pdf|txt|md|html?|docx|xml)$/i, MAX_MB=300;
 function api(route,opts){
@@ -1675,7 +1677,13 @@ $('#sourcesView').addEventListener('drop',function(e){
 });
 if(location.protocol==='http:'&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){
   addBtn.disabled=true;
-  api('ping').then(function(j){helper=j.ok===true;oneChooser=j.chooser===true;},function(){helper=false;})
+  api('ping').then(function(j){
+    helper=j.ok===true;oneChooser=j.chooser===true;
+    if(helper&&j.waiting.length){
+      const res={matched:j.waiting,ambiguous:[],unmatched:[],duplicates:[],already_imported:[],skipped:{other:0,same:[],known:[]}};
+      markAdded(res);showAdded(res);
+    }
+  },function(){helper=false;})
     .then(function(){addBtn.disabled=false;if(helper)api('settings').then(function(j){gotSettings(j,false);},function(){});});
 }
 
