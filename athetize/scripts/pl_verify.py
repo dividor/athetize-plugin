@@ -6,16 +6,10 @@ import time
 from dataclasses import dataclass, field
 
 import pl_text
+import pl_validate
+from pl_review_schema import VERDICTS
 from pl_workspace import Work, jload, jsave
 
-VERDICTS = (
-    "supported",
-    "partially_supported",
-    "overstated",
-    "unsupported",
-    "contradicted",
-    "unverifiable",
-)
 NEEDS_QUOTE = {"supported", "partially_supported", "overstated", "contradicted"}
 
 
@@ -24,8 +18,57 @@ def _evidence_text(work: Work, entry: dict) -> str:
     f = entry.get("evidence_file")
     if not f:
         return ""
-    path = work.p(f)
-    return path.read_text("utf-8") if path.exists() else ""
+    path = work.p(f).resolve()
+    if not path.is_relative_to(work.root):
+        raise ValueError("Evidence must stay inside the citation workspace")
+    return path.read_text("utf-8") if path.is_file() else ""
+
+
+def _identified_abstracts(refs: dict, items) -> None:
+    """A file supplied as a paper may contain just its abstract. Bind that check to the file."""
+    for item in items:
+        entry = refs.get(item["ref_id"], {})
+        if (
+            item.get("original_verdict") == "abstract_only"
+            and item.get("evidence_hash") not in {None, "none"}
+            and item["evidence_hash"] == entry.get("evidence_hash")
+            and entry.get("evidence_level") == "full_text"
+        ):
+            entry.update(status="abstract_only", evidence_level="abstract")
+
+
+def citation_entries(work: Work) -> dict:
+    """Check the saved text once per source, including before reusing cached findings."""
+    refs = work.manifest().get("refs", {})
+    for entry in refs.values():
+        level = entry.get("evidence_level")
+        if entry.get("status") == "unreadable":
+            entry.update(unreadable=True, evidence_level="none")
+        if entry.get("status") == "missing" or entry.get("evidence_level") == "none":
+            entry.update(
+                evidence_level="none", status="missing", evidence_file=None, evidence_hash="none"
+            )
+            continue
+        if not level and not entry.get("evidence_file") and entry.get("status") != "abstract_only":
+            continue
+        if entry.get("status") == "abstract_only" or level == "abstract":
+            entry.update(evidence_level="abstract", status="abstract_only")
+        try:
+            text = _evidence_text(work, entry)
+        except (OSError, UnicodeError):
+            text = ""
+        if not any(c.isalnum() for c in text):
+            entry.update(
+                status="missing",
+                evidence_level="none",
+                evidence_file=None,
+                evidence_hash="none",
+                evidence_chars=0,
+                unreadable=True,
+            )
+            entry["errors"] = ["No readable text"] + (entry.get("errors") or [])
+    _identified_abstracts(refs, work.verdicts().get("items", []))
+    return refs
 
 
 # --------------------------------------------------------------------------
@@ -46,7 +89,7 @@ def _merge_raw(work: Work) -> int:
     bdir = work.p("batches")
     store = work.verdicts()
     items = {(i["claim_id"], i["ref_id"]): i for i in store.get("items", [])}
-    manifest = work.manifest().get("refs", {})
+    manifest = citation_entries(work)
     merged = 0
     for vf in sorted(vdir.glob("batch-*.json")):
         bf = bdir / vf.name
@@ -65,7 +108,8 @@ def _merge_raw(work: Work) -> int:
             entry = manifest.get(ref["ref_id"], {})
             items[key] = verify_verdict(work, v, claim, ref, entry)
             merged += 1
-    store["items"] = list(items.values())
+    _identified_abstracts(manifest, items.values())
+    store["items"] = [current_result(v, manifest.get(v["ref_id"], {})) for v in items.values()]
     store["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     jsave(work.p("verdicts.json"), store)
     return merged
@@ -79,25 +123,60 @@ def _confidence(v: dict) -> float:
         return 0.5
 
 
-def _limit_by_evidence_level(
-    verdict: str, level: str, analysis: str, flags: list[str]
-) -> tuple[str, str]:
-    """Hold a verdict to what the available source text can show; return (verdict, analysis)."""
-    if verdict not in VERDICTS:
-        flags.append("invalid_verdict")
-        verdict = "unverifiable"
+def _limit_by_evidence_level(v: dict, verdict: str, level: str, flags: list[str]) -> str:
+    """A partial match requires readable evidence for the disputed detail."""
+    pl_validate.validate_readability(v)
     if level == "none":
-        verdict = "unverifiable"
         flags.append("no_source")
-    if level == "abstract":
+        return "unverifiable"
+    if v.get("readable") is False or "unreadable" in v.get("flags", []):
+        flags.append("unreadable")
+        return "unverifiable"
+    if level == "abstract" or verdict == "abstract_only":
         flags.append("abstract_only")
-        if verdict == "unsupported":
-            verdict = "unverifiable"
-            flags.append("abstract_cannot_refute")
-            analysis = (
-                analysis + " The abstract alone cannot show that the full paper lacks support."
-            ).strip()
-    return verdict, analysis
+        return "abstract_only"
+    if "readability_pending" in v.get("flags", []) or (
+        verdict == "partially_supported" and "readable" not in v
+    ):
+        flags.append("readability_pending")
+        return "unverifiable"
+    if verdict not in VERDICTS or level != "full_text":
+        flags.append("invalid_verdict")
+        return "unverifiable"
+    return verdict
+
+
+def current_result(v: dict, entry: dict) -> dict:
+    """Apply evidence limits to stored checks, including checks from earlier versions."""
+    level = entry.get("evidence_level", v.get("evidence_level"))
+    if level == "none":
+        return _no_source_verdict(
+            v["claim_id"], v["ref_id"], "none", v.get("claim_hash", ""), entry
+        )
+    if not level or (v["verdict"] == "pending" and level == "full_text"):
+        return v
+    flags: list[str] = []
+    verdict = _limit_by_evidence_level(v, v["verdict"], level, flags)
+    if (
+        verdict == v["verdict"]
+        and level == v.get("evidence_level")
+        and set(flags).issubset(v.get("flags", []))
+    ):
+        return v
+    result = dict(v, verdict=verdict, flags=flags, evidence_level=level)
+    if level != v.get("evidence_level") and not (
+        verdict == v["verdict"] == "abstract_only" and level == "abstract"
+    ):
+        result.update(
+            evidence=None,
+            evidences=[],
+            evidence_quote="",
+            evidence_quotes=[],
+            analysis="The available source text changed. Recheck this citation.",
+        )
+        if level == "full_text":
+            result["verdict"] = "pending"
+    return result
 
 
 def _quote_list(v: dict, quote: str) -> list[str]:
@@ -147,17 +226,23 @@ def verify_verdict(work: Work, v: dict, claim: dict, ref: dict, entry: dict) -> 
     analysis = str(v.get("analysis", "")).strip()
     quote = str(v.get("evidence_quote", "")).strip()
     level = ref.get("evidence_level", "none")
+    if entry.get("evidence_level") == "none" or entry.get("status") in {"missing", "unreadable"}:
+        level = "none"
+    elif level != "none" and (
+        entry.get("evidence_level") == "abstract" or entry.get("status") == "abstract_only"
+    ):
+        level = "abstract"
     conf = _confidence(v)
     original = verdict
     evidence = None
 
-    verdict, analysis = _limit_by_evidence_level(verdict, level, analysis, flags)
+    verdict = _limit_by_evidence_level(v, verdict, level, flags)
 
     quotes = _quote_list(v, quote)
     evidences: list[dict] = []
-    if verdict in NEEDS_QUOTE:
+    if verdict in NEEDS_QUOTE or (verdict == "abstract_only" and quotes):
         evidences, missing = _find_quotes(_evidence_text(work, entry), quotes)
-        if not evidences:
+        if not evidences and verdict in NEEDS_QUOTE:
             flags.append("quote_not_found")
             analysis = (
                 f"{analysis} [Downgraded from '{original}': the quoted evidence could not be"
@@ -173,6 +258,7 @@ def verify_verdict(work: Work, v: dict, claim: dict, ref: dict, entry: dict) -> 
         "ref_id": ref["ref_id"],
         "verdict": verdict,
         "original_verdict": original,
+        **({"readable": v["readable"]} if "readable" in v else {}),
         "confidence": conf,
         "analysis": analysis,
         "evidence_quote": quote,
@@ -215,7 +301,7 @@ class _Prep:
     auto: int = 0
 
 
-def _no_source_verdict(claim_id: str, rid: str, ehash: str, chash: str) -> dict:
+def _no_source_verdict(claim_id: str, rid: str, ehash: str, chash: str, entry: dict) -> dict:
     """The verdict stored without asking a verifier when a reference has no source text."""
     return {
         "claim_id": claim_id,
@@ -224,7 +310,10 @@ def _no_source_verdict(claim_id: str, rid: str, ehash: str, chash: str) -> dict:
         "original_verdict": "unverifiable",
         "confidence": 1.0,
         "analysis": (
-            "No source text is available for this reference, so the claim could not be checked."
+            "The source text could not be read. Add a readable copy and recheck this citation."
+            if entry.get("unreadable")
+            else "No source text is available for this reference, so the claim could not be "
+            "checked."
         ),
         "evidence_quote": "",
         "evidence": None,
@@ -241,18 +330,20 @@ def _ref_task(prep: _Prep, c: dict, chash: str, rid: str) -> dict | None:
     if entry is None:
         return None  # not resolved yet; resolve first
     ehash = entry.get("evidence_hash", "none")
-    prev = prep.done.get((c["id"], rid))
-    if prev and prev.get("evidence_hash") == ehash and prev.get("claim_hash") == chash:
+    prev = prep.done.get((c["id"], rid), {})
+    same = prev.get("evidence_hash") == ehash and prev.get("claim_hash") == chash
+    recheck = same and "readability_pending" in prev.get("flags", [])
+    if same and prev["verdict"] != "pending" and not recheck:
         return None
     level = entry.get("evidence_level", "none")
     if level == "none":
-        prep.done[(c["id"], rid)] = _no_source_verdict(c["id"], rid, ehash, chash)
+        prep.done[(c["id"], rid)] = _no_source_verdict(c["id"], rid, ehash, chash, entry)
         prep.auto += 1
         return None
     if rid not in prep.texts:
         prep.texts[rid] = _evidence_text(prep.work, entry)
     passages = pl_text.bm25_rank(prep.texts[rid], c["text"], k=prep.k_passages)
-    return {
+    task = {
         "ref_id": rid,
         "citation": entry.get("citation") or prep.refs.get(rid, {}).get("raw", rid),
         "evidence_level": level,
@@ -260,6 +351,11 @@ def _ref_task(prep: _Prep, c: dict, chash: str, rid: str) -> dict | None:
         "source_chars": entry.get("evidence_chars"),
         "passages": [{"rank": p["rank"], "page": p["page"], "text": p["text"]} for p in passages],
     }
+    if recheck:
+        task["previous_partial"] = {
+            k: prev.get(k) for k in ("analysis", "evidence_quote", "evidence_quotes", "confidence")
+        }
+    return task
 
 
 def _pending_claims(prep: _Prep, claims: list[dict], paras: dict) -> list[dict]:
@@ -312,7 +408,7 @@ def prepare(work: Work, batch_size: int = 6, k_passages: int = 5):
     claims = work.claims()
     paper = work.paper()
     paras = {p["id"]: p for p in paper["paragraphs"]}
-    manifest = work.manifest().get("refs", {})
+    manifest = citation_entries(work)
     refs = {r["id"]: r for r in work.refs()}
     store = work.verdicts()
     done = {(i["claim_id"], i["ref_id"]): i for i in store.get("items", [])}

@@ -18,7 +18,7 @@ import pl_pdf_display
 import pl_text
 from pl_docx_read import PICTURE_TYPES
 from pl_manuscript import display_equations
-from pl_verify import _evidence_text
+from pl_verify import _evidence_text, citation_entries, current_result
 from pl_workspace import Work, jload
 
 # Order used to pick one verdict for a claim that cites several sources (best first).
@@ -33,8 +33,6 @@ RANK = [
 
 # Verdicts that mean a cited source does not back the claim.
 FAILING = ("unsupported", "contradicted")
-# Verdicts that say something about the claim, as opposed to "could not be checked".
-JUDGED = ("supported", "partially_supported", "overstated", "unsupported", "contradicted")
 
 
 def evidence_basis(verdict: str, items: list[dict]) -> str:
@@ -43,6 +41,8 @@ def evidence_basis(verdict: str, items: list[dict]) -> str:
     Looks at the sources that gave the claim its verdict. One of them read in full is
     enough; an abstract alone is partial text, and the full paper is what settles it.
     """
+    if verdict == "abstract_only":
+        return "abstract"
     levels = {i["evidence_level"] for i in items if i["verdict"] == verdict}
     if "full_text" in levels:
         return "full_text"
@@ -50,6 +50,7 @@ def evidence_basis(verdict: str, items: list[dict]) -> str:
 
 
 VERDICT_LABEL = {
+    "abstract_only": "Abstract only",
     "supported": "Supported",
     "partially_supported": "Partly supported",
     "overstated": "Overstated",
@@ -65,6 +66,7 @@ KIND_LABEL = {
     "reference": "Reference list fix",
 }
 VERDICT_COLOR = {
+    "abstract_only": "6B7280",
     "supported": "1E7B4F",
     "partially_supported": "B26B00",
     "overstated": "B26B00",
@@ -98,6 +100,8 @@ def aggregate(item_verdicts: list[str]) -> str:
     if not item_verdicts:
         return "pending"
     s = set(item_verdicts)
+    if "abstract_only" in s:
+        return "abstract_only"
     if "supported" in s and "contradicted" in s:
         return "partially_supported"
     for v in RANK:
@@ -188,8 +192,8 @@ def _excerpts(src: _Sources, v: dict | None, rid: str, entry: dict) -> list[dict
 
 def _item_quote(v: dict | None):
     """The quote shown for one source: the text found in the source, else the verifier's quote."""
-    if v is None:
-        return ""  # not checked yet
+    if v is None or v["verdict"] in {"abstract_only", "unverifiable"}:
+        return ""
     return (v.get("evidence") or {}).get("text") or v.get("evidence_quote")
 
 
@@ -198,6 +202,17 @@ def _claim_item(src: _Sources, claim_id: str, rid: str) -> dict:
     v = next((x for x in src.verdicts.get(claim_id, []) if x["ref_id"] == rid), None)
     entry = src.manifest.get(rid, {})
     ref = src.refs.get(rid, {})
+    if v is None and entry.get("evidence_level") in {"none", "abstract"}:
+        v = dict(
+            claim_id=claim_id,
+            ref_id=rid,
+            verdict="pending",
+            evidence_level=entry["evidence_level"],
+            confidence=None,
+            analysis="The full text is needed to check this citation.",
+        )
+    if v:
+        v = current_result(v, entry)
     return {
         "ref_id": rid,
         "citation": entry.get("citation") or ref.get("raw", rid),
@@ -222,14 +237,14 @@ def _claim_item(src: _Sources, claim_id: str, rid: str) -> dict:
 
 def _claim_verdict(cites: list, items: list[dict]) -> str:
     """One verdict for a claim: "uncited", "pending", or the combined verdict of its sources."""
-    verdict = (
-        "uncited"
-        if not cites
-        else aggregate([i["verdict"] for i in items if i["verdict"] != "pending"])
-    )
-    if cites and all(i["verdict"] == "pending" for i in items):
-        verdict = "pending"
-    return verdict
+    if any(
+        set(i["flags"]) & {"no_source", "unreadable", "readability_pending", "quote_not_found"}
+        for i in items
+    ):
+        return "unverifiable"
+    if not cites:
+        return "uncited"
+    return aggregate([i["verdict"] for i in items if i["verdict"] != "pending"])
 
 
 def _report_claim(src: _Sources, c: dict, para: dict, span: tuple[int, int]) -> dict:
@@ -254,8 +269,7 @@ def _report_claim(src: _Sources, c: dict, para: dict, span: tuple[int, int]) -> 
         "cites": cites,
         "verdict": verdict,
         "evidence_basis": basis,
-        # a result reached from an abstract alone stands only until the full text is read
-        "provisional": verdict in JUDGED and basis == "abstract",
+        "provisional": verdict == "abstract_only",
         # sources that do not back the claim, kept visible when another source does better
         "failing_refs": [i["ref_id"] for i in items if i["verdict"] in FAILING],
         "items": items,
@@ -383,6 +397,7 @@ _WHY_PATTERNS = (
         r"unpaywall skipped",
         "open-access copies were not looked up on Unpaywall (no contact email set)",
     ),
+    (r"No readable text|could not read", "the source text could not be read"),
     (r"HTTP 40[13] for (\S+)", "{0} refused an automatic download"),
     (r"HTTP 404 for (\S+)", "{0} had no such page"),
     (r"HTTP 429 for (\S+)", "{0} was too busy to answer"),
@@ -412,7 +427,7 @@ def missing_reasons(entry: dict) -> list[str]:
                 if text not in reasons:
                     reasons.append(text)
                 break
-    if not entry.get("oa_urls"):
+    if not entry.get("oa_urls") and not entry.get("unreadable"):
         reasons.insert(0, "no open-access copy is listed for it")
     return reasons[:4]
 
@@ -510,7 +525,7 @@ def build_data(
     """Everything the report page shows, as one JSON-ready dict."""
     paper = work.paper()
     refs = {r["id"]: r for r in work.refs()}
-    manifest = work.manifest().get("refs", {})
+    manifest = citation_entries(work)
     verdicts: dict[str, list[dict]] = {}
     items = work.verdicts().get("items", []) if verified_items is None else verified_items
     for i in items:

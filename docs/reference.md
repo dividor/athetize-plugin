@@ -97,7 +97,7 @@ A source you provide always wins over a downloaded one.
 ## How citation checks work
 
 - Every green, amber or red verdict must quote the source. The script searches the source text for that quote; if it is not there, or if numbers or negations differ, the verdict becomes "can't verify".
-- A reference with no text is never marked unsupported. An abstract alone can confirm a claim but cannot show a paper lacks support.
+- Missing sources and unreadable passages get “Can’t verify”. Abstracts get “Abstract only”. A partial match requires readable full text. The highlight shows gaps across all cited works. Each source keeps its own result in the details.
 - Verdicts are cached against hashes of the claim and the source, so a recheck only redoes what changed.
 - The report shows page numbers when the source is a PDF.
 

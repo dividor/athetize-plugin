@@ -717,6 +717,7 @@ class FailingSourceTests(unittest.TestCase):
                             "analysis": "x",
                             "confidence": 0.9,
                             "evidence_level": "full_text",
+                            "readable": True,
                         }
                         for c, r, v in rows
                     ]
@@ -778,7 +779,7 @@ class ProvisionalResultTests(unittest.TestCase):
         self.assertEqual(basis("supported", mixed), "abstract")
         self.assertEqual(basis("unverifiable", [self._item("unverifiable", "none")]), "none")
 
-    def test_report_marks_only_judged_abstract_results_as_provisional(self):
+    def test_report_marks_all_abstract_results_as_abstract_only(self):
         with tempfile.TemporaryDirectory() as d:
             w = Work(d)
             jsave(w.p("paper.json"), pl_ingest.ingest(FIX / "paper.md"))
@@ -808,14 +809,14 @@ class ProvisionalResultTests(unittest.TestCase):
             by_id = {c["id"]: c for c in pl_core.build_data(w)["claims"]}
             self.assertEqual(
                 [(by_id[c]["evidence_basis"], by_id[c]["provisional"]) for c in ("c1", "c2", "c3")],
-                [("full_text", False), ("abstract", True), ("abstract", False)],
+                [("full_text", False), ("abstract", True), ("abstract", True)],
             )
             with contextlib.redirect_stdout(io.StringIO()) as buf:
                 pl.cmd_build(argparse.Namespace(work=str(w.root), out=None))
-            self.assertIn("Provisional: 1 result rests on an abstract only.", buf.getvalue())
+            self.assertIn("Abstract only: 2 claims need full text.", buf.getvalue())
             html = w.p("report.html").read_text("utf-8")
             self.assertIn('id="provLine"', html)
-            self.assertIn("this result is provisional until the full text is added", html)
+            self.assertIn("Striped highlights mean", html)
 
 
 class OutdatedSuggestionTests(unittest.TestCase):
@@ -983,8 +984,8 @@ class PipelineTests(unittest.TestCase):
             ref,
             {},
         )
-        self.assertEqual(v["verdict"], "unverifiable")
-        self.assertIn("abstract_cannot_refute", v["flags"])
+        self.assertEqual(v["verdict"], "abstract_only")
+        self.assertIn("abstract_only", v["flags"])
 
     def test_08_build_data_and_report(self):
         self._write_simulated()

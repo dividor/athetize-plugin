@@ -244,11 +244,12 @@ def _source_paras(it: dict, blank: list, max_excerpts: int, excerpt_chars: int) 
     no_src = "no_source" in (it.get("flags") or [])
     conf = (
         f" \u00b7 {round(it['confidence'] * 100)}% confidence"
-        if it.get("confidence") is not None and not no_src
+        if it.get("confidence") is not None
+        and not no_src
+        and it["verdict"] not in {"unverifiable", "abstract_only"}
         else ""
     )
     level_notes: dict[str | None, str] = {
-        "abstract": " \u00b7 abstract only, so provisional until the full text is read",
         "none": " \u00b7 no source text",
     }
     level = level_notes.get(it.get("evidence_level"), "")

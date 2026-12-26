@@ -192,10 +192,10 @@ a.textbtn{text-decoration:none}
 .claim:hover,.claim.active{background:color-mix(in srgb,var(--c) 24%,transparent)}
 .claim.dim{opacity:.3}
 .claim.has-bad{border-bottom-color:var(--bad)}
-/* judged from an abstract only: striped, because only part of the source was read */
+/* A striped highlight means a cited work has only an abstract. */
 .claim.prov{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 20%,transparent) 0 4px,transparent 4px 8px)}
 .claim.prov:hover,.claim.prov.active{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 34%,transparent) 0 4px,color-mix(in srgb,var(--c) 10%,transparent) 4px 8px)}
-.chip.g-prov{--c:var(--muted)}
+.g-prov{--c:var(--unv)}
 .chip.g-prov::before{background:repeating-linear-gradient(135deg,var(--muted) 0 2px,transparent 2px 4px);outline:1px solid var(--muted)}
 .provline{margin:0 0 8px;font-size:13px;color:var(--muted)}
 .provnote{margin:0 0 12px;padding:8px 12px;font-size:13.5px;border:1px solid var(--note-line);background:var(--note-bg)}
@@ -619,12 +619,11 @@ if(!hasCitations){
 }
 if(!DATA){document.body.textContent='No report data found.';return;}
 
-var LABEL={supported:'Supported',partially_supported:'Partly supported',overstated:'Overstated',unsupported:'Not supported',contradicted:'Contradicted',unverifiable:"Can't verify",pending:'Not checked yet',uncited:'Needs a citation',note:'Note'};
-var GROUP={supported:'ok',partially_supported:'part',overstated:'part',unsupported:'bad',contradicted:'bad',unverifiable:'unv',pending:'unv',uncited:'unc',note:'unc'};
+var LABEL={abstract_only:'Abstract only',supported:'Supported',partially_supported:'Partly supported',overstated:'Overstated',unsupported:'Not supported',contradicted:'Contradicted',unverifiable:"Can't verify",pending:'Not checked yet',uncited:'Needs a citation',note:'Note'};
+var GROUP={abstract_only:'prov',supported:'ok',partially_supported:'part',overstated:'part',unsupported:'bad',contradicted:'bad',unverifiable:'unv',pending:'unv',uncited:'unc',note:'unc'};
 var GLABEL={ok:'Supported',part:'Partial',bad:'Not supported',unv:"Can't verify",unc:'Uncited and notes'};
 var FAILING_NOTE='A cited source does not support this';
-var PROV_LABEL='from the abstract only';
-var GVAR={ok:'--ok',part:'--part',bad:'--bad',unv:'--unv',unc:'--unc',ref:'--primary-dark'};
+var GVAR={prov:'--unv',ok:'--ok',part:'--part',bad:'--bad',unv:'--unv',unc:'--unc',ref:'--primary-dark'};
 var STATUS={full_text:'Full text, downloaded',user_provided:'Full text, provided by you',abstract_only:'Abstract only',missing:'No full text found',unresolved:'Not looked up'};
 var DATABASE={crossref:'Crossref',openalex:'OpenAlex'};
 var EXISTS={verified:'Found in a citation database',partial_match:'Database record differs in part',mismatch:'Database record does not match',not_found:'Not found in citation databases',unchecked:'Not looked up'};
@@ -745,7 +744,7 @@ function paraNode(p){
     var sg=s.kind==='claim'?REWRITE[s.d.id]:null,ed=sg?editNode(p,s.d,sg):null;
     if(ed){m.append(ed);m.classList.add('has-edit');m.dataset.sug=sg.id;}
     m.tabIndex=0;m.setAttribute('role','button');
-    m.setAttribute('aria-label',LABEL[verdict]+(prov?', '+PROV_LABEL+', provisional':'')+(failing?', and '+FAILING_NOTE.toLowerCase():'')+': '+p.text.slice(s.start,s.end));
+    m.setAttribute('aria-label',LABEL[verdict]+(failing?', and '+FAILING_NOTE.toLowerCase():'')+': '+p.text.slice(s.start,s.end));
     var idx=items.length;
     m.dataset.idx=idx;
     items.push({kind:s.kind,d:s.d,verdict:verdict,group:GROUP[verdict],failing:failing,prov:prov,edit:!!ed,el:m});
@@ -928,7 +927,7 @@ if(review)formattedPaper(review);
 else typesetCitations();
 
 /* ---------- filters + summary bar ---------- */
-/* A claim sits in one group, by its best source. A claim that also has a cited source which
+/* A claim sits in one group. Missing or unreadable evidence takes precedence. A claim that also has a cited source which
    does not support it is counted and filtered under "Not supported" as well, so that
    finding is never hidden behind a better result from another source. */
 var active={};
@@ -948,15 +947,14 @@ Object.keys(GLABEL).forEach(function(g){
   chips.append(b);
 });
 var provCount=items.filter(function(it){return it.prov;}).length;
-var judgedCount=items.filter(function(it){return it.group==='ok'||it.group==='part'||it.group==='bad';}).length;
 if(provCount){
   var pc=el('button','chip g-prov');pc.type='button';pc.setAttribute('aria-pressed','false');pc.dataset.g='prov';
   pc.append(document.createTextNode('Abstract only '));pc.append(el('b',null,String(provCount)));
-  pc.title='Results judged from an abstract only. They are provisional.';
+  pc.title='Show claims where only the abstract was available for a cited source.';
   pc.addEventListener('click',function(){active.prov=!active.prov;applyFilter();});
   chips.append(pc);
   var pl=$('#provLine');pl.hidden=false;
-  pl.textContent=provCount+' of '+count(judgedCount,'result rests','results rest')+' on an abstract only (striped). '+(provCount===1?'It is':'They are')+' provisional: the full text is what settles '+(provCount===1?'it.':'them.');
+  pl.textContent='Striped highlights mean at least one cited paper was available only as an abstract.';
 }
 function anyActive(){return Object.keys(active).some(function(k){return active[k];});}
 function applyFilter(){
@@ -1063,15 +1061,17 @@ function refBlock(r,multi){
   var row=el('div','row');
   if(multi){var vp=pill(LABEL[r.verdict],colorFor(r.verdict),true);row.append(vp);}
   row.append(pill('['+r.ref_id+']','var(--muted)'));
-  if(r.confidence!=null&&r.verdict!=='pending'&&!(r.flags&&r.flags.indexOf('no_source')>=0))row.append(el('span','conf',Math.round(r.confidence*100)+'% confidence'));
+  if(r.confidence!=null&&!['pending','abstract_only','unverifiable'].includes(r.verdict))row.append(el('span','conf',Math.round(r.confidence*100)+'% confidence'));
   b.append(row);
-  if(r.analysis)b.append(el('p','an',r.analysis));
+  if(r.flags?.includes('readability_pending')){
+    b.append(el('p','an','Recheck this citation to confirm the relevant passage is readable.'));
+  }else if(r.analysis)b.append(el('p','an',r.analysis));
   var exs=(r.excerpts&&r.excerpts.length)?r.excerpts:(r.quote?[{before:'',match:r.quote,after:'',page:r.page,mode:r.match}]:[]);
   exs.forEach(function(x,k){
     var fig=el('figure','ev');fig.style.margin='0 0 8px';fig.style.setProperty('--c',colorFor(r.verdict));
     var cap=[exs.length>1?('Evidence '+(k+1)+' of '+exs.length):'Evidence in source'];
     if(x.page)cap.push('p. '+x.page);
-    cap.push(r.evidence_level==='abstract'?'abstract only':'full text');
+    cap.push(r.verdict==='abstract_only'||r.evidence_level==='abstract'?'abstract only':'full text');
     if(x.mode&&x.mode!=='exact')cap.push('near-exact match');
     var fc=el('figcaption',null,cap.join(' \u00b7 '));
     var lhp=localHref(r.local_file);
@@ -1095,14 +1095,13 @@ function refBlock(r,multi){
   var row2=el('div','row2');
   if(r.retracted)row2.append(pill('Retracted or corrected','var(--bad)',true));
   if(r.exists&&r.exists!=='verified'&&r.exists!=='unchecked')row2.append(pill(EXISTS[r.exists]||r.exists,'var(--part)'));
-  if(r.evidence_level==='abstract')row2.append(pill('Abstract only','var(--part)'));
   if(r.evidence_level==='none')row2.append(pill('No full text found','var(--unv)'));
   var lh=localHref(r.local_file);
   if(lh){var la=el('a',null,'Open local copy');la.href=lh;la.target='_blank';la.rel='noopener';row2.append(la);}
   else if(r.local_file&&location.protocol!=='file:'){var nt=el('span',null,'Local copy available when report.html is opened from its folder');nt.style.fontSize='11.5px';nt.style.opacity='.7';row2.append(nt);}
   if(row2.children.length)src.append(row2);
   b.append(src);
-  if(r.evidence_level!=='full_text'){
+  if(r.verdict==='abstract_only'||r.evidence_level!=='full_text'){
     var h=el('div','help');
     if(r.why_missing&&r.why_missing.length)b.append(whyLine(r.why_missing,'help'));
     h.append(document.createTextNode('Have the full text? '));
@@ -1119,7 +1118,7 @@ function buildCard(i){
   card.textContent='';
   card.append(el('div','grab'));
   var head=el('div','c-head');
-  var badge=el('span','badge',LABEL[it.verdict]+(it.prov?' \u00b7 abstract only':''));badge.style.setProperty('--c',colorFor(it.verdict));
+  var badge=el('span','badge',LABEL[it.verdict]);badge.style.setProperty('--c',colorFor(it.verdict));
   head.append(badge);
   if(it.kind==='claim'&&d.type)head.append(pill(d.type,'var(--muted)'));
   if(it.kind==='claim'&&d.retracted)head.append(pill('Retracted source','var(--bad)',true));
@@ -1138,7 +1137,13 @@ function buildCard(i){
   if(it.kind==='claim'){
     var t=d.text.length>260?d.text.slice(0,257)+'…':d.text;
     body.append(el('div','claimtxt',t));
-    if(it.prov)body.append(el('p','provnote','Judged from the abstract only. The full paper may say more, or something different, so this result is provisional until the full text is added.'));
+    const refs=d.items.slice();
+    if(refs.length>1&&(it.prov||it.verdict==='unverifiable')){
+      const limited=d.items.filter(r=>r.verdict===it.verdict).map(r=>'['+r.ref_id+']').join(', ');
+      const reason=it.prov?'Add the full text of '+limited+' to finish checking this claim.':'Athetize could not verify this claim against '+limited+'.';
+      body.append(el('p','provnote',reason));
+      refs.sort((a,b)=>Number(b.verdict===it.verdict)-Number(a.verdict===it.verdict));
+    }
     if(it.failing){
       var fr=d.failing_refs;
       body.append(el('p','failnote',count(fr.length,'cited source does','cited sources do')+' not support this claim: '+fr.map(function(r){return '['+r+']';}).join(', ')+'.'));
@@ -1146,7 +1151,7 @@ function buildCard(i){
     if(!d.items.length){
       body.append(el('p','an','This sentence states something specific but cites no source. Add a citation or soften the wording.'));
     }
-    var multi=d.items.length>1;d.items.forEach(function(r){body.append(refBlock(r,multi));});
+    refs.forEach(r=>body.append(refBlock(r,refs.length>1)));
     if(d.note)body.append(el('p','help',d.note));
     if(d.suggestions&&d.suggestions.length){var sw=el('div','sugs');sw.append(el('h3',null,'Suggested edits'));
       d.suggestions.forEach(function(id){if(SUG[id])sw.append(sugBlock(SUG[id]));});body.append(sw);}
@@ -1283,7 +1288,7 @@ function renderSources(){
     if(!url&&r.search){var sl=searchLinks(r.search);sl.style.fontSize='12px';c.append(sl);}
     row.append(c);
     var pills=el('div','pills');
-    var sc=r.status==='full_text'||r.status==='user_provided'?'var(--ok)':(r.status==='abstract_only'?'var(--part)':'var(--unv)');
+    var sc=r.status==='full_text'||r.status==='user_provided'?'var(--ok)':'var(--unv)';
     pills.append(pill(STATUS[r.status]||r.status,sc));
     if(r.exists&&r.exists!=='unchecked')pills.append(existsPill(r));
     if(r.retracted)pills.append(pill('Retracted or corrected','var(--bad)',true));

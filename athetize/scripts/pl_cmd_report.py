@@ -73,10 +73,7 @@ def _request_overview(summary: dict) -> str:
         "The list is ordered by how many claims depend on each work, so the first few matter most."
     )
     if summary["abstract_only"]:
-        text += (
-            " A claim checked against an abstract alone has only a provisional result: "
-            "the full text is what settles it."
-        )
+        text += " Athetize marks those citations as Abstract only until the full text is available."
     return text
 
 
@@ -172,12 +169,9 @@ def cmd_build(args):
     print(f"Wrote {path} ({path.stat().st_size // 1024} KB)")
     provisional = sum(1 for c in data["claims"] if c["provisional"])
     if provisional:
-        print(
-            f"Provisional: {_plural(provisional, 'result rests', 'results rest')} on an abstract "
-            "only. The full text is what settles them."
-        )
+        print(f"Abstract only: {_plural(provisional, 'claim needs', 'claims need')} full text.")
     else:
-        print("Provisional: none. No result rests on an abstract only.")
+        print("Abstract only: none.")
     for p in data["problems"]:
         print("warning:", p)
 

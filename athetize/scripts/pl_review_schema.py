@@ -7,7 +7,6 @@ from datetime import date
 
 from pl_evidence import REVISION, check_path
 from pl_manuscript import passage_hash
-from pl_verify import VERDICTS
 
 ROLES = {
     "implementation",
@@ -20,6 +19,15 @@ ROLES = {
     "result",
 }
 LAYERS = {"code", "math", "tests", "results"}
+
+VERDICTS = (
+    "supported",
+    "partially_supported",
+    "overstated",
+    "unsupported",
+    "contradicted",
+    "unverifiable",
+)
 
 
 def required(row: dict, *names: str) -> None:

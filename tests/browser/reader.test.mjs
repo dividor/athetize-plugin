@@ -198,7 +198,7 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.ok(staysClosed);
   await highlight.click();
   await page.waitForSelector("#card.open");
-  assert.match(await page.locator("#card").innerText(), /Not checked yet/);
+  assert.match(await page.locator("#card").innerText(), /Can't verify/);
   await page.keyboard.press("Escape");
   await page.locator("#openSources").click();
   await page.waitForSelector("#sourcesView:visible");
@@ -417,4 +417,53 @@ test("browse reviewed files, filter findings and open matching source lines", as
   assert.equal(await panel.locator("pre .lineNumber").innerText(),"1");
   assert.equal(await panel.locator("a").count(),0);
   assert.deepEqual(errors,[]);
+});
+
+test("abstract and missing sources get distinct highlights, cards and filters", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "citation-status-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const paper = join(dir, "claims.md");
+  const file = name => join(dir, name);
+  const study = "Lee (2020) studied waves.";
+  const other = "Ray (2021) measured waves.";
+  writeFileSync(paper, "## Waves\n\n" + study + "\n\n" + other);
+  const run = (...args) => {
+    const result = spawnSync("python3", ["athetize/scripts/pl.py", ...args, "--work", dir], {encoding:"utf8"});
+    assert.equal(result.status, 0, result.stderr);
+  };
+  run("ingest", paper);
+  writeFileSync(file("refs.json"), JSON.stringify([{id:"1",raw:"Lee"}, {id:"2",raw:"Ray"}]));
+  writeFileSync(file("claims.json"), JSON.stringify([
+    {id:"c1",para:"p2",text:study,cites:["1"]}, {id:"c2",para:"p3",text:other,cites:["2"]},
+  ]));
+  writeFileSync(file("abstract.txt"), "We studied waves.");
+  writeFileSync(file("manifest.json"), JSON.stringify({refs:{
+    "1":{status:"abstract_only", evidence_level:"abstract",evidence_file:"abstract.txt"},
+    "2":{status:"missing",evidence_level:"none"},
+  }}));
+  writeFileSync(file("verdicts.json"), JSON.stringify({items:["1","2"].map(id=>({
+    claim_id:"c"+id,ref_id:id,verdict:"partially_supported",confidence:0.8,
+    evidence_level:id==="1"?"abstract":"full_text",analysis:"The summary describes waves.",
+  }))}));
+  run("build");
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: {width: 390, height: 844} });
+  page.setDefaultTimeout(4000);
+  await page.goto(pathToFileURL(file("report.html")).href);
+  const abstract = page.locator(".claim.v-abstract_only");
+  const missing = page.locator(".claim.v-unverifiable");
+  assert.equal(await page.locator(".chip.g-part b").innerText(), "0");
+  assert.equal(await page.locator(".chip.g-prov b").innerText(), "1");
+  assert.equal(await page.locator(".chip.g-unv b").innerText(), "1");
+  assert.match(await abstract.evaluate(e=>getComputedStyle(e).backgroundImage), /repeating-linear-gradient/);
+  assert.equal(await missing.evaluate(e=>getComputedStyle(e).borderBottomStyle), "dotted");
+  for(const [marker,label] of [[abstract,"Abstract only"],[missing,"Can't verify"]]){
+    await marker.click();
+    assert.equal(await page.locator("#card.open .badge").innerText(),label);
+    assert.doesNotMatch(await page.locator("#card").innerText(), /Partly supported|confidence/);
+    await page.keyboard.press("Escape");
+  }
+  await page.locator(".chip.g-prov").click();
+  assert.equal(await page.locator(".claim.dim").innerText(),other);
 });

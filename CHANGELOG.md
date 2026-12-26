@@ -4,6 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.15] - 2026-12-26
+
+### Fixed
+- Citation highlights now say “Abstract only” when a cited work has only an abstract and “Can’t verify” when evidence is missing or unreadable. Open the highlight to see each source’s result.
+- A partial match requires a readable passage. Rechecking an older report sends partial matches back for a readability check if they lack one.
+
 ## [0.9.14] - 2026-12-23
 
 ### Added

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "athetize",
-  "version": "0.9.14",
+  "version": "0.9.15",
   "description": "Check research claims against cited sources, code, equations and run records. Inspect evidence and changes in an offline paper.",
   "license": "MIT",
   "homepage": "https://github.com/dividor/athetize-plugin"

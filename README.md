@@ -152,12 +152,13 @@ A citation check writes `report.html` in the paper’s `<paper>-check/` folder. 
 | Result | Meaning |
 | --- | --- |
 | Supported | A passage in the source backs the claim. |
-| Partial | Partly backed, or the claim goes further than the source. |
+| Partial | A readable passage supports only part of the claim, or the wording goes further than the source. |
 | Not supported | The source does not back the claim, or contradicts it. |
-| Can't verify | The source could not be read. Never guessed. |
+| Abstract only | At least one cited paper was available only as an abstract. |
+| Can't verify | Evidence is missing, unreadable or inconclusive. |
 | Uncited | A specific claim with no citation. |
 
-A result that rests on an abstract only is marked provisional.
+When several papers are cited together, a missing or unreadable source takes priority in the highlight, followed by an abstract. Click to see the separate findings for each source.
 
 Click a claim for the analysis, the quoted passage and a suggested rewording:
 

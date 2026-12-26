@@ -82,13 +82,16 @@ A JSON array, one object per claim and reference pair in the batch:
 ```json
 [{"claim_id": "c1", "ref_id": "2",
   "verdict": "partially_supported",
+  "readable": true,
   "confidence": 0.8,
   "evidence_quote": "Participants recalled 12% fewer words the next morning. The effect held after controlling for baseline memory.",
   "evidence_quotes": ["All 48 participants were healthy adults aged 18 to 30."],
   "analysis": "The study shows the effect after one night of restriction in a lab; the claim generalises to ordinary short sleep."}]
 ```
 
-`verdict`: `supported`, `partially_supported`, `overstated`, `unsupported`, `contradicted`, `unverifiable`. `evidence_quote` (and each entry of the optional `evidence_quotes`) must be copied character for character from a passage or from the output of `pl.py passages`. Quote whole sentences, enough to cover the claim; the report adds the surrounding source sentences itself. Keep `analysis` to one to three plain sentences.
+`verdict`: `supported`, `partially_supported`, `overstated`, `unsupported`, `contradicted`, `abstract_only`, `unverifiable`. Set the boolean `readable` to false if the material needed to decide the claim could not be read. Only readable full text can earn partial support. Earlier partial matches without a readability check return in a new batch with their analysis, confidence and quotes in `previous_partial`. Reassess them against the supplied passages.
+
+`evidence_quote` (and each entry of the optional `evidence_quotes`) must be copied character for character from a passage or from the output of `pl.py passages`. Quote whole sentences, enough to cover the claim; the report adds the surrounding source sentences itself. Keep `analysis` to one to three plain sentences.
 
 ## suggestions.json (merged by `pl.py merge-suggestions`)
 
