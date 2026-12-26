@@ -4,6 +4,9 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The GitHub README opens with an animation of how Athetize checks a paper against its cited papers and its code.
+
 ## [0.9.22] - 2026-12-26
 
 ### Changed
