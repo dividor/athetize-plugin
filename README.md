@@ -11,8 +11,6 @@
 
 ![Schematic: passages from two cited papers travel to the sentences that cite them, and two lines from a code base travel to the matching equations. Each is then marked as agreeing or not.](docs/images/overview.gif)
 
-*The papers and code in this illustration are fictional.*
-
 Athetize helps you check a research paper before someone else does. It reads the sources a paper cites and tells you whether they support what the paper says. If the paper describes software, it also compares the text and equations with the source code.
 
 You get one report showing your paper with the results marked on it. Select any mark to see the evidence. Athetize works with **Claude** and **OpenAI Codex**.
