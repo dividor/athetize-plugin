@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -157,7 +158,7 @@ def _claim(verdict="supported", kind="equation", **review):
     return dict(kind=kind, text="Equation 1", id="1", reviews=[finding])
 
 
-GOOD = dict(
+GOOD: dict[str, Any] = dict(
     symbols={"y": "`y`", "x": "`x` in metres"}, calculation=[dict(source="a", code="y = 2*x")]
 )
 
