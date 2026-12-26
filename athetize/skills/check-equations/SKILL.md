@@ -13,6 +13,11 @@ Use the check-code skill for scope, repositories, review format and output. Do n
 2. Make a symbol map. For each symbol give its array or variable, units, storage location,
    scaling, time level and index offsets. Trace definitions through callers and input parsing.
    Link the calculation and the definitions separately. Include every factor and sign.
+   The code often rearranges the printed equation or spreads it over several routines.
+   Link every step, so a reader can follow the equation from the linked lines alone. For
+   z = ln(p0/p) written in the code as p = p0*exp(-z), link the line that computes
+   exp(-z) and a line that multiplies it by p0. The declaration of z and the value of
+   p0 do not show the equation.
 3. Write the implemented expression in manuscript notation. Show each justified substitution.
    Check dimensions on both sides and across every sum. Inspect constants and rounding,
    unit conversions, normalization, missing terms, exponents, branches and limiting cases.
@@ -23,7 +28,13 @@ Use the check-code skill for scope, repositories, review format and output. Do n
    Identify the conditions under which an approximation matters. Quantify an effect only
    with observed data. Request a derivation, convergence study or runtime trace if needed.
 5. Save the symbol map in `symbols` on the same `code` finding as the term-by-term
-   reasoning. Do not duplicate that finding as another review. State which derivations,
+   reasoning. Put each variable or expression in backticks, copied from a linked source.
+   Use null for a symbol with no counterpart in the code. Save the statements that
+   evaluate the equation in `calculation`, copied from the source and never from a comment.
+   `record` refuses the finding when any of this code is missing from the linked lines.
+   Then add the source that holds it. Never remove the name, weaken the verdict or link
+   an unrelated line to pass. Read the calculation next to the printed equation and
+   explain any rearrangement in the reason. Do not duplicate that finding as another review. State which derivations,
    dimensions and limiting cases you checked and which remain open. A symbol map alone
    does not establish equivalence. Keep implementation and experiment assessments separate. A correct formula on an unused path does not support a run.
    Explain exactly what remains uncertain. Report this as screening evidence.

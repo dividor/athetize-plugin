@@ -186,7 +186,8 @@ Add a `reviews` array to a claim. Here is one assessment.
   "verdict": "supported",
   "sources": ["ratio"],
   "reason": "The function divides the numerator by the denominator in the stated order.",
-  "symbols": {"x": "numerator", "y": "denominator"},
+  "symbols": {"x": "`numerator`", "y": "`denominator`, never zero"},
+  "calculation": [{"source": "ratio", "code": "return numerator / denominator"}],
   "conditions": "The denominator must be nonzero.",
   "limitations": "This establishes only the formula. Run inputs were unavailable.",
   "reviewer": "Example reviewer",
@@ -194,7 +195,16 @@ Add a `reviews` array to a claim. Here is one assessment.
 }
 ```
 
-Use `code` with `symbols` for equations. The reader also shows existing `math`
+Use `code` with `symbols` and `calculation` for equations. Each symbol maps to a short
+text with its variable or expression in backticks, or to null when the code has no
+counterpart. A `supported` finding cannot have a null symbol. Each `calculation` entry
+gives a source key from the same finding and a statement copied from its lines. Line
+breaks and repeated spaces do not matter. List the steps in order when the equation
+is spread over several statements. `record` and `review` stop when code in backticks or
+a calculation is missing from the linked lines, or when the calculation uses fewer than
+two of the named symbols. `calculation` is required for `supported`,
+`partially_supported`, `overstated` and `contradicted`. The report shows each step
+with a link to its own lines. The reader also shows existing `math`
 assessments under Code. Use `tests` and `results` for those checks.
 Import citations only from the
 checked workspace. Verdicts are `supported`, `partially_supported`, `overstated`,

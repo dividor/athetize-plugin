@@ -123,7 +123,7 @@ The **Text** tab shows the paper. In a combined report, **Citation Check** start
 sentence or tap it to read the source card. Use the original filters, **Sources**
 and **Suggested Edits** as usual. Select **Code Check** to see the implementation and
 equation checks together. Grouped display equations appear on separate lines and share one marker. Open an equation marker to see how its symbols
-correspond to variables in the source. A symbol key alone does not verify
+correspond to variables in the source and the exact lines that calculate it. A symbol key alone does not verify
 a derivation or the units. **Compare versions** summarizes differences when you compare
 against a saved review. The controls only display checks already performed.
 Store the HTML beside the citation workspace’s `paper.json` so local files open

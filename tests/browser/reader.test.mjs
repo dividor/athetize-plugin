@@ -295,6 +295,71 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.deepEqual(errors,[]);
 });
 
+test("an equation shows the lines that calculate it, each with its own link", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "equation-code-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => {
+    const result = spawnSync("git", ["-C",dir,...args], {encoding:"utf8"});
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git("init","-q","-b","model");
+  const paper = join(dir,"study.md"), map = join(dir,"review.json"), output = join(dir,"report.html");
+  writeFileSync(paper, String.raw`$$z=\ln(p_0/p)$$`);
+  writeFileSync(join(dir,"cons.F"), "p0 = 5.0e-4\nexpz = exp(-z)\n");
+  writeFileSync(join(dir,"rho.F"), "rho = p0*expz*mbar/\n  (gask*tn)\n");
+  git("add","cons.F","rho.F");
+  git("config","user.name","Reviewer");
+  git("config","user.email","reviewer@example.org");
+  git("commit","-qm","test: record pressure");
+  const commit = git("rev-parse","HEAD");
+  const run = (action,...args) => spawnSync("python3",[
+    "athetize/scripts/pl.py",action,paper,"--review",map,...args
+  ],{encoding:"utf8"});
+  const inventory = run("inventory");
+  assert.equal(inventory.status,0,inventory.stderr);
+  const data = JSON.parse(readFileSync(map));
+  const source = {repo:"model",commit,role:"implementation",github:"example/model",start:1,end:2};
+  data.sources = {
+    cons:{...source,path:"cons.F",title:"Constants"},
+    rho:{...source,path:"rho.F",title:"Density"},
+  };
+  data.claims[0].reviews = [{type:"code",scope:"static",verdict:"supported",
+    sources:["cons","rho"],reason:"Pressure is p0 times exp(-z).",
+    symbols:{z:"`z` <levels>",p0:"`p0`",p:"`p0*expz`"},
+    calculation:[{source:"cons",code:"expz = exp(-z)"},
+      {source:"rho",code:"rho = p0*expz*mbar/ (gask*tn)"}],
+    conditions:"Read only.",limitations:"Not run.",reviewer:"Example",date:"2026-12-26"}];
+  writeFileSync(map,JSON.stringify(data));
+  const record = run("record","--repo","model="+dir);
+  assert.equal(record.status,0,record.stderr);
+  const result = run("review","--repo","model="+dir,"--report",join(dir,"audit.json"),"--html",output);
+  assert.equal(result.status,0,result.stderr);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:375,height:780}});
+  page.setDefaultTimeout(4000);
+  const errors = [];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.goto(pathToFileURL(output).href);
+  await page.locator(".marker").click();
+  const steps = page.locator("dialog .calculation");
+  const base = "https://github.com/example/model/blob/"+commit;
+  assert.deepEqual(await steps.locator(".range").evaluateAll(links=>links.map(a=>a.href)),
+    [base+"/cons.F#L2",base+"/rho.F#L1-L2"]);
+  assert.deepEqual(await steps.locator("pre span").allTextContents(),
+    ["expz = exp(-z)","rho = p0*expz*mbar/","  (gask*tn)"]);
+  assert.ok(await steps.first().locator("pre").isVisible());
+  assert.deepEqual(await page.locator("dialog .symbol").allTextContents(),
+    ["z → z <levels>","p0 → p0","p → p0*expz"]);
+  assert.deepEqual(await page.locator("dialog .symbol code").allTextContents(),["z","p0","p0*expz"]);
+  for (const width of [375,1100]) {
+    await page.setViewportSize({width,height:780});
+    assert.ok(await page.locator("dialog").evaluate(el=>el.scrollWidth<=el.clientWidth));
+  }
+  assert.deepEqual(errors,[]);
+});
+
 test("browse reviewed files, filter findings and open matching source lines", async t => {
   const dir = mkdtempSync(join(tmpdir(), "code-tree-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

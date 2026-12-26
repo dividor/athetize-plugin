@@ -11,6 +11,7 @@ from xml.etree import ElementTree as ET
 
 from pl_cites import coverage
 from pl_compare import compare
+from pl_equation_code import add_calculation_lines, check_equation_code
 from pl_evidence import Repository, inspect_source
 from pl_manuscript import Paper, digest, read_paper
 from pl_overlay_citations import add_citations
@@ -85,11 +86,9 @@ def _combine_equations(reviews: list[dict]) -> list[dict]:
         for code in combined:
             if code["type"] != "code" or code.get("symbols"):
                 continue
-            expected = dict(
-                code, type="math", symbols=equation["symbols"], reviewer=equation["reviewer"]
-            )
-            if equation == expected:
-                code["symbols"] = equation["symbols"]
+            shared = {k: equation[k] for k in ("symbols", "calculation") if k in equation}
+            if equation == dict(code, type="math", reviewer=equation["reviewer"], **shared):
+                code.update(shared)
                 code["symbol_reviewer"] = equation["reviewer"]
                 combined.remove(equation)
                 break
@@ -175,6 +174,7 @@ def _checks_code(args: argparse.Namespace, data: dict, totals: dict) -> bool:
 
 def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) -> None:
     rows, removed = compare(data["claims"], paper.items, sources)
+    add_calculation_lines(rows, sources)
     references = None
     if args.citations:
         references, verified = add_citations(Work(args.citations), args.paper, rows)
@@ -327,6 +327,7 @@ def _run(args: argparse.Namespace) -> None:
             raise ValueError("Use a fresh output path for the revised map")
         _refresh(data, paper, sources, args.out)
         return
+    check_equation_code(data["claims"], sources)
     if args.action == "record":
         if not _same_text(data, paper):
             raise ValueError("Manuscript changed. Inventory and review the changed passages.")
