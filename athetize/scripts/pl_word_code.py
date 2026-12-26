@@ -62,6 +62,10 @@ def _finding(review: dict, sources: dict) -> list:
         for field in ("conditions", "limitations"):
             if review.get(field) and review[field] not in lines:
                 lines.append(review[field])
+    steps = [] if stale else review.get("calculation", [])
+    for step in steps:
+        place = dict(sources[step["source"]], start=step["start"], end=step["end"])
+        lines.append(["Calculation: ", {"t": step["code"]}, " in ", _location(place)])
     if linked:
         links: list = []
         for source in linked:

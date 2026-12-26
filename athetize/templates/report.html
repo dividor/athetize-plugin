@@ -392,6 +392,8 @@ dialog details{padding:.6rem 0}#count{font-size:.87em;color:var(--muted)}
 .source summary::before{content:"▸"}
 .source details[open]>summary::before{content:"▾"}
 .source .range{font-size:14px;font-weight:400}
+.symbol code{font:14px/1.5 var(--font-mono);background:var(--soft);padding:.1em .3em}
+.calculation{margin:.5em 0 .9em}
 .source pre{display:grid;grid-template-columns:max-content minmax(0,1fr);padding:.8em 1em;background:var(--soft);font:13px/1.65 var(--font-mono);tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere}
 .source .lineNumber{align-self:start;text-align:right;user-select:none;padding-right:.8em;margin-right:1em;border-right:1px solid var(--line);text-underline-offset:3px}
 .source a.lineNumber:hover,.source a.lineNumber:focus-visible{color:var(--ink);background:var(--hover)}
@@ -1912,6 +1914,23 @@ function codeExcerpt(parent,s){
   add(pre,"span",text);
  });
 }
+// Text inside backticks is code copied from the linked lines.
+function namedCode(parent,text){
+ text.split(/`([^`]+)`/).forEach((part,i)=>{
+  if(part)add(parent,i%2?"code":"span",part);
+ });
+}
+// The lines that evaluate an equation, shown before the wider excerpts they come from.
+function calculation(parent,steps){
+ if(!steps.length)return;
+ add(parent,"strong","Where the code calculates this");
+ for(const step of steps){
+  const entry=add(parent,"div");
+  entry.className="source calculation";
+  link(entry,step.path+lineLabel(step),step.url).className="range";
+  codeExcerpt(entry,step);
+ }
+}
 function source(parent,s,selected){
  const entry=add(parent,"div");
  entry.className="source";
@@ -2001,7 +2020,14 @@ function assessment(v,type,selected){
  if(v.correction)add(area,"p","Suggested edit — "+v.correction);
  for(const suggestion of v.suggestions||[])add(area,"p","Suggested edit — "+suggestion);
  if(v.symbols)add(area,"strong","Equation symbols");
- for(const [symbol,value] of Object.entries(v.symbols||{}))add(area,"div",symbol+" → "+value);
+ for(const [symbol,value] of Object.entries(v.symbols||{})){
+  const row=add(area,"div",symbol+" → ");
+  row.className="symbol";
+  if(value===null)row.append("no matching variable in the code");
+  else namedCode(row,value);
+ }
+ calculation(area,v.calculation||[]);
+ if(v.calculation)add(area,"strong","Code reviewed");
  const ids=selected?[selected,...v.sources.filter(id=>id!==selected)]:v.sources;
  for(const id of ids)source(area,data.sources[id],id===selected);
  if(v.conditions||v.limitations||v.reviewer){

@@ -108,7 +108,10 @@ State that this is the revision inspected. Establish what ran separately.
 Use the schema's source keys and reviews. Include the assertion in the reason. Describe
 the trace in order, the exact agreement or discrepancy and its significance. Include
 conditions, limitations, provenance, date and a minimal correction when appropriate.
-Attach configuration, inputs, dependencies, run records and counterevidence. Never put
+Attach configuration, inputs, dependencies, run records and counterevidence. Link the
+lines where each variable named in the reason is calculated or set, in prose findings as
+well as equations. Before recording, reread only the linked lines and confirm that a reader
+could reach the same verdict from them. Never put
 secrets in a report. Keep an evidence link distinct from a judgment.
 
 Use supported only for full agreement under all stated conditions. Use partially_supported
@@ -118,7 +121,8 @@ for missing material and interpretation for an assumption. State what remains op
 Do not mark an experiment supported if a feature was disabled or the run is unknown.
 
 Run `PL record PAPER --review MAP --repo NAME=DIR`, repeating the repository option for
-every source. Then run `PL review PAPER --review MAP --repo NAME=DIR --report W/audit.json
+every source. It lists each equation finding whose linked lines do not show the code it
+names. Trace that code and add its lines, as check-equations explains. Then run `PL review PAPER --review MAP --repo NAME=DIR --report W/audit.json
 --html W/report.html`. For a combined review include `--citations WORK` and write
 the single HTML in that workspace so the local source links work. Reuse the
 citation results for this exact paper and verify that the highlights, source cards

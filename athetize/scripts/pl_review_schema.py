@@ -73,6 +73,22 @@ def _support(review: dict, linked: list[dict]) -> None:
                 raise ValueError("Experiment and reviewed revisions must match for support")
 
 
+def _equation_fields(review: dict) -> None:
+    symbols = review.get("symbols", {})
+    if not isinstance(symbols, dict) or any(
+        value is not None and (not isinstance(value, str) or not value.strip())
+        for value in symbols.values()
+    ):
+        raise ValueError("Expected each equation symbol to map to text, or null when absent")
+    steps = review.get("calculation", [])
+    if not isinstance(steps, list) or (steps and not symbols):
+        raise ValueError("Expected a list of calculation steps with a symbol map")
+    for step in steps:
+        required(step, "source", "code")
+        if step["source"] not in review["sources"]:
+            raise ValueError("A calculation must come from a source of the same finding")
+
+
 def _assessment(review: dict, sources: dict) -> None:
     required(
         review,
@@ -99,6 +115,7 @@ def _assessment(review: dict, sources: dict) -> None:
         "requires_runtime",
     }:
         raise ValueError("A scientific judgment requires evidence")
+    _equation_fields(review)
     if review["verdict"] == "supported":
         _support(review, [sources[key] for key in keys])
 

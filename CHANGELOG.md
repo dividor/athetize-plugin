@@ -4,6 +4,14 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.23] - 2026-12-26
+
+### Added
+- An equation in Code Check now shows the statements that calculate it, each with a link to its own lines.
+
+### Fixed
+- An equation could be marked as supported while the linked code showed only where its variables are defined, not where they are calculated. Recording a review now stops and lists every equation whose linked lines do not contain the code it names. Reviews saved by an earlier version need their equations completed before the report can be built again.
+
 ### Changed
 - The GitHub README opens with an animation of how Athetize checks a paper against its cited papers and its code.
 - The top of the GitHub README links to the demo report and to the two articles about Athetize.
