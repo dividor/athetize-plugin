@@ -85,8 +85,9 @@ check. Citation suggestions remain separate tracked edits with their own comment
 The original manuscript stays unchanged. Save the HTML as `study-check/report.html`.
 In the report, choose **Citation Check**, **Code Check** or both, then select
 **Download Word** on the same row. The browser creates a new document each time.
-Citation Check includes the suggested edits and their comments, except for edits
-you excluded. Code Check includes the comments on reviewed passages. With both
+Citation Check adds a comment to every highlighted claim with its verdict and
+the assessment of each source. An edit gets its own explanation. Excluding an
+edit keeps the citation assessment. Code Check adds comments on reviewed passages. With both
 checks off, the link is disabled. The command-line options control the separate
 file written by the helper.
 

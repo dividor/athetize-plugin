@@ -7,6 +7,7 @@ import html
 import re
 
 from pl_report import KIND_LABEL, VERDICT_COLOR, VERDICT_LABEL, build_data
+from pl_word_code import PassageNote
 from pl_workspace import Work, jload, jsave
 
 FLAGGED = ("partially_supported", "overstated", "unsupported", "contradicted")
@@ -290,7 +291,13 @@ def suggestion_notes(work: Work, max_excerpts: int = 2, excerpt_chars: int = 700
     return report_notes(build_data(work), max_excerpts, excerpt_chars)
 
 
-def report_notes(data: dict, max_excerpts: int = 2, excerpt_chars: int = 700) -> dict:
+def report_notes(
+    data: dict,
+    max_excerpts: int = 2,
+    excerpt_chars: int = 700,
+    *,
+    separate_assessments: bool = False,
+) -> dict:
     """Use the same verified evidence as the open report."""
     claims = {c["id"]: c for c in data["claims"]}
     refs = {r["id"]: r for r in data["refs"]}
@@ -313,11 +320,11 @@ def report_notes(data: dict, max_excerpts: int = 2, excerpt_chars: int = 700) ->
             paras.append([{"t": "Claim verdict: ", "color": _MUTED}, _verdict_run(c["verdict"])])
         if sg.get("rationale"):
             paras += [blank, _title("Why this edit"), [{"t": sg["rationale"]}]]
-        if c:
+        if not c:
+            paras += _reference_paras(sg, refs, blank)
+        elif not separate_assessments:
             for it in c["items"]:
                 paras += _source_paras(it, blank, max_excerpts, excerpt_chars)
-        else:
-            paras += _reference_paras(sg, refs, blank)
         paras += [
             blank,
             [
@@ -330,3 +337,27 @@ def report_notes(data: dict, max_excerpts: int = 2, excerpt_chars: int = 700) ->
         ]
         out[sg["id"]] = paras
     return out
+
+
+def citation_notes(data: dict) -> list[PassageNote]:
+    """One assessment per highlighted claim, including every cited source on its card."""
+    notes = []
+    for claim in data["claims"]:
+        lines: list = [[{"t": "Citation Check — ", "b": True}, _verdict_run(claim["verdict"])]]
+        if claim.get("note"):
+            lines.append(str(claim["note"]))
+        for item in claim["items"]:
+            if item["retracted"]:
+                lines.append(_title("This source has been retracted."))
+            lines.extend(_source_paras(item, [], 2, 700))
+        notes.append(
+            PassageNote(
+                claim["para"],
+                claim["start"],
+                claim["text"],
+                lines,
+                len(claim["items"]),
+                "citations",
+            )
+        )
+    return notes

@@ -512,7 +512,8 @@ test("exporting Word adds a working download to the combined report", async t =>
     const [file] = await Promise.all([page.waitForEvent("download"), link.click()]);
     assert.equal(file.suggestedFilename(), "Study #1-"+name+".docx");
     const status = await page.locator("#wordStatus").innerText();
-    const count = Number(edits) + Number(code);
+    const cites = name.includes("citations");
+    const count = Number(edits) + Number(code) + Number(cites);
     assert.ok(status.includes(count+" new comment"));
     assert.ok(status.includes(Number(edits)+" suggested edit"));
     assert.equal(status.includes("open Comments"), count > 0);
@@ -528,10 +529,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     if not body.findall(".//{*}del"): assert "Bananas are a staple food and a major traded fruit." in "".join(
         el.text or "" for el in body.iter() if el.tag.endswith(("}delText","}t")))
     print(json.dumps(["Qualify the trade claim." in text, "Code Check" in text,
-                      bool(body.findall(".//{*}del"))]))
+                      bool(body.findall(".//{*}del")), "Citation Check" in text, len(notes)]))
 `, await file.path()], {encoding:"utf8"});
     assert.equal(inspect.status, 0, inspect.stderr);
-    assert.deepEqual(JSON.parse(inspect.stdout), [edits,code,edits]);
+    assert.deepEqual(JSON.parse(inspect.stdout), [edits,code,edits,cites,count]);
   }
   for (const width of [375, 1100]) {
     await page.setViewportSize({width, height:740});

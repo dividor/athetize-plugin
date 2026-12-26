@@ -23,12 +23,13 @@ _LABELS = {
 
 
 @dataclass
-class CodeNote:
+class PassageNote:
     para: str
     offset: int
     text: str
     paragraphs: list
     findings: int
+    layer: str = "code"
 
 
 def _location(source: dict) -> dict:
@@ -71,7 +72,7 @@ def _finding(review: dict, sources: dict) -> list:
     return lines
 
 
-def _passage(row: dict, reviews: list, sources: dict, paragraphs: dict) -> CodeNote:
+def _passage(row: dict, reviews: list, sources: dict, paragraphs: dict) -> PassageNote:
     para = row.get("para")
     start = row.get("offset", 0)
     text = row["text"]
@@ -90,10 +91,12 @@ def _passage(row: dict, reviews: list, sources: dict, paragraphs: dict) -> CodeN
         if lines:
             lines.append([])
         lines.extend(_finding(review, sources))
-    return CodeNote(para, start, text, lines, len(reviews))
+    return PassageNote(para, start, text, lines, len(reviews))
 
 
-def selected_checks(work: Work, paper: dict, selection: str | None) -> tuple[bool, list[CodeNote]]:
+def selected_checks(
+    work: Work, paper: dict, selection: str | None
+) -> tuple[bool, list[PassageNote]]:
     """Use the completed audit by default. A deliberate single-layer export is also possible."""
     if selection == "citations":
         return True, []
@@ -112,7 +115,7 @@ def selected_checks(work: Work, paper: dict, selection: str | None) -> tuple[boo
     return selection != "code" and "citations" in coverage, report_code_notes(paper, audit)
 
 
-def report_code_notes(paper: dict, audit: dict) -> list[CodeNote]:
+def report_code_notes(paper: dict, audit: dict) -> list[PassageNote]:
     """Anchor the code findings displayed in the report."""
     paragraphs = {p["id"]: p["text"] for p in paper["paragraphs"]}
     notes = []

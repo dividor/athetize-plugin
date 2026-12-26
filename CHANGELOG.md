@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.17] - 2026-12-26
+
+### Fixed
+- Citation Check now adds a Word comment to every highlighted claim, including claims that need no edit. Each comment explains the verdict for each source. Excluding an edit keeps the citation assessment.
+
 ## [0.9.16] - 2026-12-26
 
 ### Fixed

@@ -105,6 +105,8 @@ A source you provide always wins over a downloaded one.
 
 `suggest-edits` adds, for each partly supported, overstated or contradicted claim, the smallest rewording that stays within the quoted evidence, plus factual reference-list fixes confirmed by Crossref or the source PDF (years, DOIs, missing volume and pages, leftover working notes, orphan fragments). Cards show each suggestion as a phrase-level diff with a copy button. For a Word manuscript, exclude individual edits in the cards and choose the checks to include before selecting **Download Word**. The browser creates a fresh file offline. `pl.py export-docx` writes a new copy of the Word manuscript with the included suggestions as tracked changes (needs `lxml`); the original file and its existing tracked changes are left as they are.
 
+Word includes a citation comment on each highlighted claim, even when the wording needs no change. Each source has its own verdict in the comment.
+
 If `audit.json` includes Code Check, Word also gets a comment for each assessed passage,
 even where there is no proposed edit. See [Word export options](scientific-review.md#exporting-word-comments)
 for selecting the checks to include.

@@ -605,7 +605,7 @@ def attach_word_download(
     data: dict, work: Work, src: Path | None = None, author: str = "Athetize"
 ) -> None:
     """Build the selection model from the manuscript and the exact findings on the page."""
-    from pl_suggest import report_notes
+    from pl_suggest import citation_notes, report_notes
     from pl_word_code import report_code_notes
 
     paper = work.paper()
@@ -620,9 +620,12 @@ def attach_word_download(
         raise ValueError("Run review again for this manuscript before linking the Word copy.")
     library = data.get("library") if review else data
     suggestions = library["suggestions"] if library else []
-    notes = report_notes(library) if library else {}
+    notes = report_notes(library, separate_assessments=True) if library else {}
+    assessments = citation_notes(library) if library else []
     code = report_code_notes(paper, data) if review else []
-    data["word"] = pl_docx.download_parts(src, paper, suggestions, author, notes, code)
+    data["word"] = pl_docx.download_parts(
+        src, paper, suggestions, author, notes, assessments + code
+    )
     data["word"]["stem"] = Path(paper["source_file"]).stem
 
 
@@ -634,7 +637,7 @@ def refresh_word_download(work: Work, src: Path, author: str) -> None:
         return
     # A citation build cannot reproduce code evidence. Update only the saved review data.
     before, marker, rest = path.read_text("utf-8").rpartition("\nvar payload = ")
-    if not marker or 'id="wordStatus"' not in before:
+    if not marker or 'id="wordStatus" data-checks' not in before:
         raise ValueError("Run review again with this plugin to enable selectable Word downloads.")
     review, end = json.JSONDecoder().raw_decode(rest)
     if not isinstance(review, dict) or review.get("paper_hash") != work.paper()["sha256"]:

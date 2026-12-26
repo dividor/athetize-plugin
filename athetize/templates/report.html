@@ -551,7 +551,7 @@ body.sheet-open{overflow:hidden}
     <div id="layers" role="group" aria-label="Evidence layers">
       <a class="dl" id="wordReport" href="#wordReport" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Word</a>
     </div>
-    <span id="wordStatus" role="status" hidden></span>
+    <span id="wordStatus" data-checks role="status" hidden></span>
     <div id="legend" aria-label="Marker key"></div>
     <span id="count" role="status"></span>
     <div id="coverage" role="status"></div>
@@ -1396,7 +1396,7 @@ function syncWord(){
   link.title=checks.length?'Download the manuscript with '+checks.join(' and '):'Select Citation Check or Code Check to download Word';
 }
 function includeInWord(id,checks){
-  return id===null?checks.includes('code'):checks.includes('citations')&&!EXCL[id];
+  return typeof id==='string'?checks.includes('citations')&&!EXCL[id]:checks.includes(id.layer);
 }
 function wordSummary(plan,checks){
   const comments=plan.comments.filter(id=>includeInWord(id,checks)).length;

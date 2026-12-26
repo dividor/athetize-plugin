@@ -15,6 +15,7 @@ from pl_cmd_sources import _needs_rows
 from pl_core import Work, jsave
 from pl_identify import _ref_title, _ref_year
 from pl_report import refresh_word_download
+from pl_suggest import citation_notes, report_notes
 from pl_word_code import selected_checks
 
 
@@ -251,27 +252,24 @@ def cmd_export_docx(args):
         raise SystemExit(f"Cannot export code comments. {exc}") from exc
     sugs = _chosen_suggestions(work, args.only, args.exclude) if citations else []
     outp = Path(args.out) if args.out else work.p(pl_core.word_export_name(paper, src.name))
-    notes = pl_core.suggestion_notes(work) if sugs and not args.no_notes else {}
+    library = pl_core.build_data(work) if citations and not args.no_notes else None
+    notes = report_notes(library, separate_assessments=True) if library and sugs else {}
+    assessments = citation_notes(library) if library else []
     if args.no_notes:
         code_notes = []
     try:
         res = pl_docx.apply(
-            src, outp, paper, sugs, author=args.author, notes=notes, code_notes=code_notes
+            src,
+            outp,
+            paper,
+            sugs,
+            author=args.author,
+            notes=notes,
+            passage_notes=assessments + code_notes,
         )
     except ValueError as exc:
         raise SystemExit(f"Cannot export Word copy. {exc}") from exc
-    ok = [r for r in res if r["applied"]]
-    print(
-        f"Wrote {outp}: {len(ok)} of {len(res)} suggestions applied as tracked changes"
-        + (", each with a comment explaining why" if notes else "")
-        + f" (author: {args.author})."
-    )
-    if code_notes:
-        count = sum(note.findings for note in code_notes)
-        print(f"Added {len(code_notes)} code comments covering {count} findings.")
-    for r in res:
-        if not r["applied"]:
-            print(f"  skipped {r['id']}: {r['reason']}")
+    _describe_word_export(outp, res, args.author, notes, assessments, code_notes)
     report = work.p("report.html")
     if report.exists() and outp.resolve() == work.p(pl_core.word_export_name(paper)):
         try:
@@ -281,3 +279,22 @@ def cmd_export_docx(args):
                 f"Word copy saved, but report.html could not be updated. {exc}"
             ) from exc
         print("Updated report.html. Download Word now uses the checks selected in the report.")
+
+
+def _describe_word_export(outp, res, author, notes, assessments, code_notes):
+    """Report each type of comment separately from tracked edits."""
+    ok = [r for r in res if r["applied"]]
+    print(
+        f"Wrote {outp}: {len(ok)} of {len(res)} suggestions applied as tracked changes"
+        + (", each with a comment explaining why" if notes and ok else "")
+        + f" (author: {author})."
+    )
+    if assessments:
+        pairs = sum(note.findings for note in assessments)
+        print(f"Added {len(assessments)} citation comments covering {pairs} source checks.")
+    if code_notes:
+        count = sum(note.findings for note in code_notes)
+        print(f"Added {len(code_notes)} code comments covering {count} findings.")
+    for r in res:
+        if not r["applied"]:
+            print(f"  skipped {r['id']}: {r['reason']}")

@@ -250,3 +250,75 @@ def test_old_reader_cannot_offer_a_stale_download(word_audit):
     with pytest.raises(SystemExit, match="Run review again"):
         command("export-docx", "--work", word_audit)
     assert path.read_text("utf-8") == old
+
+
+def test_every_highlight_gets_a_comment_without_an_edit(word_audit, capsys):
+    work = word_audit
+    jsave(
+        work / "claims.json",
+        [
+            dict(id="first", para="p1", text="The inputs are positive.", cites=["1", "2"]),
+            dict(id="last", para="p1", text="The function divides a by b.", cites=["1"]),
+        ],
+    )
+    (work / "abstract.txt").write_text("Positive inputs.", "utf-8")
+    jsave(work / "refs.json", [dict(id="1", raw="Lee (2020)"), dict(id="2", raw="Li (2025)")])
+    jsave(
+        work / "manifest.json",
+        {
+            "refs": {
+                "1": {
+                    "status": "abstract_only",
+                    "evidence_file": "abstract.txt",
+                    "evidence_level": "abstract",
+                },
+                "2": {"status": "missing"},
+            }
+        },
+    )
+    jsave(
+        work / "verdicts.json",
+        {
+            "items": [
+                dict(
+                    claim_id=cid,
+                    ref_id="1",
+                    verdict="abstract_only",
+                    evidence_level="abstract",
+                    analysis="Only the abstract was available.",
+                    confidence=None,
+                )
+                for cid in ["first", "last"]
+            ]
+        },
+    )
+    out = work / "reviewed.docx"
+    args = ["export-docx", "--work", work, "--out", out, "--checks", "citations"]
+    command(*args)
+    assert "Added 2 citation comments covering 3 source checks." in capsys.readouterr().out
+    with zipfile.ZipFile(out) as archive:
+        comments = parse_xml(archive.read(package.COMMENTS_PART))
+        doc = parse_xml(archive.read(package.DOCUMENT_PART))
+    w = package.W
+    assert len(comments) == 2
+    first, second = ["".join(c.itertext()) for c in comments]
+    assert first.startswith("Citation Check")
+    assert "Lee (2020)" in first and "Li (2025)" in first
+    assert "Abstract only" in second and "Li (2025)" not in second
+    assert "Code Check" not in first + second
+    assert not list(doc.iter(w + "ins")) and not list(doc.iter(w + "del"))
+    assert len(list(doc.iter(w + "commentReference"))) == 2
+    for claim, comment in zip(jload(work / "claims.json"), comments):
+        active = False
+        parts = []
+        for node in doc.iter():
+            if node.tag == w + "commentRangeStart" and node.get(w + "id") == comment.get(w + "id"):
+                active = True
+            if node.tag == w + "commentRangeEnd" and active:
+                break
+            if active and node.tag == w + "t":
+                parts.append(node.text)
+        assert "".join(parts) == claim["text"]
+    command(*args, "--no-notes")
+    with zipfile.ZipFile(out) as archive:
+        assert package.COMMENTS_PART not in archive.namelist()

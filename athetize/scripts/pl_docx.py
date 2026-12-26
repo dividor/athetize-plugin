@@ -27,7 +27,7 @@ from pl_docx_comments import (
     first_free_comment_id,
 )
 from pl_docx_package import CT_COMMENTS, REL_COMMENTS, W14, W_NS, XML_SPACE, W
-from pl_word_code import CodeNote
+from pl_word_code import PassageNote
 
 __all__ = [
     "CT_COMMENTS",
@@ -447,7 +447,7 @@ def _locate(items: list[dict], norm: str, results: list[dict]) -> list:
     return located
 
 
-def _add_comment(job: _Job, p, made: list, paragraphs: list, suggestion: str | None = None) -> None:
+def _add_comment(job: _Job, p, made: list, paragraphs: list, choice: str | dict) -> None:
     """Anchor a new comment with the given paragraphs on the change elements just made."""
     cid = str(job.next_cid)
     job.next_cid += 1
@@ -455,7 +455,7 @@ def _add_comment(job: _Job, p, made: list, paragraphs: list, suggestion: str | N
     comment = _comment_el(cid, job.author, job.date, paragraphs, job.etree)
     job.croot.append(comment)
     for node in [*anchors, comment]:
-        job.choices[node] = suggestion
+        job.choices[node] = choice
     job.added_comments += 1
 
 
@@ -505,31 +505,31 @@ def _apply_paragraph(
     _apply_located(job, p, located, text)
 
 
-def _code_anchor(p, note: CodeNote, expected: str, source_ext: str) -> list:
+def _passage_anchor(p, note: PassageNote, expected: str, source_ext: str) -> list:
     """Split at the original passage boundaries before any tracked edits change offsets."""
     if p is None:
-        raise ValueError(f"Missing Word paragraph {note.para} for a code finding.")
+        raise ValueError(f"Missing Word paragraph {note.para} for a {note.layer} finding.")
     norm, spans = _norm_with_map(_raw_text(_segments(p)), source_ext)
     if norm.strip() != expected or not norm.startswith(note.text, note.offset):
-        raise ValueError(f"Word paragraph {note.para} differs from the code review.")
+        raise ValueError(f"Word paragraph {note.para} differs from the {note.layer} review.")
     _split_multi_content_runs(p)
     start, end, _ = _raw_range(spans, norm, note.offset, note.offset + len(note.text), "")
     _split_at(p, start)
     _split_at(p, end)
     runs = [run for run, _, a, b in _segments(p) if start <= a < b <= end]
     if not runs:
-        raise ValueError(f"Cannot anchor the code finding in {note.para}.")
+        raise ValueError(f"Cannot anchor the {note.layer} finding in {note.para}.")
     return runs
 
 
-def _code_comment(job: _Job, p, runs: list, note: CodeNote, links) -> None:
+def _passage_comment(job: _Job, p, runs: list, note: PassageNote, links) -> None:
     paragraphs = copy.deepcopy(note.paragraphs)
     for line in paragraphs:
         if isinstance(line, list):
             for run in line:
                 if isinstance(run, dict) and run.get("href"):
                     run["link_id"] = links.add(run["href"])
-    _add_comment(job, p, runs, paragraphs)
+    _add_comment(job, p, runs, paragraphs, {"layer": note.layer})
 
 
 def apply(
@@ -539,15 +539,15 @@ def apply(
     suggestions: list[dict],
     author: str = "Athetize",
     notes: dict | None = None,
-    code_notes: list[CodeNote] | None = None,
+    passage_notes: list[PassageNote] | None = None,
 ) -> list[dict]:
     """Write a copy of src with each suggestion applied as tracked changes.
 
     notes maps a suggestion id to a list of paragraphs; each becomes a Word comment
-    anchored on that edit. Code comments attach independently to reviewed passages.
+    anchored on that edit. Citation and code comments attach independently to reviewed passages.
     Returns per-suggestion results.
     """
-    job, root, parts, links = _prepare(src, paper, suggestions, author, notes, code_notes)
+    job, root, parts, links = _prepare(src, paper, suggestions, author, notes, passage_notes)
     new_xml = pl_docx_package.to_bytes(root, job.etree)
     extra = pl_docx_package.comment_parts(parts, job.croot, job.added_comments, job.etree)
     if links.ids:
@@ -556,7 +556,7 @@ def apply(
     return job.results
 
 
-def _prepare(src, paper, suggestions, author, notes, code_notes):
+def _prepare(src, paper, suggestions, author, notes, passage_notes):
     etree = _etree()
     notes = notes or {}
     parts = pl_docx_package.read_parts(src)
@@ -570,22 +570,22 @@ def _prepare(src, paper, suggestions, author, notes, code_notes):
     date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     job = _Job(etree, croot, author, date, notes, ids, next_cid)
     links = pl_docx_package.CommentLinks(parts, etree)
-    for note in code_notes or []:
+    for note in passage_notes or []:
         p = pid.get(note.para)
-        runs = _code_anchor(p, note, paper_text[note.para], source_ext)
-        _code_comment(job, p, runs, note, links)
+        runs = _passage_anchor(p, note, paper_text[note.para], source_ext)
+        _passage_comment(job, p, runs, note, links)
     for para, items in _group_by_paragraph(suggestions).items():
         _apply_paragraph(job, pid.get(para), items, paper_text.get(para), source_ext)
     return job, root, parts, links
 
 
-def download_parts(src, paper, suggestions, author, notes, code_notes) -> dict:
+def download_parts(src, paper, suggestions, author, notes, passage_notes) -> dict:
     """Prepare selectable edits and comment anchors from the manuscript for offline export."""
-    job, root, parts, links = _prepare(src, paper, suggestions, author, notes, code_notes)
+    job, root, parts, links = _prepare(src, paper, suggestions, author, notes, passage_notes)
     code_link_ids = set(links.ids.values())
     for rel in links.root:
         if rel.get("Id") in code_link_ids:
-            job.choices[rel] = None
+            job.choices[rel] = {"layer": "code"}
     extra = pl_docx_package.comment_parts(parts, job.croot, job.added_comments, job.etree)
     roots = {pl_docx_package.DOCUMENT_PART: root}
     if job.added_comments:
