@@ -59,4 +59,4 @@ The claims were written to produce every kind of result:
 - a claim that rests on an abstract only, so its result is provisional
 - a reference whose year is wrong in the reference list, which the check corrects
 
-The screenshots in the main [README](../README.md) were taken from a check of this paper.
+The picture of the Word copy in the main [README](../README.md) comes from a check of this paper.
