@@ -5,15 +5,15 @@
 
 *To athetize: to mark a passage as spurious or unsupported.*
 
-![Schematic: passages from two cited papers travel to the sentences that cite them, and two lines from a code base travel to the matching equations. Each is then marked as agreeing or not.](docs/images/overview.gif)
+- **Try it:** open the [demo report](https://www.astrobagel.com/apps/athetize-demo-report/) in your browser. There is nothing to install.
+- **Read about checking citations:** [Verifying Facts in Research Papers](https://www.astrobagel.com/articles/verifying-facts-in-research-papers-developing-the-athetize-fact-checker-claude-plugin/)
+- **Read about checking code:** [Checking Technical Documents Against the Code They Reference](https://www.astrobagel.com/articles/checking-technical-documents-against-the-code-they-reference/)
 
-*The papers and code in this illustration are fictional.*
+![Schematic: passages from two cited papers travel to the sentences that cite them, and two lines from a code base travel to the matching equations. Each is then marked as agreeing or not.](docs/images/overview.gif)
 
 Athetize helps you check a research paper before someone else does. It reads the sources a paper cites and tells you whether they support what the paper says. If the paper describes software, it also compares the text and equations with the source code.
 
 You get one report showing your paper with the results marked on it. Select any mark to see the evidence. Athetize works with **Claude** and **OpenAI Codex**.
-
-To see one first, open the [demo report](https://www.astrobagel.com/apps/athetize-demo-report/) in your browser. There is nothing to install.
 
 [Check citations](#check-citations) · [Check code](#check-code) · [Install](#install) · [Privacy](#what-it-runs-sends-and-fetches) · [Limitations](#limitations)
 
