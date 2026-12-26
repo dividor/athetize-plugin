@@ -130,13 +130,14 @@ requested, also resolve uncovered markers and missing verdicts using check-paper
 Never present an incomplete audit as a finished review. Distinguish open questions
 from missing checks. State the scope, exclusions and limits using the helper counts.
 Check unresolved
-items even when the helper exits nonzero. Return the paper, map and audit locally.
+items even when the helper exits nonzero. Run the `open-report` skill, so the person sees
+the finished report. Return the paper, map and audit locally.
 Explain changed evidence separately from scientific errors. Reports disclose excerpts.
 
 ## Word output
 
 After a code-only review of a Word manuscript, run `PL export-docx --work W --checks code`
-and deliver the Word file alongside the HTML. For a PDF with a matching Word copy, add `--paper FILE.docx`. In the reopened report, select **Code Check** and verify **Download Word** includes the code comments. Explain that the HTML includes the Word manuscript and its metadata. For a combined review follow check-paper
+and deliver the Word file alongside the HTML. For a PDF with a matching Word copy, add `--paper FILE.docx`. In the report, select **Code Check** and verify **Download Word** includes the code comments. Explain that the HTML includes the Word manuscript and its metadata. For a combined review follow check-paper
 and export both checks once. Check the printed counts. Code findings are comments,
 including open questions. Do not invent edits from a difference in code. If the audit
 predates Word locations, run review again on the same revision before exporting.

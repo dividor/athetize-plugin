@@ -23,6 +23,7 @@ Python 3.9+, standard library only (PyMuPDF optional for PDF text).
   pl.py prepare --work DIR [--batch-size 6]
   pl.py verify --work DIR
   pl.py build --work DIR [--out report.html]
+  pl.py open --work DIR
   pl.py carry-over --work NEW --from OLD
   pl.py link-cites --work DIR [--dry-run]
   pl.py coverage --work DIR [--para p3,p4]
@@ -68,7 +69,7 @@ from pl_cmd_sources import (
     import_paths,
 )
 from pl_identify import _match_file_to_ref, _ref_title, _ref_year
-from pl_serve import cmd_serve
+from pl_open import cmd_open
 
 __all__ = [
     "_match_file_to_ref",
@@ -89,12 +90,12 @@ __all__ = [
     "cmd_link_cites",
     "cmd_merge",
     "cmd_merge_suggestions",
+    "cmd_open",
     "cmd_paragraphs",
     "cmd_passages",
     "cmd_prepare",
     "cmd_request_sources",
     "cmd_resolve",
-    "cmd_serve",
     "cmd_status",
     "import_paths",
     "cmd_suggest_prepare",

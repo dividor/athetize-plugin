@@ -4,6 +4,21 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.20] - 2026-12-26
+
+### Added
+- `pl.py open` opens any finished report in your browser: citations, code or both. The new `open-report` skill runs it when you ask to see a report and at the end of every check and recheck. If the report is already open, it is shown again.
+- Saved sources open from the report at that address, as they do when the report is opened as a file.
+
+### Fixed
+- Reports that include Code Check can now take new sources from the Sources page. Previously the local helper could not show them.
+
+### Changed
+- Adding a source no longer rebuilds the page. The report stays as the check wrote it, lists what is waiting, and changes when the claims are rechecked.
+
+### Removed
+- `pl.py serve`. Use `pl.py open`.
+
 ## [0.9.19] - 2026-12-26
 
 ### Fixed
