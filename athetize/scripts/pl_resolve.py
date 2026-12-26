@@ -274,6 +274,8 @@ def _use_user_file(work: Path, rid: str, user_file: Path, entry: dict, errors: l
     """Read a file the user supplied as the evidence. False when it could not be read."""
     try:
         text = pl_text.extract_file_text(user_file)
+        if not any(c.isalnum() for c in text):
+            raise ValueError("No readable text")
         (work / "sources" / "_text" / f"{rid}.txt").write_text(text, "utf-8")
         entry.update(
             status="user_provided",

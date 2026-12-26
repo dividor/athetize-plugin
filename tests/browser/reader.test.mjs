@@ -96,8 +96,7 @@ for (const width of [375, 1100]) {
     assert.equal(await page.locator("#openResults").innerText(),"Text");
     assert.equal(await page.locator("#changes, #citations, #math").count(), 0);
     assert.ok(before.every(([, x, , w]) => w > 0 && x + w <= width));
-    assert.equal(await page.locator(".marker").count(), 0);
-    await page.locator("#code").click();
+    assert.equal(await page.locator(".marker").count(), 3);
     assert.ok(await page.getByRole("checkbox",{name:"Code Check"}).isChecked());
     const key = await page.locator("#legend").boundingBox();
     const count = await page.locator("#count").boundingBox();
@@ -141,6 +140,7 @@ for (const width of [375, 1100]) {
     await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
     assert.deepEqual(await positions(page), before);
     await page.locator("#code").click();
+    assert.equal(await page.locator(".marker").count(), 0);
     assert.ok(await page.locator("#count").isHidden());
     assert.deepEqual(await positions(page), before);
     assert.deepEqual(errors, []);
@@ -180,6 +180,7 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.equal(built.status, 0, built.stderr);
   await page.goto(pathToFileURL(output).href);
   assert.equal(await page.locator("#changes,#code").count(), 0);
+  assert.ok(await page.locator("#citations").isChecked());
   assert.ok(await page.locator("#openCode").isHidden());
   assert.ok(await page.locator("#needBand").isVisible());
   assert.equal(await page.locator("article math mfrac").count(), 1);
@@ -198,7 +199,7 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.ok(staysClosed);
   await highlight.click();
   await page.waitForSelector("#card.open");
-  assert.match(await page.locator("#card").innerText(), /Not checked yet/);
+  assert.match(await page.locator("#card").innerText(), /Can't verify/);
   await page.keyboard.press("Escape");
   await page.locator("#openSources").click();
   await page.waitForSelector("#sourcesView:visible");
@@ -226,7 +227,13 @@ test("the same reader shows citations alone or alongside code", async t => {
   assert.match(await page.locator("#coverage").innerText(),/Code review incomplete.*Citation review incomplete/);
   assert.deepEqual(await page.locator(".ptab").allTextContents(), ["Text","Sources 1","Code"]);
   const before=await positions(page);
-  await page.locator("#code").click();
+  assert.ok(await page.locator("#citations").isChecked());
+  assert.ok(await page.locator("#code").isChecked());
+  assert.equal(await page.locator(".marker").count(),1);
+  await page.locator("#code").uncheck();
+  assert.equal(await page.locator(".marker").count(),0);
+  assert.deepEqual(await positions(page),before);
+  await page.locator("#code").check();
   assert.deepEqual(await positions(page),before);
   assert.equal(await page.locator("article math mfrac").count(),1);
   assert.equal(await page.locator(".marker").count(),1);
@@ -264,10 +271,25 @@ test("the same reader shows citations alone or alongside code", async t => {
   await page.locator("#openResults").click();
   assert.ok(await page.locator("#needBand").isVisible());
   assert.ok(await page.locator("#code").isChecked());
+  data.claims[1].code_exclusion="A reported peak needs measurements.";
+  data.claims[1].needs_results=true;
+  writeFileSync(map,JSON.stringify(data));
+  const scoped=JSON.parse(review().stdout).coverage;
+  assert.equal(scoped.code.missing,0);
+  assert.equal(scoped.needs_results,1);
+  await page.reload();
+  await page.locator("#code").check();
+  assert.match(await page.locator("#coverage").innerText(),/1 passage.*underlying data/);
+  assert.equal(await page.locator(".marker").count(),1);
+  assert.equal(await highlight.count(),1);
+  await page.locator("#code").uncheck();
+  assert.doesNotMatch(await page.locator("#coverage").innerText(),/underlying data/);
   data.references_hash="changed";
   writeFileSync(map,JSON.stringify(data));
   assert.match(review().stderr,/Incomplete review/);
   await page.reload();
+  assert.ok(await page.locator("#code").isChecked());
+  assert.ok(!await page.locator("#changes").isChecked());
   await page.getByRole("checkbox",{name:"Compare versions"}).check();
   assert.match(await page.locator("article").innerText(),/bibliography changed/);
   assert.deepEqual(errors,[]);
@@ -417,4 +439,148 @@ test("browse reviewed files, filter findings and open matching source lines", as
   assert.equal(await panel.locator("pre .lineNumber").innerText(),"1");
   assert.equal(await panel.locator("a").count(),0);
   assert.deepEqual(errors,[]);
+});
+
+test("abstract and missing sources get distinct highlights, cards and filters", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "citation-status-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const paper = join(dir, "claims.md");
+  const file = name => join(dir, name);
+  const study = "Lee (2020) studied waves.";
+  const other = "Ray (2021) measured waves.";
+  writeFileSync(paper, "## Waves\n\n" + study + "\n\n" + other);
+  const run = (...args) => {
+    const result = spawnSync("python3", ["athetize/scripts/pl.py", ...args, "--work", dir], {encoding:"utf8"});
+    assert.equal(result.status, 0, result.stderr);
+  };
+  run("ingest", paper);
+  writeFileSync(file("refs.json"), JSON.stringify([{id:"1",raw:"Lee"}, {id:"2",raw:"Ray"}]));
+  writeFileSync(file("claims.json"), JSON.stringify([
+    {id:"c1",para:"p2",text:study,cites:["1"]}, {id:"c2",para:"p3",text:other,cites:["2"]},
+  ]));
+  writeFileSync(file("abstract.txt"), "We studied waves.");
+  writeFileSync(file("manifest.json"), JSON.stringify({refs:{
+    "1":{status:"abstract_only", evidence_level:"abstract",evidence_file:"abstract.txt"},
+    "2":{status:"missing",evidence_level:"none"},
+  }}));
+  writeFileSync(file("verdicts.json"), JSON.stringify({items:["1","2"].map(id=>({
+    claim_id:"c"+id,ref_id:id,verdict:"partially_supported",confidence:0.8,
+    evidence_level:id==="1"?"abstract":"full_text",analysis:"The summary describes waves.",
+  }))}));
+  run("build");
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: {width: 390, height: 844} });
+  page.setDefaultTimeout(4000);
+  await page.goto(pathToFileURL(file("report.html")).href);
+  const abstract = page.locator(".claim.v-abstract_only");
+  const missing = page.locator(".claim.v-unverifiable");
+  assert.equal(await page.locator(".chip.g-part b").innerText(), "0");
+  assert.equal(await page.locator(".chip.g-prov b").innerText(), "1");
+  assert.equal(await page.locator(".chip.g-unv b").innerText(), "1");
+  assert.match(await abstract.evaluate(e=>getComputedStyle(e).backgroundImage), /repeating-linear-gradient/);
+  assert.equal(await missing.evaluate(e=>getComputedStyle(e).borderBottomStyle), "dotted");
+  for(const [marker,label] of [[abstract,"Abstract only"],[missing,"Can't verify"]]){
+    await marker.click();
+    assert.equal(await page.locator("#card.open .badge").innerText(),label);
+    assert.doesNotMatch(await page.locator("#card").innerText(), /Partly supported|confidence/);
+    await page.keyboard.press("Escape");
+  }
+  await page.locator(".chip.g-prov").click();
+  assert.equal(await page.locator(".claim.dim").innerText(),other);
+});
+
+test("exporting Word adds a working download to the combined report", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "word-download-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const paper = join(dir, "Study #1.docx");
+  const output = join(dir, "report.html");
+  const map = join(dir, "review.json");
+  writeFileSync(paper, readFileSync("examples/bananas/banana_sample.docx"));
+  const run = (...args) => spawnSync("python3", ["athetize/scripts/pl.py", ...args], {encoding:"utf8"});
+  const ingest = run("ingest", paper, "--work", dir);
+  assert.equal(ingest.status, 0, ingest.stderr);
+  const claim = "Bananas are a staple food and a major traded fruit.";
+  writeFileSync(join(dir, "refs.json"), "[]");
+  writeFileSync(join(dir, "claims.json"), JSON.stringify([{
+    id:"c1", para:"p5", text:claim, type:"empirical", cites:[],
+  }]));
+  writeFileSync(join(dir, "suggestions.json"), JSON.stringify([{
+    id:"s1", para:"p5", claim_id:"c1", kind:"rewrite", refs:[], original:claim,
+    suggested:"Bananas are a staple food.", rationale:"Qualify the trade claim.",
+  }]));
+  const inventory = run("inventory", paper, "--review", map);
+  assert.equal(inventory.status, 0, inventory.stderr);
+  const data = JSON.parse(readFileSync(map));
+  data.claims.find(c => c.text === claim).reviews = [{
+    type:"code", scope:"static", sources:[], reviewer:"Example", date:"2026-12-19",
+    verdict:"unverifiable", reason:"The calculation is missing.",
+    conditions:"Only the paper was supplied.", limitations:"No observations were supplied.",
+  }];
+  writeFileSync(map, JSON.stringify(data));
+  const result = run("review", paper, "--review", map, "--citations", dir,
+    "--report", join(dir, "audit.json"), "--html", output);
+  assert.match(result.stderr, /Incomplete review/);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const exported = run("export-docx", "--work", dir, "--checks", "both");
+  assert.equal(exported.status, 0, exported.stderr);
+  rmSync(join(dir, "Study #1_athetize_suggestions.docx"));
+  await page.goto(pathToFileURL(output).href);
+  const link = page.getByRole("link", {name:"Download Word"});
+  async function download(name, edits, code){
+    const [file] = await Promise.all([page.waitForEvent("download"), link.click()]);
+    assert.equal(file.suggestedFilename(), "Study #1-"+name+".docx");
+    const status = await page.locator("#wordStatus").innerText();
+    const cites = name.includes("citations");
+    const count = Number(edits) + Number(code) + Number(cites);
+    assert.ok(status.includes(count+" new comment"));
+    assert.ok(status.includes(Number(edits)+" suggested edit"));
+    assert.equal(status.includes("open Comments"), count > 0);
+    const inspect = spawnSync("python3", ["-c", `
+import sys, zipfile, json
+from defusedxml import ElementTree as ET
+with zipfile.ZipFile(sys.argv[1]) as z:
+    assert z.testzip() is None
+    body = ET.fromstring(z.read("word/document.xml"))
+    notes = ET.fromstring(z.read("word/comments.xml"))
+    text = "".join(notes.itertext())
+    assert len(notes) == len(body.findall(".//{*}commentReference"))
+    if not body.findall(".//{*}del"): assert "Bananas are a staple food and a major traded fruit." in "".join(
+        el.text or "" for el in body.iter() if el.tag.endswith(("}delText","}t")))
+    print(json.dumps(["Qualify the trade claim." in text, "Code Check" in text,
+                      bool(body.findall(".//{*}del")), "Citation Check" in text, len(notes)]))
+`, await file.path()], {encoding:"utf8"});
+    assert.equal(inspect.status, 0, inspect.stderr);
+    assert.deepEqual(JSON.parse(inspect.stdout), [edits,code,edits,cites,count]);
+  }
+  for (const width of [375, 1100]) {
+    await page.setViewportSize({width, height:740});
+    const box = await link.boundingBox();
+    const check = await page.locator("#citations").boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= width);
+    assert.ok(Math.abs(box.y+box.height/2-check.y-check.height/2)<1);
+    assert.ok(await page.locator("#citations").isChecked());
+    assert.ok(await page.locator("#code").isChecked());
+    await download("citations-and-code",true,true);
+    await page.locator("#code").uncheck();
+    await download("citations",true,false);
+    await page.locator("#code").check();
+    await page.locator("#citations").uncheck();
+    for (const tab of ["#openCode", "#openSources", "#openResults"]) {
+      await page.locator(tab).click();
+      assert.ok(await link.isVisible());
+    }
+    await download("code",false,true);
+    await page.locator("#code").uncheck();
+    assert.equal(await link.getAttribute("aria-disabled"),"true");
+    await page.reload();
+  }
+  await page.locator("#code").uncheck();
+  await page.locator("article .claim").first().click();
+  await page.getByRole("button",{name:"Included in Word export"}).click();
+  await page.keyboard.press("Escape");
+  await download("citations",false,false);
 });

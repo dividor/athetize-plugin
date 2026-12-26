@@ -528,7 +528,10 @@ class SourcesNeededTests(unittest.TestCase):
         # Claims: c1 cites 1, c2 cites 2, c3 cites 3, c4 cites nothing, c5 cites 4,
         # c6 cites 1 and 2.
         statuses = {"1": "full_text", "2": "abstract_only", "3": "missing", "4": "missing"}
-        jsave(w.p("manifest.json"), {"refs": {k: {"status": v} for k, v in statuses.items()}})
+        entries = {k: {"status": v} for k, v in statuses.items()}
+        w.p("abstract.txt").write_text("A summary of the sleep study.", encoding="utf-8")
+        entries["2"].update(evidence_level="abstract", evidence_file="abstract.txt")
+        jsave(w.p("manifest.json"), {"refs": entries})
 
     @staticmethod
     def _restore_home(value):
@@ -587,7 +590,7 @@ class SourcesNeededTests(unittest.TestCase):
             "2 have no text at all. 4 claims rely on at least one of them",
             md,
         )
-        self.assertIn("has only a provisional result: the full text is what settles it", md)
+        self.assertIn("marks those citations as Abstract only", md)
         self.assertNotIn("quickest", md)
         self.assertNotIn("partly checked", md)
 
@@ -598,7 +601,7 @@ class SourcesNeededTests(unittest.TestCase):
         self.assertEqual(res["summary"]["claims_relying"], 2)
         md = self.work.p("source_request.md").read_text("utf-8")
         self.assertIn("4 references: 2 have no text at all. 2 claims rely", md)
-        self.assertNotIn("provisional", md)
+        self.assertNotIn("Abstract only", md)
 
     def test_request_says_so_when_nothing_is_lacking(self):
         statuses = {k: {"status": "full_text"} for k in ("1", "2", "3", "4")}
@@ -743,7 +746,7 @@ class SourcesNeededTests(unittest.TestCase):
         self.assertIn('id="settingsBtn"', html)
         self.assertIn("'Citations '", html)
         self.assertNotIn("Cited for", html)
-        self.assertIn("Download Report</a>", html)
+        self.assertIn("Download Word</a>", html)
         self.assertNotIn("in the window that has opened", html)
         # opened as a file the page cannot take files: it says so, with nothing to copy and paste
         self.assertIn("was opened as a file, so it cannot take your papers", html)

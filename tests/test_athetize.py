@@ -379,6 +379,20 @@ class DocxNormalisedTextTests(unittest.TestCase):
     # an angstrom sign (U+212B) and an fi ligature (U+FB01), as Word files often hold them
     RAW = "The exobase sits near 4000 \u212b and the \ufb01t is good (Lee, 2020)."
 
+    def test_pdf_review_keeps_superscripts_distinct_from_baseline_numbers(self):
+        original = "The measured area is 10⁻² m²."
+        changed = "The estimated area is 10⁻² m²."
+        paper = {"source_file": "source.PDF", "paragraphs": [{"id": "p1", "text": original}]}
+        edit = {"id": "s1", "para": "p1", "original": original, "suggested": changed}
+        with tempfile.TemporaryDirectory() as folder:
+            src, out = Path(folder) / "input.docx", Path(folder) / "output.docx"
+            for text in (original, "The measured area is 10−2 m2."):
+                with self.subTest(text=text):
+                    _docx_with(src, f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>")
+                    result = pl_docx.apply(src, out, paper, [edit])
+                    self.assertEqual(result[0]["applied"], text == original)
+                    self.assertEqual(_accepted_text(out), changed if text == original else text)
+
     def _export(self, suggestions):
         d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, d, ignore_errors=True)
@@ -703,6 +717,7 @@ class FailingSourceTests(unittest.TestCase):
                             "analysis": "x",
                             "confidence": 0.9,
                             "evidence_level": "full_text",
+                            "readable": True,
                         }
                         for c, r, v in rows
                     ]
@@ -764,7 +779,7 @@ class ProvisionalResultTests(unittest.TestCase):
         self.assertEqual(basis("supported", mixed), "abstract")
         self.assertEqual(basis("unverifiable", [self._item("unverifiable", "none")]), "none")
 
-    def test_report_marks_only_judged_abstract_results_as_provisional(self):
+    def test_report_marks_all_abstract_results_as_abstract_only(self):
         with tempfile.TemporaryDirectory() as d:
             w = Work(d)
             jsave(w.p("paper.json"), pl_ingest.ingest(FIX / "paper.md"))
@@ -794,14 +809,14 @@ class ProvisionalResultTests(unittest.TestCase):
             by_id = {c["id"]: c for c in pl_core.build_data(w)["claims"]}
             self.assertEqual(
                 [(by_id[c]["evidence_basis"], by_id[c]["provisional"]) for c in ("c1", "c2", "c3")],
-                [("full_text", False), ("abstract", True), ("abstract", False)],
+                [("full_text", False), ("abstract", True), ("abstract", True)],
             )
             with contextlib.redirect_stdout(io.StringIO()) as buf:
                 pl.cmd_build(argparse.Namespace(work=str(w.root), out=None))
-            self.assertIn("Provisional: 1 result rests on an abstract only.", buf.getvalue())
+            self.assertIn("Abstract only: 2 claims need full text.", buf.getvalue())
             html = w.p("report.html").read_text("utf-8")
             self.assertIn('id="provLine"', html)
-            self.assertIn("this result is provisional until the full text is added", html)
+            self.assertIn("Striped highlights mean", html)
 
 
 class OutdatedSuggestionTests(unittest.TestCase):
@@ -969,8 +984,8 @@ class PipelineTests(unittest.TestCase):
             ref,
             {},
         )
-        self.assertEqual(v["verdict"], "unverifiable")
-        self.assertIn("abstract_cannot_refute", v["flags"])
+        self.assertEqual(v["verdict"], "abstract_only")
+        self.assertIn("abstract_only", v["flags"])
 
     def test_08_build_data_and_report(self):
         self._write_simulated()

@@ -14,6 +14,9 @@ from pl_cmd_setup import out
 from pl_cmd_sources import _needs_rows
 from pl_core import Work, jsave
 from pl_identify import _ref_title, _ref_year
+from pl_report import refresh_word_download
+from pl_suggest import citation_notes, report_notes
+from pl_word_code import selected_checks
 
 
 def _request_links(ref: dict, e: dict, proxy: str) -> list[tuple[str, str]]:
@@ -71,10 +74,7 @@ def _request_overview(summary: dict) -> str:
         "The list is ordered by how many claims depend on each work, so the first few matter most."
     )
     if summary["abstract_only"]:
-        text += (
-            " A claim checked against an abstract alone has only a provisional result: "
-            "the full text is what settles it."
-        )
+        text += " Athetize marks those citations as Abstract only until the full text is available."
     return text
 
 
@@ -170,12 +170,9 @@ def cmd_build(args):
     print(f"Wrote {path} ({path.stat().st_size // 1024} KB)")
     provisional = sum(1 for c in data["claims"] if c["provisional"])
     if provisional:
-        print(
-            f"Provisional: {_plural(provisional, 'result rests', 'results rest')} on an abstract "
-            "only. The full text is what settles them."
-        )
+        print(f"Abstract only: {_plural(provisional, 'claim needs', 'claims need')} full text.")
     else:
-        print("Provisional: none. No result rests on an abstract only.")
+        print("Abstract only: none.")
     for p in data["problems"]:
         print("warning:", p)
 
@@ -249,19 +246,55 @@ def cmd_export_docx(args):
             "Warning: this .docx differs from the one that was checked; "
             "unmatched paragraphs will be skipped."
         )
-    sugs = _chosen_suggestions(work, args.only, args.exclude)
+    try:
+        citations, code_notes = selected_checks(work, paper, getattr(args, "checks", None))
+    except (ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(f"Cannot export code comments. {exc}") from exc
+    sugs = _chosen_suggestions(work, args.only, args.exclude) if citations else []
     outp = Path(args.out) if args.out else work.p(pl_core.word_export_name(paper, src.name))
-    notes = {} if args.no_notes else pl_core.suggestion_notes(work)
-    res = pl_docx.apply(src, outp, paper, sugs, author=args.author, notes=notes)
+    library = pl_core.build_data(work) if citations and not args.no_notes else None
+    notes = report_notes(library, separate_assessments=True) if library and sugs else {}
+    assessments = citation_notes(library) if library else []
+    if args.no_notes:
+        code_notes = []
+    try:
+        res = pl_docx.apply(
+            src,
+            outp,
+            paper,
+            sugs,
+            author=args.author,
+            notes=notes,
+            passage_notes=assessments + code_notes,
+        )
+    except ValueError as exc:
+        raise SystemExit(f"Cannot export Word copy. {exc}") from exc
+    _describe_word_export(outp, res, args.author, notes, assessments, code_notes)
+    report = work.p("report.html")
+    if report.exists() and outp.resolve() == work.p(pl_core.word_export_name(paper)):
+        try:
+            refresh_word_download(work, src, args.author)
+        except ValueError as exc:
+            raise SystemExit(
+                f"Word copy saved, but report.html could not be updated. {exc}"
+            ) from exc
+        print("Updated report.html. Download Word now uses the checks selected in the report.")
+
+
+def _describe_word_export(outp, res, author, notes, assessments, code_notes):
+    """Report each type of comment separately from tracked edits."""
     ok = [r for r in res if r["applied"]]
     print(
         f"Wrote {outp}: {len(ok)} of {len(res)} suggestions applied as tracked changes"
-        + ("" if args.no_notes else ", each with a comment explaining why")
-        + f" (author: {args.author})."
+        + (", each with a comment explaining why" if notes and ok else "")
+        + f" (author: {author})."
     )
+    if assessments:
+        pairs = sum(note.findings for note in assessments)
+        print(f"Added {len(assessments)} citation comments covering {pairs} source checks.")
+    if code_notes:
+        count = sum(note.findings for note in code_notes)
+        print(f"Added {len(code_notes)} code comments covering {count} findings.")
     for r in res:
         if not r["applied"]:
             print(f"  skipped {r['id']}: {r['reason']}")
-    if not args.out and work.p("report.html").exists():
-        pl_core.build_report(work)
-        print("Updated report.html so its Word report button offers this file.")

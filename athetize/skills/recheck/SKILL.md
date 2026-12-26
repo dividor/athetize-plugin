@@ -35,7 +35,7 @@ Helper: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pl.py"` (fallback `<skill base d
 7. If W contains a code review map, preserve both checks. Follow check-code with
    that map and the original repositories. For a changed manuscript first use
    check-changes. Rebuild with `PL review PAPER --review W/review.json --repo NAME=DIR --citations W --report W/audit.json --html W/report.html`.
-   For citations alone run `PL build --work W`. If the paper is a .docx, also run `PL export-docx --work W` so the Word copy matches the report. Send `report.html`, plus the Word file when there is one, with SendUserFile.
+   For citations alone run `PL build --work W`. If the paper is a .docx, also run `PL export-docx --work W` so the Word copy matches the report. For a reviewed PDF with a matching Word copy, supply `--paper FILE.docx`. Verify **Download Word** in the reopened local report. Use the new `audit.json` for code comments and check the printed counts. For a citation-only recheck specify `--checks citations`. Send `report.html`, plus the Word file when there is one, with SendUserFile.
 8. Tell the user what changed since the last report in two or three sentences, using only figures the scripts printed, and list the references that still need a source. If any remain, run `PL request-sources --work W` again so the list of missing sources matches, then ask how they want to add them with the question in step 6 of the `check-paper` skill; if a browser is connected, also offer the `fetch-sources` skill. When the person says they saved files into a folder, run `request-sources` step 3 to import them.
 
 ## A new draft of a paper that was already checked

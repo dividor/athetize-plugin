@@ -14,7 +14,8 @@ from pl_compare import compare
 from pl_evidence import Repository, inspect_source
 from pl_manuscript import Paper, digest, read_paper
 from pl_overlay_citations import add_citations
-from pl_report import build_data, safe_json_for_html
+from pl_report import attach_word_download, build_data, safe_json_for_html
+from pl_scope import apply_scope, code_coverage, inventory
 from pl_text import sha256_file
 from pl_validate import validate_review
 from pl_workspace import Work, jsave
@@ -95,26 +96,8 @@ def _combine_equations(reviews: list[dict]) -> list[dict]:
     return combined
 
 
-def _code_status(row: dict) -> str:
-    if {"code", "math"}.intersection(row.get("pending", [])):
-        return "missing"
-    if row.get("code_exclusion"):
-        return "excluded"
-    checks = [r for r in row["reviews"] if r["type"] in {"code", "math"}]
-    if not checks or any(r["state"] != "current" for r in checks):
-        return "missing"
-    if any(r["verdict"] in {"unverifiable", "requires_runtime"} for r in checks):
-        return "open"
-    return "assessed"
-
-
 def _coverage(rows: list[dict], citations: Path | None, check_code: bool) -> dict:
-    result = {}
-    if check_code:
-        for row in rows:
-            row["code_status"] = _code_status(row)
-        counts = Counter(r["code_status"] for r in rows)
-        result["code"] = {key: counts[key] for key in ("assessed", "open", "excluded", "missing")}
+    result = code_coverage(rows) if check_code else {}
     if citations:
         markers = coverage(Work(citations))
         pairs = [
@@ -181,14 +164,22 @@ def _check_completion(summary: dict) -> None:
         raise SystemExit("Review unresolved items in the report.")
 
 
+def _checks_code(args: argparse.Namespace, data: dict, totals: dict) -> bool:
+    return bool(
+        args.repo
+        or not args.citations
+        or {"code", "math"} & totals.keys()
+        or any("code_exclusion" in c or "code_check" in c for c in data["claims"])
+    )
+
+
 def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) -> None:
     rows, removed = compare(data["claims"], paper.items, sources)
     references = None
     if args.citations:
         references, verified = add_citations(Work(args.citations), args.paper, rows)
     totals = _review_totals(rows)
-    check_code = bool(args.repo or not args.citations or {"code", "math"} & totals.keys())
-    coverage_counts = _coverage(rows, args.citations, check_code)
+    coverage_counts = _coverage(rows, args.citations, _checks_code(args, data, totals))
     for row in rows:
         row["issues"] = _problems(row)
     references_changed = data["references_hash"] != digest("\n".join(paper.references))
@@ -208,12 +199,12 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
         changed=sum(bool(r["changes"]) for r in rows),
         unresolved=sum(bool(r["issues"]) for r in rows) + len(removed) + int(references_changed),
     )
+    paper_hash = sha256_file(args.paper)
     report = dict(
         summary=summary,
         paper=args.paper.name,
-        paper_url=(
-            data.get("link_base", "") if data.get("paper_hash") == sha256_file(args.paper) else ""
-        ),
+        paper_hash=paper_hash,
+        paper_url=(data.get("link_base", "") if data.get("paper_hash") == paper_hash else ""),
         rows=rows,
         removed=removed,
         sources=sources,
@@ -226,6 +217,10 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
             library = build_data(Work(args.citations), verified_items=verified)
             del library["meta"]["generated"]
             report["library"] = library
+        if args.html.parent.resolve() == args.report.parent.resolve():
+            workspace = Work(args.html.parent)
+            if workspace.p("paper.json").is_file() and workspace.p("manuscript.docx").is_file():
+                attach_word_download(report, workspace)
         args.html.write_text(_page(paper, report), "utf-8")
     print(json.dumps(summary))
     _check_completion(summary)
@@ -259,8 +254,9 @@ def _refresh(data: dict, paper: Paper, sources: dict, out: Path) -> None:
             if r["state"] == "current"
         ]
         item["id"] = row["id"]
-        if "code_exclusion" in row:
-            item["code_exclusion"] = row["code_exclusion"]
+        for key in ("code_exclusion", "needs_results", "code_check"):
+            if key in row:
+                item[key] = row[key]
         pending = set(row.get("pending", []))
         pending.update(r["type"] for r in row["reviews"] if r["state"] == "stale")
         if pending:
@@ -277,7 +273,27 @@ def _refresh(data: dict, paper: Paper, sources: dict, out: Path) -> None:
     print(json.dumps(dict(carried=carried, removed=len(removed), passages=len(rows))))
 
 
+def _scope(args: argparse.Namespace) -> None:
+    data = json.loads(args.review.read_text("utf-8"), object_pairs_hook=_unique)
+    validate_review(data)
+    if not args.decisions and not args.out:
+        print(json.dumps(inventory(data), ensure_ascii=False))
+        return
+    if not args.decisions or not args.out:
+        raise ValueError("Supply --decisions and --out together")
+    _output(args.out, ".json", [args.review.resolve(), args.decisions.resolve()])
+    if args.out.exists():
+        raise ValueError("Choose a new review file to preserve earlier judgments")
+    plan = json.loads(args.decisions.read_text("utf-8"), object_pairs_hook=_unique)
+    summary = apply_scope(data, plan)
+    jsave(args.out, data)
+    print(json.dumps(summary))
+
+
 def _run(args: argparse.Namespace) -> None:
+    if args.action == "scope-code":
+        _scope(args)
+        return
     inputs = [args.paper.resolve()]
     if args.action == "inventory":
         _output(args.review, ".json", inputs)
@@ -338,6 +354,11 @@ def run(args: argparse.Namespace) -> None:
 
 
 def commands(sub) -> None:
+    scope = sub.add_parser("scope-code")
+    scope.set_defaults(fn=run, action="scope-code")
+    scope.add_argument("--review", required=True, type=Path)
+    scope.add_argument("--decisions", type=Path)
+    scope.add_argument("--out", type=Path)
     for name in ("inventory", "record", "review", "refresh"):
         parser = sub.add_parser(name)
         parser.set_defaults(fn=run, action=name, target=[])

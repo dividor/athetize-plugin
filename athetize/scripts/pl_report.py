@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+import tempfile
 import time
 import urllib.parse
 import zipfile
@@ -18,7 +19,7 @@ import pl_pdf_display
 import pl_text
 from pl_docx_read import PICTURE_TYPES
 from pl_manuscript import display_equations
-from pl_verify import _evidence_text
+from pl_verify import _evidence_text, citation_entries, current_result
 from pl_workspace import Work, jload
 
 # Order used to pick one verdict for a claim that cites several sources (best first).
@@ -33,8 +34,6 @@ RANK = [
 
 # Verdicts that mean a cited source does not back the claim.
 FAILING = ("unsupported", "contradicted")
-# Verdicts that say something about the claim, as opposed to "could not be checked".
-JUDGED = ("supported", "partially_supported", "overstated", "unsupported", "contradicted")
 
 
 def evidence_basis(verdict: str, items: list[dict]) -> str:
@@ -43,6 +42,8 @@ def evidence_basis(verdict: str, items: list[dict]) -> str:
     Looks at the sources that gave the claim its verdict. One of them read in full is
     enough; an abstract alone is partial text, and the full paper is what settles it.
     """
+    if verdict == "abstract_only":
+        return "abstract"
     levels = {i["evidence_level"] for i in items if i["verdict"] == verdict}
     if "full_text" in levels:
         return "full_text"
@@ -50,6 +51,7 @@ def evidence_basis(verdict: str, items: list[dict]) -> str:
 
 
 VERDICT_LABEL = {
+    "abstract_only": "Abstract only",
     "supported": "Supported",
     "partially_supported": "Partly supported",
     "overstated": "Overstated",
@@ -65,6 +67,7 @@ KIND_LABEL = {
     "reference": "Reference list fix",
 }
 VERDICT_COLOR = {
+    "abstract_only": "6B7280",
     "supported": "1E7B4F",
     "partially_supported": "B26B00",
     "overstated": "B26B00",
@@ -98,6 +101,8 @@ def aggregate(item_verdicts: list[str]) -> str:
     if not item_verdicts:
         return "pending"
     s = set(item_verdicts)
+    if "abstract_only" in s:
+        return "abstract_only"
     if "supported" in s and "contradicted" in s:
         return "partially_supported"
     for v in RANK:
@@ -188,8 +193,8 @@ def _excerpts(src: _Sources, v: dict | None, rid: str, entry: dict) -> list[dict
 
 def _item_quote(v: dict | None):
     """The quote shown for one source: the text found in the source, else the verifier's quote."""
-    if v is None:
-        return ""  # not checked yet
+    if v is None or v["verdict"] in {"abstract_only", "unverifiable"}:
+        return ""
     return (v.get("evidence") or {}).get("text") or v.get("evidence_quote")
 
 
@@ -198,6 +203,17 @@ def _claim_item(src: _Sources, claim_id: str, rid: str) -> dict:
     v = next((x for x in src.verdicts.get(claim_id, []) if x["ref_id"] == rid), None)
     entry = src.manifest.get(rid, {})
     ref = src.refs.get(rid, {})
+    if v is None and entry.get("evidence_level") in {"none", "abstract"}:
+        v = dict(
+            claim_id=claim_id,
+            ref_id=rid,
+            verdict="pending",
+            evidence_level=entry["evidence_level"],
+            confidence=None,
+            analysis="The full text is needed to check this citation.",
+        )
+    if v:
+        v = current_result(v, entry)
     return {
         "ref_id": rid,
         "citation": entry.get("citation") or ref.get("raw", rid),
@@ -222,14 +238,14 @@ def _claim_item(src: _Sources, claim_id: str, rid: str) -> dict:
 
 def _claim_verdict(cites: list, items: list[dict]) -> str:
     """One verdict for a claim: "uncited", "pending", or the combined verdict of its sources."""
-    verdict = (
-        "uncited"
-        if not cites
-        else aggregate([i["verdict"] for i in items if i["verdict"] != "pending"])
-    )
-    if cites and all(i["verdict"] == "pending" for i in items):
-        verdict = "pending"
-    return verdict
+    if any(
+        set(i["flags"]) & {"no_source", "unreadable", "readability_pending", "quote_not_found"}
+        for i in items
+    ):
+        return "unverifiable"
+    if not cites:
+        return "uncited"
+    return aggregate([i["verdict"] for i in items if i["verdict"] != "pending"])
 
 
 def _report_claim(src: _Sources, c: dict, para: dict, span: tuple[int, int]) -> dict:
@@ -254,8 +270,7 @@ def _report_claim(src: _Sources, c: dict, para: dict, span: tuple[int, int]) -> 
         "cites": cites,
         "verdict": verdict,
         "evidence_basis": basis,
-        # a result reached from an abstract alone stands only until the full text is read
-        "provisional": verdict in JUDGED and basis == "abstract",
+        "provisional": verdict == "abstract_only",
         # sources that do not back the claim, kept visible when another source does better
         "failing_refs": [i["ref_id"] for i in items if i["verdict"] in FAILING],
         "items": items,
@@ -383,6 +398,7 @@ _WHY_PATTERNS = (
         r"unpaywall skipped",
         "open-access copies were not looked up on Unpaywall (no contact email set)",
     ),
+    (r"No readable text|could not read", "the source text could not be read"),
     (r"HTTP 40[13] for (\S+)", "{0} refused an automatic download"),
     (r"HTTP 404 for (\S+)", "{0} had no such page"),
     (r"HTTP 429 for (\S+)", "{0} was too busy to answer"),
@@ -412,7 +428,7 @@ def missing_reasons(entry: dict) -> list[str]:
                 if text not in reasons:
                     reasons.append(text)
                 break
-    if not entry.get("oa_urls"):
+    if not entry.get("oa_urls") and not entry.get("unreadable"):
         reasons.insert(0, "no open-access copy is listed for it")
     return reasons[:4]
 
@@ -510,7 +526,7 @@ def build_data(
     """Everything the report page shows, as one JSON-ready dict."""
     paper = work.paper()
     refs = {r["id"]: r for r in work.refs()}
-    manifest = work.manifest().get("refs", {})
+    manifest = citation_entries(work)
     verdicts: dict[str, list[dict]] = {}
     items = work.verdicts().get("items", []) if verified_items is None else verified_items
     for i in items:
@@ -577,17 +593,83 @@ def safe_json_for_html(obj) -> str:
     )
 
 
-def build_report(work: Work, out: Path | None = None) -> Path:
+def has_code_report(path: Path) -> bool:
+    """A combined or code-only report must be refreshed with review."""
+    if not path.exists():
+        return False
+    with path.open("rb") as previous:
+        return b"data-code-review" in previous.read(120)
+
+
+def attach_word_download(
+    data: dict, work: Work, src: Path | None = None, author: str = "Athetize"
+) -> None:
+    """Build the selection model from the manuscript and the exact findings on the page."""
+    from pl_suggest import citation_notes, report_notes
+    from pl_word_code import report_code_notes
+
+    paper = work.paper()
+    if src is None:
+        src = work.p("manuscript.docx")
+        if not src.is_file() or Path(paper["source_file"]).suffix.lower() != ".docx":
+            return
+        if pl_text.sha256_file(src) != paper["sha256"]:
+            raise ValueError("The saved Word manuscript has changed since ingest.")
+    review = "summary" in data
+    if review and data["paper_hash"] != paper["sha256"]:
+        raise ValueError("Run review again for this manuscript before linking the Word copy.")
+    library = data.get("library") if review else data
+    suggestions = library["suggestions"] if library else []
+    notes = report_notes(library, separate_assessments=True) if library else {}
+    assessments = citation_notes(library) if library else []
+    code = report_code_notes(paper, data) if review else []
+    data["word"] = pl_docx.download_parts(
+        src, paper, suggestions, author, notes, assessments + code
+    )
+    data["word"]["stem"] = Path(paper["source_file"]).stem
+
+
+def refresh_word_download(work: Work, src: Path, author: str) -> None:
+    """Preserve the reviewed manuscript and evidence when Word is exported after review."""
+    path = work.p("report.html")
+    if not has_code_report(path):
+        build_report(work, word_source=src, author=author)
+        return
+    # A citation build cannot reproduce code evidence. Update only the saved review data.
+    before, marker, rest = path.read_text("utf-8").rpartition("\nvar payload = ")
+    if not marker or 'id="wordStatus" data-checks' not in before:
+        raise ValueError("Run review again with this plugin to enable selectable Word downloads.")
+    review, end = json.JSONDecoder().raw_decode(rest)
+    if not isinstance(review, dict) or review.get("paper_hash") != work.paper()["sha256"]:
+        raise ValueError("Run review again for this manuscript before linking the Word copy.")
+    if "library" in review:
+        review["library"]["meta"]["word_export"] = word_export_name(work.paper())
+    attach_word_download(review, work, src, author)
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        updated = Path(folder) / path.name
+        updated.write_text(before + marker + safe_json_for_html(review) + rest[end:], "utf-8")
+        updated.replace(path)
+
+
+def build_report(
+    work: Work,
+    out: Path | None = None,
+    *,
+    word_source: Path | None = None,
+    author: str = "Athetize",
+) -> Path:
     """Write the HTML report (the template with the report data put in) and return its path."""
     out = out or work.p("report.html")
-    if out.exists():
-        with out.open("rb") as previous:
-            if b"data-code-review" in previous.read(120):
-                raise ValueError("Use review with --citations to preserve code findings.")
+    if has_code_report(out):
+        raise ValueError("Use review with --citations to preserve code findings.")
     template = (Path(__file__).resolve().parent.parent / "templates" / "report.html").read_text(
         "utf-8"
     )
     data = build_data(work)
+    if out.parent.resolve() != work.root:
+        data["meta"]["word_export"] = None
+    else:
+        attach_word_download(data, work, word_source, author)
     html = template.replace("/*__ATHETIZE_DATA__*/null", safe_json_for_html(data))
     if Path(data["meta"]["source_file"]).suffix.lower() in {".md", ".markdown"}:
         formulas = [

@@ -18,7 +18,6 @@ import unicodedata
 from pathlib import Path
 
 import pl_docx_package
-import pl_text
 from pl_docx_comments import (
     _BAD_XML,
     _anchor_comment,
@@ -28,6 +27,7 @@ from pl_docx_comments import (
     first_free_comment_id,
 )
 from pl_docx_package import CT_COMMENTS, REL_COMMENTS, W14, W_NS, XML_SPACE, W
+from pl_word_code import PassageNote
 
 __all__ = [
     "CT_COMMENTS",
@@ -79,11 +79,6 @@ def _para_text(p) -> str:
         elif el.tag in (W + "tab", W + "br", W + "cr"):
             parts.append(" ")
     return re.sub(r"\s+", " ", "".join(parts)).strip()
-
-
-def _stored_text(p) -> str:
-    """The paragraph's text as ingest stores it, for telling whether it is the same one."""
-    return pl_text.clean_extracted(_para_text(p)).replace("\n", " ")
 
 
 def _split_run(r, content) -> None:
@@ -147,10 +142,11 @@ def _clusters(raw: str):
         i = j
 
 
-def _norm_with_map(raw: str):
+def _norm_with_map(raw: str, source_ext: str = ".docx"):
     """The paragraph text as it is stored at ingest, with where each character came from.
 
-    Ingest normalises text (NFKC, soft hyphens dropped, runs of spaces collapsed), so the
+    PDF ingest preserves scientific notation, including superscripts and subscripts.
+    Word ingest normalises text (NFKC, soft hyphens dropped, runs of spaces collapsed), so the
     stored text can differ from Word's: an angstrom sign becomes a capital A with a ring, a
     ligature becomes two letters. Returns that text and, for each of its characters, the
     (start, end) of the raw characters it stands for; a ligature's letters share one span.
@@ -158,7 +154,10 @@ def _norm_with_map(raw: str):
     out, spans = [], []
     prev_space = True
     for start, end in _clusters(raw):
-        for ch in unicodedata.normalize("NFKC", raw[start:end]).replace("\u00ad", ""):
+        cluster = raw[start:end]
+        if source_ext != ".pdf":
+            cluster = unicodedata.normalize("NFKC", cluster).replace("\u00ad", "")
+        for ch in cluster:
             if ch.isspace():
                 if prev_space:
                     continue
@@ -356,7 +355,9 @@ def _delete_paragraph_mark(p, author, date, ids, etree):
                 ppr.remove(rpr)
                 ppr.insert(ppr.index(el), rpr)
                 break
-    rpr.insert(0, _change_el("del", author, date, ids, etree))
+    mark = _change_el("del", author, date, ids, etree)
+    rpr.insert(0, mark)
+    return mark
 
 
 _TOK = re.compile(r"\s+|\w+(?:[’'-]\w+)*|[^\w\s]")
@@ -407,6 +408,7 @@ class _Job:
         self.next_cid = next_cid
         self.added_comments = 0
         self.results: list[dict] = []
+        self.choices: dict = {}
 
 
 def _not_applied(s: dict, reason: str) -> dict:
@@ -445,12 +447,15 @@ def _locate(items: list[dict], norm: str, results: list[dict]) -> list:
     return located
 
 
-def _add_comment(job: _Job, p, made: list, paragraphs: list) -> None:
+def _add_comment(job: _Job, p, made: list, paragraphs: list, choice: str | dict) -> None:
     """Anchor a new comment with the given paragraphs on the change elements just made."""
     cid = str(job.next_cid)
     job.next_cid += 1
-    _anchor_comment(p, made, cid, job.etree)
-    job.croot.append(_comment_el(cid, job.author, job.date, paragraphs, job.etree))
+    anchors = _anchor_comment(p, made, cid, job.etree)
+    comment = _comment_el(cid, job.author, job.date, paragraphs, job.etree)
+    job.croot.append(comment)
+    for node in [*anchors, comment]:
+        job.choices[node] = choice
     job.added_comments += 1
 
 
@@ -467,9 +472,11 @@ def _apply_one(job: _Job, p, start: int, orig: str, s: dict, text: tuple) -> Non
         raw_a, raw_b, rep = _raw_range(spans, norm, start + a, start + b, rep)
         made += _edit(p, raw_a, raw_b, rep, job.author, job.date, job.ids, job.etree) or []
     if made and job.notes.get(s["id"]):
-        _add_comment(job, p, made, job.notes[s["id"]])
+        _add_comment(job, p, made, job.notes[s["id"]], s["id"])
     if not sug and orig == norm.strip():
-        _delete_paragraph_mark(p, job.author, job.date, job.ids, job.etree)
+        made.append(_delete_paragraph_mark(p, job.author, job.date, job.ids, job.etree))
+    for node in made:
+        job.choices[node] = s["id"]
 
 
 def _apply_located(job: _Job, p, located: list, text: tuple) -> None:
@@ -485,13 +492,44 @@ def _apply_located(job: _Job, p, located: list, text: tuple) -> None:
         last_start = start
 
 
-def _apply_paragraph(job: _Job, p, items: list[dict]) -> None:
-    """Locate every suggestion for paragraph p first, then apply them."""
+def _apply_paragraph(
+    job: _Job, p, items: list[dict], expected: str | None, source_ext: str
+) -> None:
+    """Check the paragraph and locate edits using the same character mapping."""
+    text = _norm_with_map(_raw_text(_segments(p)), source_ext) if p is not None else None
+    if text is None or text[0].strip() != expected:
+        job.results.extend(_not_applied(s, _PARAGRAPH_NOT_FOUND) for s in items)
+        return
     _split_multi_content_runs(p)
-    segs = _segments(p)
-    text = _norm_with_map(_raw_text(segs))
     located = _locate(items, text[0], job.results)
     _apply_located(job, p, located, text)
+
+
+def _passage_anchor(p, note: PassageNote, expected: str, source_ext: str) -> list:
+    """Split at the original passage boundaries before any tracked edits change offsets."""
+    if p is None:
+        raise ValueError(f"Missing Word paragraph {note.para} for a {note.layer} finding.")
+    norm, spans = _norm_with_map(_raw_text(_segments(p)), source_ext)
+    if norm.strip() != expected or not norm.startswith(note.text, note.offset):
+        raise ValueError(f"Word paragraph {note.para} differs from the {note.layer} review.")
+    _split_multi_content_runs(p)
+    start, end, _ = _raw_range(spans, norm, note.offset, note.offset + len(note.text), "")
+    _split_at(p, start)
+    _split_at(p, end)
+    runs = [run for run, _, a, b in _segments(p) if start <= a < b <= end]
+    if not runs:
+        raise ValueError(f"Cannot anchor the {note.layer} finding in {note.para}.")
+    return runs
+
+
+def _passage_comment(job: _Job, p, runs: list, note: PassageNote, links) -> None:
+    paragraphs = copy.deepcopy(note.paragraphs)
+    for line in paragraphs:
+        if isinstance(line, list):
+            for run in line:
+                if isinstance(run, dict) and run.get("href"):
+                    run["link_id"] = links.add(run["href"])
+    _add_comment(job, p, runs, paragraphs, {"layer": note.layer})
 
 
 def apply(
@@ -501,12 +539,24 @@ def apply(
     suggestions: list[dict],
     author: str = "Athetize",
     notes: dict | None = None,
+    passage_notes: list[PassageNote] | None = None,
 ) -> list[dict]:
     """Write a copy of src with each suggestion applied as tracked changes.
 
     notes maps a suggestion id to a list of paragraphs; each becomes a Word comment
-    anchored on that edit. Returns per-suggestion results.
+    anchored on that edit. Citation and code comments attach independently to reviewed passages.
+    Returns per-suggestion results.
     """
+    job, root, parts, links = _prepare(src, paper, suggestions, author, notes, passage_notes)
+    new_xml = pl_docx_package.to_bytes(root, job.etree)
+    extra = pl_docx_package.comment_parts(parts, job.croot, job.added_comments, job.etree)
+    if links.ids:
+        extra[pl_docx_package.COMMENT_RELS] = pl_docx_package.to_bytes(links.root, job.etree)
+    pl_docx_package.write_package(src, out, new_xml, extra)
+    return job.results
+
+
+def _prepare(src, paper, suggestions, author, notes, passage_notes):
     etree = _etree()
     notes = notes or {}
     parts = pl_docx_package.read_parts(src)
@@ -514,17 +564,40 @@ def apply(
     croot = comments_root(parts.comments, etree)
     next_cid = first_free_comment_id(root, croot)
     pid = _index_paragraphs(root)
+    source_ext = Path(paper.get("source_file", "")).suffix.lower()
     paper_text = {pp["id"]: pp["text"] for pp in paper.get("paragraphs", [])}
     ids = _Ids(root)
     date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     job = _Job(etree, croot, author, date, notes, ids, next_cid)
+    links = pl_docx_package.CommentLinks(parts, etree)
+    for note in passage_notes or []:
+        p = pid.get(note.para)
+        runs = _passage_anchor(p, note, paper_text[note.para], source_ext)
+        _passage_comment(job, p, runs, note, links)
     for para, items in _group_by_paragraph(suggestions).items():
-        p = pid.get(para)
-        if p is None or _stored_text(p) != paper_text.get(para):
-            job.results.extend(_not_applied(s, _PARAGRAPH_NOT_FOUND) for s in items)
-            continue
-        _apply_paragraph(job, p, items)
-    new_xml = pl_docx_package.to_bytes(root, etree)
-    extra = pl_docx_package.comment_parts(parts, croot, job.added_comments, etree)
-    pl_docx_package.write_package(src, out, new_xml, extra)
-    return job.results
+        _apply_paragraph(job, pid.get(para), items, paper_text.get(para), source_ext)
+    return job, root, parts, links
+
+
+def download_parts(src, paper, suggestions, author, notes, passage_notes) -> dict:
+    """Prepare selectable edits and comment anchors from the manuscript for offline export."""
+    job, root, parts, links = _prepare(src, paper, suggestions, author, notes, passage_notes)
+    code_link_ids = set(links.ids.values())
+    for rel in links.root:
+        if rel.get("Id") in code_link_ids:
+            job.choices[rel] = {"layer": "code"}
+    extra = pl_docx_package.comment_parts(parts, job.croot, job.added_comments, job.etree)
+    roots = {pl_docx_package.DOCUMENT_PART: root}
+    if job.added_comments:
+        del extra[pl_docx_package.COMMENTS_PART]
+        roots[pl_docx_package.COMMENTS_PART] = job.croot
+    if links.ids:
+        roots[pl_docx_package.COMMENT_RELS] = links.root
+    result = pl_docx_package.selectable_parts(src, roots, extra, job.choices, job.etree)
+    # Count only annotations created by this review. A suggestion may span many revisions.
+    result["comments"] = [key for node, key in job.choices.items() if node.tag == W + "comment"]
+    result["edits"] = sorted(
+        {key for node, key in job.choices.items() if node.tag in (W + "ins", W + "del")}
+    )
+    result["skipped"] = [r["id"] for r in job.results if not r["applied"]]
+    return result
