@@ -4,6 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.16] - 2026-12-26
+
+### Fixed
+- **Download Word** now creates a fresh document from the checks selected in the report. It respects excluded edits and preserves the manuscript’s existing comments and tracked changes.
+- The download link sits beside the checkboxes. After each export the report shows the number of new comments and suggested edits. Reports with this link include the Word manuscript, so review the file before sharing it.
+
 ## [0.9.15] - 2026-12-26
 
 ### Fixed

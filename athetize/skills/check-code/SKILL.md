@@ -119,7 +119,7 @@ Explain changed evidence separately from scientific errors. Reports disclose exc
 ## Word output
 
 After a code-only review of a Word manuscript, run `PL export-docx --work W --checks code`
-and deliver the Word file alongside the HTML. For a combined review follow check-paper
+and deliver the Word file alongside the HTML. For a PDF with a matching Word copy, add `--paper FILE.docx`. In the reopened report, select **Code Check** and verify **Download Word** includes the code comments. Explain that the HTML includes the Word manuscript and its metadata. For a combined review follow check-paper
 and export both checks once. Check the printed counts. Code findings are comments,
 including open questions. Do not invent edits from a difference in code. If the audit
 predates Word locations, run review again on the same revision before exporting.

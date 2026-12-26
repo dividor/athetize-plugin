@@ -355,7 +355,9 @@ def _delete_paragraph_mark(p, author, date, ids, etree):
                 ppr.remove(rpr)
                 ppr.insert(ppr.index(el), rpr)
                 break
-    rpr.insert(0, _change_el("del", author, date, ids, etree))
+    mark = _change_el("del", author, date, ids, etree)
+    rpr.insert(0, mark)
+    return mark
 
 
 _TOK = re.compile(r"\s+|\w+(?:[’'-]\w+)*|[^\w\s]")
@@ -406,6 +408,7 @@ class _Job:
         self.next_cid = next_cid
         self.added_comments = 0
         self.results: list[dict] = []
+        self.choices: dict = {}
 
 
 def _not_applied(s: dict, reason: str) -> dict:
@@ -444,12 +447,15 @@ def _locate(items: list[dict], norm: str, results: list[dict]) -> list:
     return located
 
 
-def _add_comment(job: _Job, p, made: list, paragraphs: list) -> None:
+def _add_comment(job: _Job, p, made: list, paragraphs: list, suggestion: str | None = None) -> None:
     """Anchor a new comment with the given paragraphs on the change elements just made."""
     cid = str(job.next_cid)
     job.next_cid += 1
-    _anchor_comment(p, made, cid, job.etree)
-    job.croot.append(_comment_el(cid, job.author, job.date, paragraphs, job.etree))
+    anchors = _anchor_comment(p, made, cid, job.etree)
+    comment = _comment_el(cid, job.author, job.date, paragraphs, job.etree)
+    job.croot.append(comment)
+    for node in [*anchors, comment]:
+        job.choices[node] = suggestion
     job.added_comments += 1
 
 
@@ -466,9 +472,11 @@ def _apply_one(job: _Job, p, start: int, orig: str, s: dict, text: tuple) -> Non
         raw_a, raw_b, rep = _raw_range(spans, norm, start + a, start + b, rep)
         made += _edit(p, raw_a, raw_b, rep, job.author, job.date, job.ids, job.etree) or []
     if made and job.notes.get(s["id"]):
-        _add_comment(job, p, made, job.notes[s["id"]])
+        _add_comment(job, p, made, job.notes[s["id"]], s["id"])
     if not sug and orig == norm.strip():
-        _delete_paragraph_mark(p, job.author, job.date, job.ids, job.etree)
+        made.append(_delete_paragraph_mark(p, job.author, job.date, job.ids, job.etree))
+    for node in made:
+        job.choices[node] = s["id"]
 
 
 def _apply_located(job: _Job, p, located: list, text: tuple) -> None:
@@ -539,6 +547,16 @@ def apply(
     anchored on that edit. Code comments attach independently to reviewed passages.
     Returns per-suggestion results.
     """
+    job, root, parts, links = _prepare(src, paper, suggestions, author, notes, code_notes)
+    new_xml = pl_docx_package.to_bytes(root, job.etree)
+    extra = pl_docx_package.comment_parts(parts, job.croot, job.added_comments, job.etree)
+    if links.ids:
+        extra[pl_docx_package.COMMENT_RELS] = pl_docx_package.to_bytes(links.root, job.etree)
+    pl_docx_package.write_package(src, out, new_xml, extra)
+    return job.results
+
+
+def _prepare(src, paper, suggestions, author, notes, code_notes):
     etree = _etree()
     notes = notes or {}
     parts = pl_docx_package.read_parts(src)
@@ -558,9 +576,28 @@ def apply(
         _code_comment(job, p, runs, note, links)
     for para, items in _group_by_paragraph(suggestions).items():
         _apply_paragraph(job, pid.get(para), items, paper_text.get(para), source_ext)
-    new_xml = pl_docx_package.to_bytes(root, etree)
-    extra = pl_docx_package.comment_parts(parts, croot, job.added_comments, etree)
+    return job, root, parts, links
+
+
+def download_parts(src, paper, suggestions, author, notes, code_notes) -> dict:
+    """Prepare selectable edits and comment anchors from the manuscript for offline export."""
+    job, root, parts, links = _prepare(src, paper, suggestions, author, notes, code_notes)
+    code_link_ids = set(links.ids.values())
+    for rel in links.root:
+        if rel.get("Id") in code_link_ids:
+            job.choices[rel] = None
+    extra = pl_docx_package.comment_parts(parts, job.croot, job.added_comments, job.etree)
+    roots = {pl_docx_package.DOCUMENT_PART: root}
+    if job.added_comments:
+        del extra[pl_docx_package.COMMENTS_PART]
+        roots[pl_docx_package.COMMENTS_PART] = job.croot
     if links.ids:
-        extra[pl_docx_package.COMMENT_RELS] = pl_docx_package.to_bytes(links.root, etree)
-    pl_docx_package.write_package(src, out, new_xml, extra)
-    return job.results
+        roots[pl_docx_package.COMMENT_RELS] = links.root
+    result = pl_docx_package.selectable_parts(src, roots, extra, job.choices, job.etree)
+    # Count only annotations created by this review. A suggestion may span many revisions.
+    result["comments"] = [key for node, key in job.choices.items() if node.tag == W + "comment"]
+    result["edits"] = sorted(
+        {key for node, key in job.choices.items() if node.tag in (W + "ins", W + "del")}
+    )
+    result["skipped"] = [r["id"] for r in job.results if not r["applied"]]
+    return result

@@ -14,7 +14,7 @@ from pl_compare import compare
 from pl_evidence import Repository, inspect_source
 from pl_manuscript import Paper, digest, read_paper
 from pl_overlay_citations import add_citations
-from pl_report import build_data, safe_json_for_html
+from pl_report import attach_word_download, build_data, safe_json_for_html
 from pl_text import sha256_file
 from pl_validate import validate_review
 from pl_workspace import Work, jsave
@@ -226,6 +226,10 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
             library = build_data(Work(args.citations), verified_items=verified)
             del library["meta"]["generated"]
             report["library"] = library
+        if args.html.parent.resolve() == args.report.parent.resolve():
+            workspace = Work(args.html.parent)
+            if workspace.p("paper.json").is_file() and workspace.p("manuscript.docx").is_file():
+                attach_word_download(report, workspace)
         args.html.write_text(_page(paper, report), "utf-8")
     print(json.dumps(summary))
     _check_completion(summary)

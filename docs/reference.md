@@ -87,7 +87,7 @@ manuscript.docx                      private copy of a Word manuscript (used for
 <paper>_athetize_suggestions.docx    tracked changes plus an explanatory comment on each
 sources/        the sources you supplied, filed by reference
 sources/_auto/  downloaded full text and abstracts
-report.html     open in any browser; Text and Sources tabs, plus Code when checked; Download Report gives the Word copy with suggested edits
+report.html     open in any browser; Text and Sources tabs, plus Code when checked; Download Word creates a .docx using the checked layers
 ```
 
 "Open local copy" links, and "Open at p. N" links on each evidence excerpt (which jump to that page of the PDF), appear only when `report.html` is opened from the check folder on your own computer (they point into `sources/`). Browsers do not let a web page open files on your computer. A hosted copy of the report never includes the source PDFs; its citation links go to the publisher or DOI instead.
@@ -103,7 +103,7 @@ A source you provide always wins over a downloaded one.
 
 ## Suggested edits
 
-`suggest-edits` adds, for each partly supported, overstated or contradicted claim, the smallest rewording that stays within the quoted evidence, plus factual reference-list fixes confirmed by Crossref or the source PDF (years, DOIs, missing volume and pages, leftover working notes, orphan fragments). Cards show each suggestion as a phrase-level diff with a copy button and an include/exclude toggle. `pl.py export-docx` writes a new copy of the Word manuscript with the included suggestions as tracked changes (needs `lxml`); the original file and its existing tracked changes are left as they are.
+`suggest-edits` adds, for each partly supported, overstated or contradicted claim, the smallest rewording that stays within the quoted evidence, plus factual reference-list fixes confirmed by Crossref or the source PDF (years, DOIs, missing volume and pages, leftover working notes, orphan fragments). Cards show each suggestion as a phrase-level diff with a copy button. For a Word manuscript, exclude individual edits in the cards and choose the checks to include before selecting **Download Word**. The browser creates a fresh file offline. `pl.py export-docx` writes a new copy of the Word manuscript with the included suggestions as tracked changes (needs `lxml`); the original file and its existing tracked changes are left as they are.
 
 If `audit.json` includes Code Check, Word also gets a comment for each assessed passage,
 even where there is no proposed edit. See [Word export options](scientific-review.md#exporting-word-comments)

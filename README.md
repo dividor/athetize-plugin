@@ -144,7 +144,7 @@ A citation check writes `report.html` in the paper’s `<paper>-check/` folder. 
 - **Finds the sources.** Downloads open-access copies, follows addresses printed in a reference, and looks on the web for reports that have no record in the academic indexes.
 - **Uses your files.** Point it at a folder or pick files. Each one is read and matched to its reference by its content, whatever it is called.
 - **Interactive report.** One HTML file: your paper with its figures and tables, claims highlighted by result, filters, a card for each claim, and a Sources tab where missing sources can be added.
-- **Suggested edits.** Rewordings bounded by the evidence, and fixes to the reference list. View them in the report or request a Word copy with tracked changes and comments.
+- **Suggested edits.** Rewordings bounded by the evidence, and fixes to the reference list. Select **Citation Check**, **Code Check** or both. Use **Download Word** on the same row to create a new document with the selected checks. Citation edits you exclude stay out of the download. Check the counts shown after export and open **Comments** in Word to see the full list.
 - **Code comments in Word.** When you run Code Check, each reviewed passage gets a comment explaining the finding. Select a file and line range in the comment to open the reviewed revision on GitHub when available. A code-only review also works without citation edits.
 - **Reference checks.** Flags a source as retracted when Crossref lists a retraction, withdrawal, removal or expression of concern for it, or OpenAlex marks it retracted. Each reference is matched to its Crossref or OpenAlex record, and the Sources tab shows when no record is found, when the record behind a printed DOI is a different work, or when the matched record's year is more than a year out, its title clearly differs, or it has a DOI the reference does not print.
 - **Fast rechecks.** After new sources or a new draft, only what changed is checked again.
@@ -178,6 +178,7 @@ The Word copy, open in Microsoft Word:
 
 ## What it runs, sends and fetches
 
+- **Word downloads.** Reports with **Download Word** contain the Word manuscript, including its metadata, embedded files, existing comments and tracked changes. Check these before sharing the HTML. Downloads are created in your browser and work offline.
 - **Scientific reviews.** The local helper reads selected Git files and uses Pandoc for Markdown and LaTeX. It writes a review map, a JSON report and optionally an HTML paper. Both reports contain the reviewed excerpts. Keep them private unless you have permission to share them.
 - **Runs.** Python scripts run in your selected environment. With your agreement the helper uses `pip` to install missing packages (`defusedxml`, `lxml`, `pymupdf` or `pypdf`) from PyPI (`pypi.org`). It can use `pdftotext`, `pdftoppm` and `tesseract` to read PDFs. When you add sources, a local helper serves the report on `127.0.0.1`. On a Mac it opens the file chooser through `osascript`. It stops when you finish, or after two hours of inactivity.
 - **Sends.** Reference details only (titles, authors, DOIs), to find the sources: Crossref (`api.crossref.org`), OpenAlex (`api.openalex.org`), Europe PMC (`www.ebi.ac.uk`), arXiv (`arxiv.org`, `export.arxiv.org`), ERIC (`api.ies.ed.gov`, `files.eric.ed.gov`), Semantic Scholar (`api.semanticscholar.org`) and, if you set a contact email, Unpaywall (`api.unpaywall.org`). The email, when set, goes to these services as their contact address.
@@ -195,7 +196,7 @@ See the [privacy policy](docs/privacy.md). To report a vulnerability, see [SECUR
 | A Python package is missing | Ask Athetize to check the environment and approve installation of the missing packages. |
 | A claim says "can't verify" | Its source could not be read. Add it from the Sources tab, or tell Athetize where the file is. |
 | Few sources were downloaded | Many papers are not open access. Set a contact email in the report's Settings to also try Unpaywall, or add the files yourself. |
-| No Word copy | It is made only when the paper is a Word file. |
+| No Word copy | Provide the Word manuscript or a matching Word copy of the reviewed PDF. After export, reopen the local report and select **Download Word**. |
 | Something else | [Open an issue](https://github.com/dividor/athetize-plugin/issues). |
 
 ## Limitations

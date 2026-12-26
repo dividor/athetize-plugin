@@ -746,7 +746,7 @@ class SourcesNeededTests(unittest.TestCase):
         self.assertIn('id="settingsBtn"', html)
         self.assertIn("'Citations '", html)
         self.assertNotIn("Cited for", html)
-        self.assertIn("Download Report</a>", html)
+        self.assertIn("Download Word</a>", html)
         self.assertNotIn("in the window that has opened", html)
         # opened as a file the page cannot take files: it says so, with nothing to copy and paste
         self.assertIn("was opened as a file, so it cannot take your papers", html)

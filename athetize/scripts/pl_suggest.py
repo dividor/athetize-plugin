@@ -287,7 +287,11 @@ def suggestion_notes(work: Work, max_excerpts: int = 2, excerpt_chars: int = 700
     Returns {sid: [paragraph, ...]} where a paragraph is a list of runs (see pl_docx._comment_el):
     a title line, then titled sections separated by blank lines, with verdicts in colour.
     """
-    data = build_data(work)
+    return report_notes(build_data(work), max_excerpts, excerpt_chars)
+
+
+def report_notes(data: dict, max_excerpts: int = 2, excerpt_chars: int = 700) -> dict:
+    """Use the same verified evidence as the open report."""
     claims = {c["id"]: c for c in data["claims"]}
     refs = {r["id"]: r for r in data["refs"]}
     blank: list = []

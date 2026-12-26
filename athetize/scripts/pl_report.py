@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+import tempfile
 import time
 import urllib.parse
 import zipfile
@@ -600,7 +601,60 @@ def has_code_report(path: Path) -> bool:
         return b"data-code-review" in previous.read(120)
 
 
-def build_report(work: Work, out: Path | None = None) -> Path:
+def attach_word_download(
+    data: dict, work: Work, src: Path | None = None, author: str = "Athetize"
+) -> None:
+    """Build the selection model from the manuscript and the exact findings on the page."""
+    from pl_suggest import report_notes
+    from pl_word_code import report_code_notes
+
+    paper = work.paper()
+    if src is None:
+        src = work.p("manuscript.docx")
+        if not src.is_file() or Path(paper["source_file"]).suffix.lower() != ".docx":
+            return
+        if pl_text.sha256_file(src) != paper["sha256"]:
+            raise ValueError("The saved Word manuscript has changed since ingest.")
+    review = "summary" in data
+    if review and data["paper_hash"] != paper["sha256"]:
+        raise ValueError("Run review again for this manuscript before linking the Word copy.")
+    library = data.get("library") if review else data
+    suggestions = library["suggestions"] if library else []
+    notes = report_notes(library) if library else {}
+    code = report_code_notes(paper, data) if review else []
+    data["word"] = pl_docx.download_parts(src, paper, suggestions, author, notes, code)
+    data["word"]["stem"] = Path(paper["source_file"]).stem
+
+
+def refresh_word_download(work: Work, src: Path, author: str) -> None:
+    """Preserve the reviewed manuscript and evidence when Word is exported after review."""
+    path = work.p("report.html")
+    if not has_code_report(path):
+        build_report(work, word_source=src, author=author)
+        return
+    # A citation build cannot reproduce code evidence. Update only the saved review data.
+    before, marker, rest = path.read_text("utf-8").rpartition("\nvar payload = ")
+    if not marker or 'id="wordStatus"' not in before:
+        raise ValueError("Run review again with this plugin to enable selectable Word downloads.")
+    review, end = json.JSONDecoder().raw_decode(rest)
+    if not isinstance(review, dict) or review.get("paper_hash") != work.paper()["sha256"]:
+        raise ValueError("Run review again for this manuscript before linking the Word copy.")
+    if "library" in review:
+        review["library"]["meta"]["word_export"] = word_export_name(work.paper())
+    attach_word_download(review, work, src, author)
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        updated = Path(folder) / path.name
+        updated.write_text(before + marker + safe_json_for_html(review) + rest[end:], "utf-8")
+        updated.replace(path)
+
+
+def build_report(
+    work: Work,
+    out: Path | None = None,
+    *,
+    word_source: Path | None = None,
+    author: str = "Athetize",
+) -> Path:
     """Write the HTML report (the template with the report data put in) and return its path."""
     out = out or work.p("report.html")
     if has_code_report(out):
@@ -609,6 +663,10 @@ def build_report(work: Work, out: Path | None = None) -> Path:
         "utf-8"
     )
     data = build_data(work)
+    if out.parent.resolve() != work.root:
+        data["meta"]["word_export"] = None
+    else:
+        attach_word_download(data, work, word_source, author)
     html = template.replace("/*__ATHETIZE_DATA__*/null", safe_json_for_html(data))
     if Path(data["meta"]["source_file"]).suffix.lower() in {".md", ".markdown"}:
         formulas = [

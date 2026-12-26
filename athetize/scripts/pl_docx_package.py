@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import copy
+import secrets
 import shutil
 import tempfile
 import zipfile
@@ -152,3 +155,48 @@ def write_package(src, out, new_xml: bytes, extra: dict[str, bytes]) -> None:
                 zout.writestr(name, data)
         Path(out).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(tmp, out)
+
+
+def _restored(node, etree) -> str:
+    """Restore text only for a deletion created by this review."""
+    if node.tag != W + "del":
+        return ""
+    restored = copy.deepcopy(node)
+    for text in restored.iter(W + "delText"):
+        text.tag = W + "t"
+    return "".join(etree.tostring(child, encoding="unicode") for child in restored)
+
+
+def _selectable_xml(root, choices, etree) -> list:
+    """Split serialized XML at the boundaries of new annotations, preserving namespaces."""
+    token = "athetize" + secrets.token_hex(16)
+    options = []
+    for node in list(root.iter()):
+        if node not in choices:
+            continue
+        options.append((choices[node], _restored(node, etree)))
+        node.addprevious(etree.ProcessingInstruction(token))
+        end = etree.ProcessingInstruction(token)
+        node.addnext(end)
+        end.tail, node.tail = node.tail, None
+    xml = to_bytes(root, etree).decode("utf-8")
+    chunks = xml.split(etree.tostring(etree.ProcessingInstruction(token), encoding="unicode"))
+    if len(chunks) != 2 * len(options) + 1:
+        raise ValueError("Could not separate Word annotations.")
+    result: list = [chunks[0]]
+    for i, (key, original) in enumerate(options):
+        result.extend([[key, chunks[2 * i + 1], original], chunks[2 * i + 2]])
+    return result
+
+
+def selectable_parts(src, roots: dict, extra: dict, choices: dict, etree) -> dict:
+    """Keep one set of styles and media. The browser assembles the selected XML on demand."""
+    files = {k: base64.b64encode(v).decode("ascii") for k, v in extra.items()}
+    with zipfile.ZipFile(src) as archive:
+        for item in archive.infolist():
+            name = item.filename
+            if item.is_dir() or name in roots or name in files:
+                continue
+            files[name] = base64.b64encode(archive.read(item)).decode("ascii")
+    xml = {name: _selectable_xml(root, choices, etree) for name, root in roots.items()}
+    return {"files": files, "xml": xml}

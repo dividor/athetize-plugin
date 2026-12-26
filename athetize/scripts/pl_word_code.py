@@ -109,10 +109,15 @@ def selected_checks(work: Work, paper: dict, selection: str | None) -> tuple[boo
         raise ValueError("Word code comments require a Word manuscript or a matched PDF review.")
     if selection == "both" and "citations" not in coverage:
         raise ValueError("Run the combined review before exporting both checks.")
+    return selection != "code" and "citations" in coverage, report_code_notes(paper, audit)
+
+
+def report_code_notes(paper: dict, audit: dict) -> list[CodeNote]:
+    """Anchor the code findings displayed in the report."""
     paragraphs = {p["id"]: p["text"] for p in paper["paragraphs"]}
     notes = []
     for row in audit["rows"]:
         reviews = [v for v in row["reviews"] if v["type"] in {"code", "math"}]
         if reviews:
             notes.append(_passage(row, reviews, audit["sources"], paragraphs))
-    return selection != "code" and "citations" in coverage, notes
+    return notes

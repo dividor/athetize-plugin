@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import zipfile
 
 import pytest
 
 import pl_docx_package as package
 from pl_manuscript import read_paper
-from pl_workspace import jload, jsave
+from pl_report import attach_word_download
+from pl_workspace import Work, jload, jsave
 from pl_xml import parse_xml
 from science_helpers import command
 
@@ -49,9 +51,11 @@ def word_audit(project, tmp_path):
 
 def test_code_only_word_export_anchors_sentence_and_links_pinned_source(word_audit):
     work = word_audit
-    before = (work / "report.html").read_bytes()
+    before = report_data(work / "report.html")
     command("export-docx", "--work", work)
-    assert (work / "report.html").read_bytes() == before
+    after = report_data(work / "report.html")
+    assert after["rows"] == before["rows"]
+    assert after["word"]["stem"] == "methods"
     with zipfile.ZipFile(work / "methods_athetize_suggestions.docx") as z:
         doc = parse_xml(z.read(package.DOCUMENT_PART))
         comments = parse_xml(z.read(package.COMMENTS_PART))
@@ -162,3 +166,87 @@ def test_word_preserves_existing_comment_links_and_rejects_changed_copy(word_aud
             new.writestr(name, old.read(name).replace(b"divides", b"multiplies"))
     with pytest.raises(SystemExit, match="differs from the code review"):
         command(*args, "--paper", second, "--out", work / "different.docx")
+
+
+def report_data(path):
+    raw = path.read_text("utf-8").rsplit("\nvar payload = ", 1)[1]
+    return json.JSONDecoder().raw_decode(raw)[0]
+
+
+@pytest.mark.parametrize("combined", [False, True])
+def test_download_survives_review_and_preserves_evidence(word_audit, project, combined):
+    work = word_audit
+    root, _, review = project
+    path = work / "report.html"
+    audit = work / "audit.json"
+    args = [
+        "review",
+        work.parent / "methods.docx",
+        "--review",
+        review,
+        "--repo",
+        f"lab={root}",
+        "--report",
+        audit,
+    ]
+    if combined:
+        jsave(work / "claims.json", [])
+        jsave(work / "refs.json", [])
+        args.extend(["--citations", work])
+    command(*args, "--html", path)
+    before = report_data(path)
+    evidence = audit.read_bytes()
+    assert ("library" in before) == combined
+    assert before["word"]["stem"] == "methods"
+    command("export-docx", "--work", work, "--out", work.parent / "separate.docx")
+    assert report_data(path) == before
+    command("export-docx", "--work", work, "--checks", "both" if combined else "code")
+    after = report_data(path)
+    assert after["word"]["skipped"] == []
+    assert after["rows"] == before["rows"]
+    assert after["sources"] == before["sources"]
+    assert audit.read_bytes() == evidence
+    (work / "methods_athetize_suggestions.docx").unlink()
+    command(*args, "--html", path)
+    assert report_data(path)["word"]["stem"] == "methods"
+    separate = work.parent / "separate.html"
+    command(*args, "--html", separate)
+    assert "word" not in report_data(separate)
+
+
+def test_export_does_not_attach_word_to_a_different_review(word_audit):
+    work = word_audit
+    path = work / "report.html"
+    digest = jload(work / "paper.json")["sha256"]
+    other = path.read_text("utf-8").replace(digest, "different")
+    path.write_text(other, "utf-8")
+    with pytest.raises(SystemExit, match="Run review again"):
+        command("export-docx", "--work", work)
+    assert path.read_text("utf-8") == other
+
+
+def test_word_download_keeps_prior_comments_and_rejects_modified_manuscript(word_audit):
+    work = word_audit
+    original = work / "manuscript.docx"
+    prior = work / "prior.docx"
+    command("export-docx", "--work", work, "--out", prior)
+    command("export-docx", "--work", work, "--paper", prior)
+    plan = report_data(work / "report.html")["word"]
+    assert plan["skipped"] == []
+    assert package.COMMENT_RELS in plan["xml"]
+    assert len([part for part in plan["xml"][package.COMMENTS_PART] if isinstance(part, list)]) == 1
+    before = (work / "report.html").read_bytes()
+    original.write_bytes(prior.read_bytes())
+
+    with pytest.raises(ValueError, match="changed since ingest"):
+        attach_word_download({}, Work(work))
+    assert (work / "report.html").read_bytes() == before
+
+
+def test_old_reader_cannot_offer_a_stale_download(word_audit):
+    path = word_audit / "report.html"
+    old = path.read_text("utf-8").replace('id="wordStatus"', 'id="oldStatus"')
+    path.write_text(old, "utf-8")
+    with pytest.raises(SystemExit, match="Run review again"):
+        command("export-docx", "--work", word_audit)
+    assert path.read_text("utf-8") == old

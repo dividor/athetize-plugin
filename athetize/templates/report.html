@@ -111,12 +111,13 @@ a.textbtn{text-decoration:none}
 .textbtn{white-space:nowrap}
 [hidden]{display:none!important}
 
-/* ---------- title band ---------- */
-/* the download sits at the right end of the tab row, on both pages */
-.tabstrip .dl{margin-left:auto;align-self:center;padding:0 0 6px}
-.dl{flex:none;display:inline-flex;align-items:baseline;gap:6px;font:500 14px/1.35 var(--font-heading);color:var(--link);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-.dl:hover{color:var(--primary-dark)}
-.dl svg.ic{width:15px;height:15px;align-self:center}
+/* ---------- Word download ---------- */
+.dl{margin-left:auto;display:inline-flex;align-items:center;gap:5px;min-height:36px;font:500 13px/1.3 var(--font-heading);color:var(--link);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.dl svg.ic{width:15px;height:15px}
+.dl[aria-disabled="true"]{color:var(--muted);text-decoration:none;cursor:default}
+#wordStatus{flex-basis:100%;color:var(--ink);font-size:13px}
+#wordStatus.bad{color:var(--bad)}
+.toolbar.other-page>.in:not(#evidence),.toolbar.other-page #evidence>:not(#layers,#wordStatus){display:none}
 
 /* ---------- sticky filter row ---------- */
 /* One quiet toolbar under the tabs: the result filters, then a line with the hint on the
@@ -349,7 +350,6 @@ a.ext::after{content:"\2197";display:inline-block;margin-left:4px;font-size:.85e
 /* ---------- phones ---------- */
 @media (max-width:760px){
   .tabstrip{flex-wrap:wrap}
-  .tabstrip .dl{order:-1;flex:1 0 100%;justify-content:flex-end;padding:0 0 10px}
   .brand-name{font-size:19px}
   .brand svg{width:18px;height:18px}
   .chip{padding:13px 10px 10px;font-size:13.5px}
@@ -446,9 +446,17 @@ body.sheet-open #backTop{display:none}
 }
 @media print{#backTop{display:none}}
 body.sheet-open{overflow:hidden}
+@media(max-width:389px){
+ #evidence #layers:has(.dl:not([hidden])){column-gap:8px}
+ #layers .dl svg.ic{display:none}
+}
 @media(max-width:600px){
  #paper math[display=block]{font-size:1.0625rem}
  #layers{column-gap:18px}
+ #layers:has(.dl:not([hidden])){column-gap:12px}
+ #layers:has(.dl:not([hidden])) label{font-size:13px;gap:4px}
+ #layers .dl{font-size:12px;gap:3px}
+ #layers .dl svg.ic{width:13px}
  #layers label{font-size:14px;gap:6px}
  #count{font-size:12px}
  #legend{gap:5px;font-size:12px}
@@ -535,13 +543,15 @@ body.sheet-open{overflow:hidden}
     <button class="ptab" id="openResults" type="button" aria-current="page">Text</button>
     <button class="ptab" id="openSources" type="button">Sources <span class="n" id="srcCount"></span></button>
     <button class="ptab" id="openCode" type="button" hidden>Code</button>
-    <a class="dl" id="wordReport" hidden title="Download the report as a Word document: your paper with every suggested edit as a tracked change, each with a comment saying why"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Report</a>
   </div></div>
 </nav>
 
 <div class="toolbar">
   <div class="in" id="evidence" hidden>
-    <div id="layers" role="group" aria-label="Evidence layers"></div>
+    <div id="layers" role="group" aria-label="Evidence layers">
+      <a class="dl" id="wordReport" href="#wordReport" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Word</a>
+    </div>
+    <span id="wordStatus" role="status" hidden></span>
     <div id="legend" aria-label="Marker key"></div>
     <span id="count" role="status"></span>
     <div id="coverage" role="status"></div>
@@ -1023,7 +1033,7 @@ function searchLinks(sr){var d=el('div','srch');d.append(document.createTextNode
 var SUG={};(DATA.suggestions||[]).forEach(function(x){SUG[x.id]=x;});
 var EXKEY='athetize-excluded-'+(DATA.meta.source_file||'paper'), EXCL={};
 try{(JSON.parse(localStorage.getItem(EXKEY)||'[]')||[]).forEach(function(k){EXCL[k]=1;});}catch(e){}
-function saveExcl(){try{localStorage.setItem(EXKEY,JSON.stringify(Object.keys(EXCL)));}catch(e){}renderSugSum();syncEdits();}
+function saveExcl(){$('#wordStatus').hidden=true;try{localStorage.setItem(EXKEY,JSON.stringify(Object.keys(EXCL)));}catch(e){}renderSugSum();syncEdits();}
 function copyText(t,btn){var done=function(){var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o;},1200);};
   try{navigator.clipboard.writeText(t).then(done,function(){btn.textContent='Copy failed';});}catch(e){btn.textContent='Copy failed';}}
 function sugBlock(sg){
@@ -1039,7 +1049,7 @@ function sugBlock(sg){
   if(sg.rationale)b.append(el('p','why',sg.rationale));
   var act=el('div','act');
   if(sg.suggested){var cp=el('button',null,'Copy new text');cp.type='button';cp.addEventListener('click',function(){copyText(sg.suggested,cp);});act.append(cp);}
-  if(!/\.docx$/i.test(DATA.meta.source_file)){b.append(act);return b;}
+  if(!payload.word){b.append(act);return b;}
   var tg=el('button',null,EXCL[sg.id]?'Excluded from Word export':'Included in Word export');tg.type='button';tg.setAttribute('aria-pressed',EXCL[sg.id]?'false':'true');
   tg.addEventListener('click',function(){if(EXCL[sg.id])delete EXCL[sg.id];else EXCL[sg.id]=1;var off=!!EXCL[sg.id];
     b.classList.toggle('off',off);tg.textContent=off?'Excluded from Word export':'Included in Word export';tg.setAttribute('aria-pressed',off?'false':'true');saveExcl();});
@@ -1048,10 +1058,9 @@ function sugBlock(sg){
 }
 function renderSugSum(){var box=document.getElementById('sugSum');if(!box)return;box.textContent='';
   var all=DATA.suggestions||[];if(!all.length)return;
-  if(!/\.docx$/i.test(DATA.meta.source_file)){box.textContent=all.length+(all.length===1?' suggested edit.':' suggested edits.');return;}
+  if(!payload.word){box.textContent=all.length+(all.length===1?' suggested edit.':' suggested edits.');return;}
   var ex=all.filter(function(x){return EXCL[x.id];}).map(function(x){return x.id;});
-  box.append(document.createTextNode(all.length+(all.length===1?' suggested edit (':' suggested edits (')+(all.length-ex.length)+' included in the Word export). Ask Athetize to export them to Word as tracked changes'+(ex.length?', excluding: '+ex.join(', '):'')+'.'));
-  if(ex.length){var c=el('button',null,'Copy exclusion list');c.type='button';c.addEventListener('click',function(){copyText('Export suggestions to Word, excluding '+ex.join(', '),c);});box.append(c);}
+  box.textContent=(all.length-ex.length)+' of '+all.length+' suggested edits selected for Word.';
 }
 function pill(text,color,solid){var p=el('span','pill'+(solid?' solid':''),text);p.style.setProperty('--c',color);return p;}
 function colorFor(v){return 'var('+GVAR[GROUP[v]||'unv']+')';}
@@ -1376,15 +1385,110 @@ function renderSrcLead(){
   $('#srcLead').textContent=count(DATA.refs.length,'reference','references')+' cited in '+(DATA.meta.source_file||'this paper')+'. '+(n?count(n,'still needs its','still need their')+' full text.':'Every one has its full text.');
 }
 
-/* ---------- Word report ----------
-   The Word copy sits beside the report, so it can be offered when the report is opened from
-   its folder or shown by the helper, not from a copy hosted somewhere else. */
-var wordName=DATA.meta.word_export;
-function offerWord(href){
-  var a=$('#wordReport');a.href=href;a.setAttribute('download',wordName);
-  a.setAttribute('aria-label','Download the report as a Word document with the suggested edits: '+wordName);a.hidden=false;
+/* ---------- Selectable offline Word export ---------- */
+function selectedWordChecks(){
+  return ['citations','code'].filter(id=>document.getElementById(id)?.checked);
 }
-if(wordName&&location.protocol==='file:'&&/^[^\/\\]+\.docx$/.test(wordName))offerWord(encodeURI(wordName));
+function syncWord(){
+  const link=$('#wordReport'), checks=selectedWordChecks();
+  link.hidden=!payload.word;
+  link.setAttribute('aria-disabled',String(!checks.length));
+  link.title=checks.length?'Download the manuscript with '+checks.join(' and '):'Select Citation Check or Code Check to download Word';
+}
+function includeInWord(id,checks){
+  return id===null?checks.includes('code'):checks.includes('citations')&&!EXCL[id];
+}
+function wordSummary(plan,checks){
+  const comments=plan.comments.filter(id=>includeInWord(id,checks)).length;
+  const edits=plan.edits.filter(id=>includeInWord(id,checks)).length;
+  const skipped=plan.skipped.filter(id=>includeInWord(id,checks));
+  let message='Word export includes '+comments+' new comment'+(comments===1?'':'s')+
+    ' and '+edits+' suggested edit'+(edits===1?'':'s')+'.';
+  if(comments)message+=' In Word, open Comments to see the full list.';
+  if(skipped.length)message+=' These edits could not be matched to the manuscript: '+skipped.join(', ')+'.';
+  return message;
+}
+function wordXml(pieces,checks){
+  return pieces.map(piece=>{
+    if(typeof piece==='string')return piece;
+    const [id,marked,original]=piece;
+    return includeInWord(id,checks)?marked:original;
+  }).join('');
+}
+function decodePart(text){
+  const raw=atob(text), bytes=new Uint8Array(raw.length);
+  for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
+// Word uses a ZIP container. Store each selected part once with its CRC-32 checksum.
+function wordPackage(plan,checks){
+  const encode=new TextEncoder(), local=[], directory=[];
+  const lookup=Uint32Array.from({length:256},(_,n)=>{
+    for(let i=0;i<8;i++)n=(n&1)?0xedb88320^(n>>>1):n>>>1;
+    return n;
+  });
+  let offset=0, size=0, count=0;
+  const now=new Date();
+  function add(name,bytes){
+    const path=encode.encode(name);
+    if(++count>=65535||path.length>65535||offset+size+bytes.length+2*path.length+98>=4294967295)
+      throw new Error('This manuscript is too large for a browser Word export.');
+    let crc=0xffffffff;
+    for(let i=0;i<bytes.length;i++)crc=lookup[(crc^bytes[i])&255]^(crc>>>8);
+    const header=new DataView(new ArrayBuffer(30));
+    header.setUint32(0,0x04034b50,true);
+    header.setUint16(4,20,true);
+    header.setUint16(6,0x800,true);
+    header.setUint16(10,(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),true);
+    header.setUint16(12,((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate(),true);
+    header.setUint32(14,~crc,true);
+    header.setUint32(18,bytes.length,true);
+    header.setUint32(22,bytes.length,true);
+    header.setUint16(26,path.length,true);
+    local.push(header,path,bytes);
+    const entry=new DataView(new ArrayBuffer(46));
+    entry.setUint32(0,0x02014b50,true);
+    entry.setUint16(4,20,true);
+    new Uint8Array(entry.buffer).set(new Uint8Array(header.buffer,4),6);
+    entry.setUint32(42,offset,true);
+    directory.push(entry,path);
+    offset+=30+path.length+bytes.length;
+    size+=46+path.length;
+  }
+  for(const [name,text] of Object.entries(plan.files))add(name,decodePart(text));
+  for(const [name,pieces] of Object.entries(plan.xml))add(name,encode.encode(wordXml(pieces,checks)));
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,count,true);
+  end.setUint16(10,count,true);
+  end.setUint32(12,size,true);
+  end.setUint32(16,offset,true);
+  return new Blob([...local,...directory,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+$('#wordReport').addEventListener('click',function(event){
+  const checks=selectedWordChecks(), plan=payload.word, status=$('#wordStatus');
+  event.preventDefault();
+  if(!checks.length||!plan)return;
+  status.hidden=true;
+  try{
+    const url=URL.createObjectURL(wordPackage(plan,checks));
+    const save=document.createElement('a');
+    save.download=plan.stem+'-'+checks.join('-and-')+'.docx';
+    save.href=url;
+    document.body.append(save);
+    save.click();
+    save.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    status.classList.remove('bad');
+    status.textContent=wordSummary(plan,checks);
+    status.hidden=false;
+  }catch(error){
+    status.classList.add('bad');
+    status.textContent='Could not create the Word document. '+error.message;
+    status.hidden=false;
+  }
+});
+$('#layers').addEventListener('change',()=>{syncWord();$('#wordStatus').hidden=true;});
 
 /* ---------- add sources ----------
    The page can take files only when the plugin's helper on this computer is showing it
@@ -1572,7 +1676,7 @@ $('#sourcesView').addEventListener('drop',function(e){
 if(location.protocol==='http:'&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){
   addBtn.disabled=true;
   api('ping').then(function(j){helper=j.ok===true;oneChooser=j.chooser===true;},function(){helper=false;})
-    .then(function(){addBtn.disabled=false;if(helper&&wordName)offerWord('word.docx');if(helper)api('settings').then(function(j){gotSettings(j,false);},function(){});});
+    .then(function(){addBtn.disabled=false;if(helper)api('settings').then(function(j){gotSettings(j,false);},function(){});});
 }
 
 /* ---------- missing-sources notice ---------- */
@@ -1619,7 +1723,9 @@ function syncView(){
     if(view.hidden)$(tab).removeAttribute('aria-current');
     else $(tab).setAttribute('aria-current','page');
   }
-  $('.toolbar').hidden=rail.hidden=docView.hidden;
+  rail.hidden=docView.hidden;
+  $('.toolbar').hidden=docView.hidden&&!payload.word;
+  $('.toolbar').classList.toggle('other-page',docView.hidden);
   $('#needBand').hidden=docView.hidden||$('#needSrc').hidden;
   if(docView.hidden){jumpTo(0);return;}
   placeRail();
@@ -1749,7 +1855,7 @@ function layerControl(id,title,checked,change){
  control.checked=checked;
  control.addEventListener('change',()=>change(control.checked));
  label.append(control,title);
- $('#layers').append(label);
+ $('#wordReport').before(label);
 }
 function setCitations(on){
  closeCard();
@@ -1765,6 +1871,7 @@ if(hasCitations){
  $('#evidence').hidden=false;
 }else setCitations(false);
 if(review)verificationLayers(review);
+syncWord();
 function verificationLayers(data){
 const get=id=>document.getElementById(id);
 const modal=document.querySelector("dialog");
@@ -2151,7 +2258,7 @@ for(const [key,title] of Object.entries(names)){
  });
 }
 const removed=add(paper,"div");
-get("evidence").hidden=!get("layers").childElementCount&&!data.summary.coverage?.code?.missing;
+get("evidence").hidden=!get("layers").querySelector("input")&&!data.summary.coverage?.code?.missing;
 
 refresh();
 }

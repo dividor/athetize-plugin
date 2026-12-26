@@ -49,6 +49,7 @@ def _anchor_comment(p, elems, cid: str, etree):
     ref = etree.SubElement(ref_run, W + "commentReference")
     ref.set(W + "id", cid)
     par.insert(par.index(en) + 1, ref_run)
+    return [st, en, ref_run]
 
 
 def _comment_run(para, run, etree) -> None:

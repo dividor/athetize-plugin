@@ -14,7 +14,7 @@ from pl_cmd_setup import out
 from pl_cmd_sources import _needs_rows
 from pl_core import Work, jsave
 from pl_identify import _ref_title, _ref_year
-from pl_report import has_code_report
+from pl_report import refresh_word_download
 from pl_word_code import selected_checks
 
 
@@ -273,6 +273,11 @@ def cmd_export_docx(args):
         if not r["applied"]:
             print(f"  skipped {r['id']}: {r['reason']}")
     report = work.p("report.html")
-    if not args.out and report.exists() and not has_code_report(report):
-        pl_core.build_report(work)
-        print("Updated report.html so its Word report button offers this file.")
+    if report.exists() and outp.resolve() == work.p(pl_core.word_export_name(paper)):
+        try:
+            refresh_word_download(work, src, args.author)
+        except ValueError as exc:
+            raise SystemExit(
+                f"Word copy saved, but report.html could not be updated. {exc}"
+            ) from exc
+        print("Updated report.html. Download Word now uses the checks selected in the report.")

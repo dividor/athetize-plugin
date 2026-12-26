@@ -82,9 +82,19 @@ Word groups the code findings for each passage into one comment. It includes
 the reason and the reviewed source locations. A stale finding asks for another
 check. Citation suggestions remain separate tracked edits with their own comments.
 `--only` and `--exclude` select citation edits. `--no-notes` removes all comments.
-The original manuscript and combined HTML stay unchanged.
+The original manuscript stays unchanged. Save the HTML as `study-check/report.html`.
+In the report, choose **Citation Check**, **Code Check** or both, then select
+**Download Word** on the same row. The browser creates a new document each time.
+Citation Check includes the suggested edits and their comments, except for edits
+you excluded. Code Check includes the comments on reviewed passages. With both
+checks off, the link is disabled. The command-line options control the separate
+file written by the helper.
 
-For a PDF review, supply a corresponding Word copy with `--paper draft.docx`.
+The HTML includes the Word manuscript, its metadata and any existing revisions.
+Check these before sharing the HTML. Downloads work offline even if the separate
+Word export has been moved or deleted.
+
+For a PDF review, run the default export with `--paper draft.docx` after building the report. Reload the report to enable **Download Word**.
 Its paragraph order and text must match the review. If an earlier audit lacks the
 manuscript fingerprint or Word locations, rerun `review` with the saved map before
 exporting.

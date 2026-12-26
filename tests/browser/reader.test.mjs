@@ -467,3 +467,93 @@ test("abstract and missing sources get distinct highlights, cards and filters", 
   await page.locator(".chip.g-prov").click();
   assert.equal(await page.locator(".claim.dim").innerText(),other);
 });
+
+test("exporting Word adds a working download to the combined report", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "word-download-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const paper = join(dir, "Study #1.docx");
+  const output = join(dir, "report.html");
+  const map = join(dir, "review.json");
+  writeFileSync(paper, readFileSync("examples/bananas/banana_sample.docx"));
+  const run = (...args) => spawnSync("python3", ["athetize/scripts/pl.py", ...args], {encoding:"utf8"});
+  const ingest = run("ingest", paper, "--work", dir);
+  assert.equal(ingest.status, 0, ingest.stderr);
+  const claim = "Bananas are a staple food and a major traded fruit.";
+  writeFileSync(join(dir, "refs.json"), "[]");
+  writeFileSync(join(dir, "claims.json"), JSON.stringify([{
+    id:"c1", para:"p5", text:claim, type:"empirical", cites:[],
+  }]));
+  writeFileSync(join(dir, "suggestions.json"), JSON.stringify([{
+    id:"s1", para:"p5", claim_id:"c1", kind:"rewrite", refs:[], original:claim,
+    suggested:"Bananas are a staple food.", rationale:"Qualify the trade claim.",
+  }]));
+  const inventory = run("inventory", paper, "--review", map);
+  assert.equal(inventory.status, 0, inventory.stderr);
+  const data = JSON.parse(readFileSync(map));
+  data.claims.find(c => c.text === claim).reviews = [{
+    type:"code", scope:"static", sources:[], reviewer:"Example", date:"2026-12-19",
+    verdict:"unverifiable", reason:"The calculation is missing.",
+    conditions:"Only the paper was supplied.", limitations:"No observations were supplied.",
+  }];
+  writeFileSync(map, JSON.stringify(data));
+  const result = run("review", paper, "--review", map, "--citations", dir,
+    "--report", join(dir, "audit.json"), "--html", output);
+  assert.match(result.stderr, /Incomplete review/);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const exported = run("export-docx", "--work", dir, "--checks", "both");
+  assert.equal(exported.status, 0, exported.stderr);
+  rmSync(join(dir, "Study #1_athetize_suggestions.docx"));
+  await page.goto(pathToFileURL(output).href);
+  const link = page.getByRole("link", {name:"Download Word"});
+  async function download(name, edits, code){
+    const [file] = await Promise.all([page.waitForEvent("download"), link.click()]);
+    assert.equal(file.suggestedFilename(), "Study #1-"+name+".docx");
+    const status = await page.locator("#wordStatus").innerText();
+    const count = Number(edits) + Number(code);
+    assert.ok(status.includes(count+" new comment"));
+    assert.ok(status.includes(Number(edits)+" suggested edit"));
+    assert.equal(status.includes("open Comments"), count > 0);
+    const inspect = spawnSync("python3", ["-c", `
+import sys, zipfile, json
+from defusedxml import ElementTree as ET
+with zipfile.ZipFile(sys.argv[1]) as z:
+    assert z.testzip() is None
+    body = ET.fromstring(z.read("word/document.xml"))
+    notes = ET.fromstring(z.read("word/comments.xml"))
+    text = "".join(notes.itertext())
+    assert len(notes) == len(body.findall(".//{*}commentReference"))
+    if not body.findall(".//{*}del"): assert "Bananas are a staple food and a major traded fruit." in "".join(
+        el.text or "" for el in body.iter() if el.tag.endswith(("}delText","}t")))
+    print(json.dumps(["Qualify the trade claim." in text, "Code Check" in text,
+                      bool(body.findall(".//{*}del"))]))
+`, await file.path()], {encoding:"utf8"});
+    assert.equal(inspect.status, 0, inspect.stderr);
+    assert.deepEqual(JSON.parse(inspect.stdout), [edits,code,edits]);
+  }
+  for (const width of [375, 1100]) {
+    await page.setViewportSize({width, height:740});
+    const box = await link.boundingBox();
+    const check = await page.locator("#citations").boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= width);
+    assert.ok(Math.abs(box.y+box.height/2-check.y-check.height/2)<1);
+    await download("citations",true,false);
+    await page.locator("#code").check();
+    await download("citations-and-code",true,true);
+    await page.locator("#citations").uncheck();
+    for (const tab of ["#openCode", "#openSources", "#openResults"]) {
+      await page.locator(tab).click();
+      assert.ok(await link.isVisible());
+    }
+    await download("code",false,true);
+    await page.locator("#code").uncheck();
+    assert.equal(await link.getAttribute("aria-disabled"),"true");
+    await page.locator("#citations").check();
+  }
+  await page.locator("article .claim").first().click();
+  await page.getByRole("button",{name:"Included in Word export"}).click();
+  await page.keyboard.press("Escape");
+  await download("citations",false,false);
+});
