@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from xml.etree import ElementTree as ET
 
 _RELATIONS = {"=", "≈", "≃", "≡", "∝", "≔", "≤", "≥", "<", ">"}
@@ -81,6 +82,20 @@ def stack_equations(math: ET.Element) -> None:
         for left, right in lines:
             ET.SubElement(ET.SubElement(table, "mtr"), "mtd").extend(left + right)
         semantics[0] = table
+
+
+def show_number(math: ET.Element) -> None:
+    """Pandoc preserves the tag in the annotation but omits it from the visible formula."""
+    semantics = math.find("semantics")
+    if semantics is None:
+        return
+    tag = re.search(r"\\tag\{([A-Za-z0-9.-]+)\}\s*$", semantics.findtext("annotation", ""))
+    if tag:
+        row = ET.Element("mrow")
+        row.append(semantics[0])
+        ET.SubElement(row, "mspace", width="1em")
+        ET.SubElement(row, "mtext").text = f"({tag[1]})"
+        semantics[0] = row
 
 
 def split_display(node: ET.Element):

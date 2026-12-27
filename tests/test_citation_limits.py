@@ -234,3 +234,69 @@ def test_older_checks_without_a_reason_are_checked_again_once(work):
     submit(work)
     check_both(work, "partially_supported")
     assert prepare(work)["pending_claims"] == 0
+
+
+FORMULA = r"$$y = 2x \tag{36}$$"
+EXACT = dict(
+    match="exact",
+    location="p. 7, Eq. 8",
+    comparison="Both equations multiply x by two to obtain y.",
+)
+
+
+def add_display(work, formula=FORMULA):
+    p = work.paper()
+    p["paragraphs"][7:7] = [dict(id="display", kind="body", text=formula)]
+    jsave(work.p("paper.json"), p)
+    jsave(work.p("claims.json"), [dict(work.claims()[0], cites=["2"])])
+
+
+def test_equation_required_for_full_support_and_cached_until_edited(work):
+    add_display(work)
+    with pytest.raises(ValueError, match="equation_checks"):
+        submit(work)
+    submit(work, verdict="supported", gap="", equation_checks=[EXACT])
+    item = build_data(work)["claims"][0]["items"][0]
+    assert "Equation (36) — Exact match" in item["analysis"]
+    assert EXACT["comparison"] in item["analysis"]
+    assert prepare(work)["pending_claims"] == 0
+    p = work.paper()
+    p["paragraphs"][7]["text"] = r"$$y=3x$$"
+    jsave(work.p("paper.json"), p)
+    with pytest.raises(ValueError, match="changed"):
+        build_data(work)
+    assert prepare(work)["pending_claims"] == 1
+    assert not work.verdicts()["items"]
+    assert jload(work.p("batches", "batch-001.json"))["claims"][0]["equations"] == ["$$y=3x$$"]
+
+
+@pytest.mark.parametrize("match", ["partial", "different", "unverifiable"])
+def test_mismatch_prevents_full_support(work, match):
+    add_display(work)
+    with pytest.raises(ValueError, match="full support"):
+        submit(work, verdict="supported", gap="", equation_checks=[dict(EXACT, match=match)])
+
+
+def test_displays_stay_intact_and_number_is_visible():
+    from pl_manuscript import display_equations
+
+    for parser in (pl_ingest.parse_markdown, pl_ingest.parse_tex):
+        rows = parser("From [1]\n" + FORMULA + r"\[a=1\]")
+        assert [p["text"] for p in rows] == ["From [1]", FORMULA, r"\[a=1\]"]
+    html = display_equations([FORMULA])
+    assert "(36)" in html and r"\tag{36}" in html
+
+
+def test_explicit_display_moves_with_revised_paper(work, tmp_path):
+    from pl_claims import carry_over
+
+    add_display(work)
+    jsave(work.p("claims.json"), [dict(work.claims()[0], equation_paras=["display"])])
+    submit(work, equation_checks=[EXACT])
+    revised = Work(tmp_path / "next")
+    paper = work.paper()
+    paper["paragraphs"][7]["id"] = "moved"
+    jsave(revised.p("paper.json"), paper)
+    jsave(revised.p("refs.json"), work.refs())
+    assert carry_over(revised, work)["verdicts_carried"] == 1
+    assert revised.claims()[0]["equation_paras"] == ["moved"]

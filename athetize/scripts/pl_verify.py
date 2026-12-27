@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 import pl_text
 import pl_validate
+from pl_cited_equations import cited_equations, equation_problem, require_equations
 from pl_reasons import citation_problem, limit_gap, refuse_unexplained
 from pl_review_schema import VERDICTS
 from pl_workspace import Work, jload, jsave
@@ -115,6 +116,7 @@ def _merge_raw(work: Work, explained: bool = False) -> int:
             added.append(items[key])
             merged += 1
     if explained:
+        require_equations(work, added)
         refuse_unexplained(
             added,
             "Correct them in the verdict files and run verify again. For checks from an earlier "
@@ -162,9 +164,12 @@ def current_result(v: dict, entry: dict) -> dict:
     """Apply evidence limits to stored checks, including checks from earlier versions."""
     level = entry.get("evidence_level", v.get("evidence_level"))
     if level == "none":
-        return _no_source_verdict(
+        result = _no_source_verdict(
             v["claim_id"], v["ref_id"], "none", v.get("claim_hash", ""), entry
         )
+        if v.get("equations"):
+            result["equations"] = v["equations"]
+        return result
     if not level or (v["verdict"] == "pending" and level == "full_text"):
         return v
     flags: list[str] = []
@@ -284,6 +289,11 @@ def verify_verdict(work: Work, v: dict, claim: dict, ref: dict, entry: dict) -> 
         "evidence_level": level,
         "evidence_hash": ref.get("evidence_hash"),
         "claim_hash": claim.get("claim_hash"),
+        **(
+            {"equations": claim["equations"], "equation_checks": v.get("equation_checks", [])}
+            if claim.get("equations")
+            else {}
+        ),
         "flags": flags,
     }
 
@@ -305,12 +315,14 @@ def require_reasons(work: Work) -> None:
     """Refuse to report saved citation checks that do not say why they reached their verdict."""
     entries = citation_entries(work)
     pairs = {(c["id"], r) for c in work.claims() for r in c.get("cites", [])}
+    items = [
+        current_result(v, entries.get(v["ref_id"], {}))
+        for v in work.verdicts().get("items", [])
+        if (v["claim_id"], v["ref_id"]) in pairs
+    ]
+    require_equations(work, items)
     refuse_unexplained(
-        [
-            current_result(v, entries.get(v["ref_id"], {}))
-            for v in work.verdicts().get("items", [])
-            if (v["claim_id"], v["ref_id"]) in pairs
-        ],
+        items,
         "Run prepare, check the batches it writes, then run verify.",
     )
 
@@ -362,6 +374,10 @@ def _ref_task(prep: _Prep, c: dict, chash: str, rid: str) -> dict | None:
         return None  # not resolved yet; resolve first
     ehash = entry.get("evidence_hash", "none")
     prev = prep.done.get((c["id"], rid), {})
+    equations = c.get("equations", [])
+    if equation_problem(prev, equations):
+        prep.done.pop((c["id"], rid), None)
+        prev = {}
     same = prev.get("evidence_hash") == ehash and prev.get("claim_hash") == chash
     recheck = same and "readability_pending" in prev.get("flags", [])
     unexplained = same and not recheck and bool(citation_problem(prev))
@@ -370,11 +386,14 @@ def _ref_task(prep: _Prep, c: dict, chash: str, rid: str) -> dict | None:
     level = entry.get("evidence_level", "none")
     if level == "none":
         prep.done[(c["id"], rid)] = _no_source_verdict(c["id"], rid, ehash, chash, entry)
+        if equations:
+            prep.done[(c["id"], rid)]["equations"] = equations
         prep.auto += 1
         return None
     if rid not in prep.texts:
         prep.texts[rid] = _evidence_text(prep.work, entry)
-    passages = pl_text.bm25_rank(prep.texts[rid], c["text"], k=prep.k_passages)
+    query = " ".join([c["text"], *equations])
+    passages = pl_text.bm25_rank(prep.texts[rid], query, k=prep.k_passages)
     task = {
         "ref_id": rid,
         "citation": entry.get("citation") or prep.refs.get(rid, {}).get("raw", rid),
@@ -416,6 +435,7 @@ def _pending_claims(prep: _Prep, claims: list[dict], paras: dict) -> list[dict]:
                     "type": c.get("type", "empirical"),
                     "paragraph_context": paras[c["para"]]["text"],
                     "refs": todo_refs,
+                    **({"equations": c["equations"]} if c.get("equations") else {}),
                 }
             )
     return pending_claims
@@ -451,6 +471,9 @@ def prepare(work: Work, batch_size: int = 6, k_passages: int = 5):
     done = {(i["claim_id"], i["ref_id"]): i for i in store.get("items", [])}
     prep = _Prep(work=work, manifest=manifest, refs=refs, done=done, k_passages=k_passages)
 
+    equations = cited_equations(work)
+    for c in claims:
+        c["equations"] = equations.get(c["id"], [])
     pending_claims = _pending_claims(prep, claims, paras)
 
     store["items"] = list(done.values())

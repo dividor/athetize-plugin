@@ -7,6 +7,7 @@ import re
 import shutil
 
 import pl_text
+from pl_cited_equations import cited_equations, equation_problem
 from pl_workspace import Work, jload, jsave
 
 
@@ -160,12 +161,27 @@ def _still_present_claims(old_claims: list[dict], body: list[dict], ref_ids: set
     return new_claims
 
 
+def _relocate_displays(prev: Work, body: list[dict]) -> list[dict]:
+    """Leave ambiguous or edited explicit bindings for fresh extraction."""
+    old = {p["id"]: p["text"] for p in prev.paper()["paragraphs"]}
+    claims = []
+    for claim in prev.claims():
+        ids = claim.get("equation_paras", [])
+        matches = [_locate_once(old[pid], body) for pid in ids]
+        if ids:
+            if not all(matches):
+                continue
+            claim = dict(claim, equation_paras=[m["id"] for m in matches if m])
+        claims.append(claim)
+    return claims
+
+
 def _carry_claims(
     work: Work, prev: Work, body: list[dict], allp: list[dict], ref_ids: set
 ) -> tuple[dict, dict]:
     """Write claims.json from the old claims still in the text; return (counts, old-to-new ids)."""
     old_claims = prev.claims()
-    new_claims = _still_present_claims(old_claims, body, ref_ids)
+    new_claims = _still_present_claims(_relocate_displays(prev, body), body, ref_ids)
     order = {p["id"]: i for i, p in enumerate(allp)}
     new_claims.sort(
         key=lambda c: (
@@ -189,11 +205,14 @@ def _carry_verdicts(work: Work, prev: Work, id_map: dict, ref_ids: set) -> dict:
     """Keep old verdicts whose claim was carried and whose source text is unchanged."""
     man_refs = work.manifest().get("refs", {})
     items = []
+    equations = cited_equations(work)
     for v in prev.verdicts().get("items", []):
         nid = id_map.get(v["claim_id"])
         if not nid or v["ref_id"] not in ref_ids:
             continue
         if v.get("evidence_hash") != (man_refs.get(v["ref_id"]) or {}).get("evidence_hash"):
+            continue
+        if equation_problem(v, equations.get(nid, [])):
             continue
         nv = dict(v)
         nv["claim_id"] = nid
