@@ -11,7 +11,8 @@
         {
             "claim_id": "c2",
             "ref_id": "1",
-            "analysis": "The source reports four measurements at 10 degrees Celsius. It provides no evidence of measurements at 20 degrees Celsius.",
+            "analysis": "The source reports four measurements, all at 10 degrees Celsius.",
+            "gap": "The claim also mentions measurements at 20 degrees Celsius. The source reports none at that temperature.",
             "evidence_quote": "The dataset contains four measurements at 10 degrees Celsius",
             "verdict": "partially_supported",
             "readable": true,
@@ -20,7 +21,8 @@
         {
             "claim_id": "c3",
             "ref_id": "1",
-            "analysis": "The source reports a peak of 5 pascals. The claim gives a conflicting value of 50 pascals.",
+            "analysis": "The source reports a sensor peak of 5 pascals.",
+            "gap": "The claim gives the peak as 50 pascals, ten times the value in the source.",
             "evidence_quote": "The sensor recorded a peak of 5 pascals.",
             "verdict": "contradicted",
             "confidence": 1

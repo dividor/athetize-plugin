@@ -105,6 +105,13 @@ State that this is the revision inspected. Establish what ran separately.
 
 ## Record the judgment
 
+Every verdict must say why, so that a reader who has not seen the code understands it.
+`reason` says what the code shows. For every verdict except supported, `gap` says why it
+falls short: the exact part of the passage that is missing or different, and what the code
+does instead. “M appears on both sides of the reaction” is what matches, so it does not
+explain a partial verdict. “The passage says M adds no mass. No line shows how the mass
+total treats M” does. Never put a general note such as “no simulations were run” in `gap`.
+That belongs in `limitations`. If you cannot name a gap, trace further or change the verdict.
 Use the schema's source keys and reviews. Include the assertion in the reason. Describe
 the trace in order, the exact agreement or discrepancy and its significance. Include
 conditions, limitations, provenance, date and a minimal correction when appropriate.
@@ -118,11 +125,16 @@ Use supported only for full agreement under all stated conditions. Use partially
 for a subset, overstated for stronger scope or certainty, contradicted for direct conflict,
 unsupported for an established gap after tracing the active implementation, unverifiable
 for missing material and interpretation for an assumption. State what remains open.
+If the code shows one part of a passage and nothing available settles another, use
+partially_supported and name the unsettled part in `gap`. Use unverifiable only if no part
+can be judged.
 Do not mark an experiment supported if a feature was disabled or the run is unknown.
 
 Run `PL record PAPER --review MAP --repo NAME=DIR`, repeating the repository option for
 every source. It lists each equation finding whose linked lines do not show the code it
-names. Trace that code and add its lines, as check-equations explains. Then run `PL review PAPER --review MAP --repo NAME=DIR --report W/audit.json
+names. Trace that code and add its lines, as check-equations explains. It also lists each
+finding that does not say why. Read the passage and its evidence again before writing the
+`gap`. Never fill it in from the verdict alone. Then run `PL review PAPER --review MAP --repo NAME=DIR --report W/audit.json
 --html W/report.html`. For a combined review include `--citations WORK` and write
 the single HTML in that workspace so the local source links work. Reuse the
 citation results for this exact paper and verify that the highlights, source cards

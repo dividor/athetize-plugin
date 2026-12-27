@@ -95,8 +95,8 @@ review. Save the audit as `study-check/audit.json`. Then run
 audit. Choose `--checks code`, `--checks citations` or `--checks both` to request
 a specific selection. Display toggles in an open HTML file do not change the audit.
 
-Word groups the code findings for each passage into one comment. It includes
-the reason and the reviewed source locations. A stale finding asks for another
+Word groups the code findings for each passage into one comment. It says why
+the passage got its verdict and lists the reviewed source locations. A stale finding asks for another
 check. Citation suggestions remain separate tracked edits with their own comments.
 `--only` and `--exclude` select citation edits. `--no-notes` removes all comments.
 The original manuscript stays unchanged. Save the HTML as `study-check/report.html`.
@@ -145,7 +145,9 @@ The key explains each marker. **Unverified**
 means the reviewer could not establish support from the available evidence.
 **Context only** identifies background for an interpretation. A check mark means
 the reviewer recorded support. A cross indicates a contradiction. Open a marker
-to read the reason. Click outside the dialog, press Escape or select **Close**
+to read why. For anything short of full support, the report starts with what is missing
+or different, and then says what the code shows. Athetize will not build a
+report from findings that leave this out. Click outside the dialog, press Escape or select **Close**
 to return to the same passage.
 
 Choose **Needs review** to find open issues. The JSON audit lists

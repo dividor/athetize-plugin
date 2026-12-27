@@ -267,6 +267,7 @@ a.textbtn{text-decoration:none}
 .pill::before{content:"";width:7px;height:7px;background:var(--c);flex:none}
 .pill.solid{color:var(--c);font-weight:600}
 .conf{font-size:12px;color:var(--muted)}
+.whyhead{display:block;margin:0 0 2px;font:600 14px/1.5 var(--font-heading)}
 .an{margin:0 0 10px;font-size:14px;line-height:1.6}
 .ev{margin:0 0 10px;padding:10px 12px;background:color-mix(in srgb,var(--c,var(--ok)) 8%,var(--surface));border-left:3px solid var(--c,var(--ok))}
 .ev figcaption{font:600 11px/1.5 var(--font-body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
@@ -632,6 +633,7 @@ if(!hasCitations){
 if(!DATA){document.body.textContent='No report data found.';return;}
 
 var LABEL={abstract_only:'Abstract only',supported:'Supported',partially_supported:'Partly supported',overstated:'Overstated',unsupported:'Not supported',contradicted:'Contradicted',unverifiable:"Can't verify",pending:'Not checked yet',uncited:'Needs a citation',note:'Note'};
+var WHY={supported:"Why supported",partially_supported:"Why only partly supported",overstated:"Why overstated",unsupported:"Why not supported",contradicted:"Why contradicted",unverifiable:"Why it can't be verified",abstract_only:"Why only the abstract was checked",requires_runtime:"Why run evidence is needed",interpretation:"Why this is context only",uncited:"Why it needs a citation",pending:"Why it has not been checked"};
 var GROUP={abstract_only:'prov',supported:'ok',partially_supported:'part',overstated:'part',unsupported:'bad',contradicted:'bad',unverifiable:'unv',pending:'unv',uncited:'unc',note:'unc'};
 var GLABEL={ok:'Supported',part:'Partial',bad:'Not supported',unv:"Can't verify",unc:'Uncited and notes'};
 var FAILING_NOTE='A cited source does not support this';
@@ -1069,6 +1071,16 @@ function renderSugSum(){var box=document.getElementById('sugSum');if(!box)return
 function pill(text,color,solid){var p=el('span','pill'+(solid?' solid':''),text);p.style.setProperty('--c',color);return p;}
 function colorFor(v){return 'var('+GVAR[GROUP[v]||'unv']+')';}
 
+// Why the decision fell short comes first, then what the evidence shows.
+function explain(parent,verdict,gap,finding,source,cls){
+  function part(title,text){
+    parent.append(el('strong','whyhead',title));
+    parent.append(el('p',cls,text));
+  }
+  part(WHY[verdict],gap||finding);
+  if(gap&&finding)part('What the '+source+' shows',finding);
+}
+
 function refBlock(r,multi){
   var b=el('div','blk');
   var row=el('div','row');
@@ -1076,9 +1088,7 @@ function refBlock(r,multi){
   row.append(pill('['+r.ref_id+']','var(--muted)'));
   if(r.confidence!=null&&!['pending','abstract_only','unverifiable'].includes(r.verdict))row.append(el('span','conf',Math.round(r.confidence*100)+'% confidence'));
   b.append(row);
-  if(r.flags?.includes('readability_pending')){
-    b.append(el('p','an','Recheck this citation to confirm the relevant passage is readable.'));
-  }else if(r.analysis)b.append(el('p','an',r.analysis));
+  explain(b,r.verdict,r.gap,r.analysis,'source','an');
   var exs=(r.excerpts&&r.excerpts.length)?r.excerpts:(r.quote?[{before:'',match:r.quote,after:'',page:r.page,mode:r.match}]:[]);
   exs.forEach(function(x,k){
     var fig=el('figure','ev');fig.style.margin='0 0 8px';fig.style.setProperty('--c',colorFor(r.verdict));
@@ -1162,6 +1172,7 @@ function buildCard(i){
       body.append(el('p','failnote',count(fr.length,'cited source does','cited sources do')+' not support this claim: '+fr.map(function(r){return '['+r+']';}).join(', ')+'.'));
     }
     if(!d.items.length){
+      body.append(el('strong','whyhead',WHY.uncited));
       body.append(el('p','an','This sentence states something specific but cites no source. Add a citation or soften the wording.'));
     }
     refs.forEach(r=>body.append(refBlock(r,refs.length>1)));
@@ -2016,7 +2027,7 @@ function assessment(v,type,selected){
   add(area,"p","The earlier assessment was “"+human(v.verdict)+"”. Check the evidence again before relying on it.");
  }
 
- add(area,"p",v.reason).className="reason";
+ explain(area,v.verdict,v.gap,v.reason,"code","reason");
  if(v.correction)add(area,"p","Suggested edit — "+v.correction);
  for(const suggestion of v.suggestions||[])add(area,"p","Suggested edit — "+suggestion);
  if(v.symbols)add(area,"strong","Equation symbols");
@@ -2160,7 +2171,7 @@ function buildCodeTree(){
   for(const v of row.reviews){
    if(layer(v)!=="code")continue;
    options.set(v.state==="stale"?"stale":v.verdict,statusLabel(v));
-   const text=lower([row.text,row.section,v.reason,data.paper+lineLabel(row)].join(" "));
+   const text=lower([row.text,row.section,v.gap||"",v.reason,data.paper+lineLabel(row)].join(" "));
    checks.push({row,v,i,text});
   }
  });

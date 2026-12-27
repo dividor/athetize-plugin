@@ -64,7 +64,9 @@ settings and the run records.
 
 The [code review guide](scientific-review.md) explains the separate review map,
 JSON audit, HTML report and revision comparisons. The map records judgments and
-the evidence locations. Rebuilding a report checks the recorded excerpts. It does
+the evidence locations. Every citation check and code finding says why it reached its
+verdict. A review saved by an earlier version may lack this for some findings. Athetize
+lists them and checks them again before it builds the report. Rebuilding a report checks the recorded excerpts. It does
 not ask a model for fresh judgments or execute the experiment.
 
 ## Citation requests

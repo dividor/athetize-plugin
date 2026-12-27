@@ -35,7 +35,7 @@ marker location and surrounding prose. Keep the original highlight intact.
 2. Read the ranked passages. If none address the claim and the level is `full_text`, call `pl.py passages --work W --ref R --query "..."` with different key terms (synonyms, the number, the method) up to three times before concluding.
 3. Pick the closest passage. Copy the whole sentence or sentences that carry the evidence (typically two to four, up to about 80 words) exactly, character for character. When different parts of the claim are supported in different places, give up to three more exact quotes in `evidence_quotes` so every part of the claim is covered. Never repair spelling, merge separate spans or add ellipses inside a quote.
 4. Compare each part of the claim with the quote. The strictest mismatch decides the verdict.
-5. Write the analysis for a reader who has not seen the source: say what the source says, then what differs from the claim. One to three sentences. No hedging filler.
+5. Say why, for a reader who has not seen the source. `analysis` says what the source shows, in one to three sentences. For every verdict below `supported`, `gap` names the exact part of the claim that the source does not show, or that differs, and what the source says instead. A reader must understand the verdict from `gap` alone. No hedging filler.
 6. Set confidence: 0.9 and up for a direct quote that settles it, 0.6 to 0.8 for judgment on scope or strength, below 0.6 when the passages are thin.
 
 ## Edge cases

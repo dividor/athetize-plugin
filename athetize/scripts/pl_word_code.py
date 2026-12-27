@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pl_evidence import REVISION, check_path, source_link
 from pl_manuscript import passage_hash
+from pl_reasons import reason_parts
 from pl_workspace import Work, jload
 
 _LABELS = {
@@ -58,9 +59,11 @@ def _finding(review: dict, sources: dict) -> list:
     if stale:
         lines.append("The evidence changed. These links show the previously reviewed revision.")
     else:
-        lines.append(review["reason"])
+        parts = reason_parts(review["verdict"], review.get("gap", ""), review["reason"], "code")
+        for title, text in parts:
+            lines.append([{"t": title + ": ", "b": True}, {"t": text}])
         for field in ("conditions", "limitations"):
-            if review.get(field) and review[field] not in lines:
+            if review.get(field) and review[field] not in [*lines, review["reason"]]:
                 lines.append(review[field])
     steps = [] if stale else review.get("calculation", [])
     for step in steps:

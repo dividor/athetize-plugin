@@ -115,6 +115,8 @@ def _assessment(review: dict, sources: dict) -> None:
         "requires_runtime",
     }:
         raise ValueError("A scientific judgment requires evidence")
+    if "gap" in review and not isinstance(review["gap"], str):
+        raise ValueError("Expected text for gap")
     _equation_fields(review)
     if review["verdict"] == "supported":
         _support(review, [sources[key] for key in keys])

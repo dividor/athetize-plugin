@@ -15,7 +15,8 @@
     "verdict": "contradicted",
     "confidence": 0.93,
     "evidence_quote": "In children under 12 we found no association between spindle density and overnight retention.",
-    "analysis": "The source finds no association in children and only a modest one in adults, so the claim about every age group is contradicted."
+    "analysis": "The source finds no association in children under 12 and only a modest one in adults.",
+    "gap": "The claim says the link holds at every age. The source found none in children under 12."
   },
   "c6|1": {
     "verdict": "supported",
@@ -28,6 +29,7 @@
     "readable": true,
     "confidence": 0.8,
     "evidence_quote": "recalled 12% fewer words the next morning than after a night of normal sleep",
-    "analysis": "Lab evidence of lower recall after restricted sleep, in one night only."
+    "analysis": "Lab evidence of lower recall after restricted sleep, in one night only.",
+    "gap": "The claim is about learning in general. The source tested word recall after a single night."
   }
 }

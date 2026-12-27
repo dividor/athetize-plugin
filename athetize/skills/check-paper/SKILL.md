@@ -159,7 +159,7 @@ If any references need a source, do these in order. If the user has already chos
 
 1. `PL prepare --work W` writes `W/batches/batch-NNN.json` for claims that still need a verdict and prints the batch count. In its output `pending_claims` counts claims, while `auto_unverifiable` counts pairs of a claim and one reference that were marked "can't verify" because the reference has no source text.
 2. Launch one `claim-verifier` subagent per batch file, all in a single message. Give each only the batch path, the work directory and the full path of the helper script.
-3. After they finish, run `PL verify --work W`. The script re-locates every quoted passage in the source text and downgrades any verdict whose quote cannot be found. Report the downgrade figure exactly as printed.
+3. After they finish, run `PL verify --work W`. If it lists checks that do not say why, have a claim-verifier check those pairs against the source again and correct its verdict file, then rerun it. Never write a reason without reading the passages. The script re-locates every quoted passage in the source text and downgrades any verdict whose quote cannot be found. Report the downgrade figure exactly as printed.
 4. If a batch produced no verdict file, rerun `PL prepare` (it keeps finished work) and launch only for the remaining batches.
 
 ### 8. Suggested edits

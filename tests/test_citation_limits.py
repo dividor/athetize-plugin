@@ -15,6 +15,7 @@ from pl_report import build_data
 from pl_suggest import suggest_prepare
 from pl_verify import prepare, verify
 from pl_workspace import Work, jload, jsave
+from science_helpers import command
 
 PAPER = Path(__file__).parent / "fixtures" / "sample" / "paper.md"
 TEXT = "The study measured recall in adults only."
@@ -53,6 +54,7 @@ def submit(work, **second):
             ref_id=ref["ref_id"],
             verdict="partially_supported",
             analysis="The sample covers adults only.",
+            gap="The claim covers every age group, and children were not studied.",
             evidence_quote=TEXT,
             readable=True,
         )
@@ -183,3 +185,52 @@ def test_verifier_can_identify_an_abstract_in_a_supplied_file(work):
     submit(work)
     assert build_data(work)["sources_needed"]["abstract_only"] == 0
     check_both(work, "partially_supported")
+
+
+@pytest.mark.parametrize(
+    "verdict", ["partially_supported", "overstated", "unsupported", "contradicted", "unverifiable"]
+)
+@pytest.mark.parametrize("gap", [None, " ", "Adults only.", "The sample covers adults only."])
+def test_a_check_without_a_clear_reason_is_not_saved(work, verdict, gap):
+    with pytest.raises(ValueError, match="do not say why") as error:
+        submit(work, verdict=verdict, gap=gap)
+    assert "reference 2" in str(error.value) and "reference 1" not in str(error.value)
+    assert not work.verdicts()["items"]
+
+
+@pytest.mark.parametrize("analysis", [None, "  "])
+def test_support_must_be_explained(work, analysis):
+    with pytest.raises(ValueError, match="analysis"):
+        submit(work, verdict="supported", gap="", analysis=analysis)
+
+
+def test_the_reason_reaches_the_report_and_the_suggestion_writer(work):
+    submit(work, verdict="overstated", gap="The claim says every age group, not adults.")
+    items = build_data(work)["claims"][0]["items"]
+    assert items[1]["gap"] == "The claim says every age group, not adults."
+    suggest_prepare(work)
+    batch = jload(work.p("suggest_batches", "suggest-001.json"))
+    assert batch["claims"][0]["sources"][1]["gap"] == items[1]["gap"]
+
+
+def test_older_checks_without_a_reason_are_checked_again_once(work):
+    submit(work)
+    saved = work.verdicts()
+    del saved["items"][1]["gap"]
+    jsave(work.p("verdicts.json"), saved)
+    raw = jload(work.p("verdicts", "batch-001.json"))
+    del raw[1]["gap"]
+    jsave(work.p("verdicts", "batch-001.json"), raw)
+    with pytest.raises(ValueError, match="Run prepare"):
+        check_both(work, "partially_supported")
+    with pytest.raises(SystemExit, match="do not say why"):
+        command("build", "--work", work.root)
+    with pytest.raises(SystemExit, match="run prepare"):
+        command("verify", "--work", work.root)
+    assert prepare(work)["pending_claims"] == 1
+    refs = jload(work.p("batches", "batch-001.json"))["claims"][0]["refs"]
+    assert [r["ref_id"] for r in refs] == ["2"]
+    assert refs[0]["previous_check"]["verdict"] == "partially_supported"
+    submit(work)
+    check_both(work, "partially_supported")
+    assert prepare(work)["pending_claims"] == 0

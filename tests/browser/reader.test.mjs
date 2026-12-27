@@ -34,6 +34,7 @@ The ratio may explain the trend.
       type: "code", scope: "static", sources: [], reviewer: "Example", date: "2026-12-19",
       verdict: context ? "interpretation" : "unverifiable",
       reason: context ? "The author proposes a possible cause." : "The calculation is missing.",
+      gap: context ? "This is an opinion that code cannot confirm." : "Nothing supplied shows how the value was calculated.",
       conditions: "Only the paper was supplied.", limitations: "No observations were supplied.",
     }];
   }
@@ -212,6 +213,7 @@ test("the same reader shows citations alone or alongside code", async t => {
   data.claims[0].reviews = [{
     type:"code",scope:"static",sources:[],reviewer:"Example",date:"2026-12-19",
     verdict:"unverifiable",reason:"The oxygen routine is missing.",
+    gap:"Without that routine, the oxygen value cannot be traced.",
     conditions:"Only a paper was provided.",limitations:"No measurement was provided.",
   }];
   writeFileSync(map,JSON.stringify(data));
@@ -357,6 +359,23 @@ test("an equation shows the lines that calculate it, each with its own link", as
     await page.setViewportSize({width,height:780});
     assert.ok(await page.locator("dialog").evaluate(el=>el.scrollWidth<=el.clientWidth));
   }
+  const heads = page.locator("dialog .whyhead");
+  assert.deepEqual(await heads.allTextContents(),["Why supported"]);
+  const gap = "The passage also gives a unit, and no line sets one.";
+  for (const [verdict,title] of [["partially_supported","Why only partly supported"],
+    ["unsupported","Why not supported"]]) {
+    const saved = JSON.parse(readFileSync(map,"utf8"));
+    Object.assign(saved.claims[0].reviews[0],{verdict,gap});
+    writeFileSync(map,JSON.stringify(saved));
+    const next = run("review","--repo","model="+dir,"--report",join(dir,"audit.json"),"--html",output);
+    assert.match(next.stderr,/unresolved/);
+    await page.reload();
+    await page.locator(".marker").click();
+    assert.deepEqual(await heads.allTextContents(),[title,"What the code shows"]);
+    assert.deepEqual(await page.locator("dialog .reason").allTextContents(),
+      [gap,"Pressure is p0 times exp(-z)."]);
+    assert.ok(await page.locator("dialog .reason").first().isVisible());
+  }
   assert.deepEqual(errors,[]);
 });
 
@@ -398,7 +417,8 @@ test("browse reviewed files, filter findings and open matching source lines", as
   data.claims[0].reviews = [{...review,sources:["head","gain","config"],verdict:"supported",
     reason:"The input is multiplied by two."}];
   data.claims[1].reviews = [{...review,sources:["config"],verdict:"requires_runtime",
-    reason:"The filter depends on the run."}];
+    reason:"The filter depends on the run.",
+    gap:"The settings file does not say whether the filter was on."}];
   writeFileSync(map,JSON.stringify(data));
   const record = run("record","--repo","lab="+dir);
   assert.equal(record.status,0,record.stderr);
@@ -548,6 +568,7 @@ test("abstract and missing sources get distinct highlights, cards and filters", 
   for(const [marker,label] of [[abstract,"Abstract only"],[missing,"Can't verify"]]){
     await marker.click();
     assert.equal(await page.locator("#card.open .badge").innerText(),label);
+    assert.match(await page.locator("#card .whyhead").first().innerText(),/^Why /);
     assert.doesNotMatch(await page.locator("#card").innerText(), /Partly supported|confidence/);
     await page.keyboard.press("Escape");
   }
@@ -580,6 +601,7 @@ test("exporting Word adds a working download to the combined report", async t =>
   data.claims.find(c => c.text === claim).reviews = [{
     type:"code", scope:"static", sources:[], reviewer:"Example", date:"2026-12-19",
     verdict:"unverifiable", reason:"The calculation is missing.",
+    gap:"Nothing supplied shows how the value was calculated.",
     conditions:"Only the paper was supplied.", limitations:"No observations were supplied.",
   }];
   writeFileSync(map, JSON.stringify(data));

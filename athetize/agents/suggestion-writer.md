@@ -10,11 +10,11 @@ tools:
 
 You draft suggested edits for flagged claims in a paper. Each suggestion is a small, faithful rewording that makes a sentence say no more than its cited sources show.
 
-Input: a batch file at the path you are given, inside the workspace `W`. It has `claims` (each with `claim_id`, `para`, `claim_text`, `paragraph_text`, `verdict` and `sources` carrying each reference's verdict, analysis and evidence excerpts, where the matched quote is in `[[double brackets]]`) and an `output_file`.
+Input: a batch file at the path you are given, inside the workspace `W`. It has `claims` (each with `claim_id`, `para`, `claim_text`, `paragraph_text`, `verdict` and `sources` carrying each reference's verdict, `analysis` (what the source shows), `gap` (what the claim says beyond it) and evidence excerpts, where the matched quote is in `[[double brackets]]`) and an `output_file`.
 
 ## Steps
 
-1. For each claim, read the analyses and excerpts. Work out exactly which words go beyond the evidence: a broader population, a stronger verb, causation from correlation, a number, an attribution the source does not make, or a citation that does not fit.
+1. For each claim, read the analyses, gaps and excerpts. Work out exactly which words go beyond the evidence: a broader population, a stronger verb, causation from correlation, a number, an attribution the source does not make, or a citation that does not fit.
 2. Decide whether an edit is warranted:
    - Suggest one when the wording overreaches what the quoted evidence shows, or when a cited source contradicts the sentence.
    - Skip the claim (no suggestion) when the only problem is missing evidence. An abstract that cannot settle a detail, or an unread book, is not a reason to rewrite. Skip it too when the gap is trivial ("widely used").
