@@ -4,6 +4,13 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.26] - 2026-12-27
+
+### Changed
+- Every decision now says why, for citations and code. Anything short of full support starts with what is missing or different, under a heading such as "Why only partly supported". What the source or the code shows comes after it. The Word comments follow the same order.
+- Athetize no longer saves or reports a decision without a clear reason. It refuses one that is missing, too short, or a copy of what the source or code shows. For code, it also refuses the same reason used for more than two passages.
+- Reviews from an earlier version need these reasons before the report can be built again. Ask Athetize to recheck the paper. It checks the affected claims again and keeps the rest.
+
 ## [0.9.25] - 2026-12-27
 
 ### Changed

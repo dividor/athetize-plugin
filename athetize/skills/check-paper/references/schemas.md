@@ -86,12 +86,15 @@ A JSON array, one object per claim and reference pair in the batch:
   "confidence": 0.8,
   "evidence_quote": "Participants recalled 12% fewer words the next morning. The effect held after controlling for baseline memory.",
   "evidence_quotes": ["All 48 participants were healthy adults aged 18 to 30."],
-  "analysis": "The study shows the effect after one night of restriction in a lab; the claim generalises to ordinary short sleep."}]
+  "analysis": "Adults recalled 12% fewer words after one night of restricted sleep in a laboratory.",
+  "gap": "The claim covers short sleep in general. The study tested one restricted night, so it does not show an effect of ordinary short sleep."}]
 ```
 
 `verdict`: `supported`, `partially_supported`, `overstated`, `unsupported`, `contradicted`, `abstract_only`, `unverifiable`. Set the boolean `readable` to false if the material needed to decide the claim could not be read. Only readable full text can earn partial support. Earlier partial matches without a readability check return in a new batch with their analysis, confidence and quotes in `previous_partial`. Reassess them against the supplied passages.
 
 `evidence_quote` (and each entry of the optional `evidence_quotes`) must be copied character for character from a passage or from the output of `pl.py passages`. Quote whole sentences, enough to cover the claim; the report adds the surrounding source sentences itself. Keep `analysis` to one to three plain sentences.
+
+Every verdict says why. `analysis` says what the source shows. `gap` says what is missing from the source or differs from the claim. It is required for `partially_supported`, `overstated`, `unsupported`, `contradicted` and `unverifiable`, and empty for `supported` and `abstract_only`. `verify` refuses the files when a verdict has no `analysis`, or when a required `gap` is missing, too short or repeats the analysis. Checks from earlier versions return in a new batch with their verdict, analysis, confidence and quotes in `previous_check`.
 
 ## suggestions.json (merged by `pl.py merge-suggestions`)
 
@@ -194,6 +197,24 @@ Add a `reviews` array to a claim. Here is one assessment.
   "date": "2026-12-19"
 }
 ```
+
+Every finding says why. `reason` says what the code shows. Every verdict except
+`supported` also needs `gap`, which names the exact part of the passage that the code does
+not show, or that differs, and what the code does instead. For `unverifiable`,
+`requires_runtime` and `interpretation`, it says why the code cannot settle the statement.
+Here is a partial finding.
+
+```json
+{
+  "verdict": "partially_supported",
+  "reason": "The loop averages the hourly readings before the fit.",
+  "gap": "The passage also says outliers are removed first. No step in the active routine removes them."
+}
+```
+
+`record` and `review` list every finding whose `gap` is missing, too short, a copy of
+`reason` or `limitations`, or shared by more than two passages. Keep general notes that
+apply to the whole review in `limitations`. The report shows `gap` first.
 
 Use `code` with `symbols` and `calculation` for equations. Each symbol maps to a short
 text with its variable or expression in backticks, or to null when the code has no

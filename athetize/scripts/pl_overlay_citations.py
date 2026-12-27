@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 import pl_text
 import pl_validate
-from pl_verify import citation_entries, current_result, verify_verdict
+from pl_verify import citation_entries, current_result, require_reasons, verify_verdict
 from pl_workspace import Work
 
 
@@ -50,7 +50,8 @@ def _citation(
         dict(
             result,
             verdict=checked["verdict"],
-            reason=checked["analysis"] or "No explanation was recorded.",
+            reason=checked["analysis"],
+            gap=checked["gap"],
             basis=checked["evidence_level"],
             quotes=[dict(text=e["text"], page=e.get("page")) for e in checked["evidences"]],
         ),
@@ -79,6 +80,7 @@ def add_citations(work: Work, path: Path, rows: list[dict]) -> tuple[int, list[d
     errors, _ = pl_validate.validate(work)
     if errors:
         raise ValueError(errors)
+    require_reasons(work)
     refs = {r["id"]: r for r in work.refs()}
     entries = citation_entries(work)
     lookup = {(v["claim_id"], v["ref_id"]): v for v in work.verdicts()["items"]}

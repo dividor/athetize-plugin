@@ -15,6 +15,7 @@ from pl_equation_code import add_calculation_lines, check_equation_code
 from pl_evidence import Repository, inspect_source
 from pl_manuscript import Paper, digest, read_paper
 from pl_overlay_citations import add_citations
+from pl_reasons import check_reasons
 from pl_report import attach_word_download, build_data, safe_json_for_html
 from pl_scope import apply_scope, code_coverage, inventory
 from pl_text import sha256_file
@@ -328,6 +329,7 @@ def _run(args: argparse.Namespace) -> None:
         _refresh(data, paper, sources, args.out)
         return
     check_equation_code(data["claims"], sources)
+    check_reasons(data["claims"])
     if args.action == "record":
         if not _same_text(data, paper):
             raise ValueError("Manuscript changed. Inventory and review the changed passages.")

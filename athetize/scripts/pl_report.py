@@ -19,6 +19,7 @@ import pl_pdf_display
 import pl_text
 from pl_docx_read import PICTURE_TYPES
 from pl_manuscript import display_equations
+from pl_reasons import limit_gap
 from pl_verify import _evidence_text, citation_entries, current_result
 from pl_workspace import Work, jload
 
@@ -224,6 +225,7 @@ def _claim_item(src: _Sources, claim_id: str, rid: str) -> dict:
         "verdict": v["verdict"] if v else "pending",
         "confidence": v["confidence"] if v else None,
         "analysis": v["analysis"] if v else "Not checked yet.",
+        "gap": limit_gap(v.get("flags", []), v.get("gap", "")) if v else "",
         "quote": _item_quote(v),
         "page": (v.get("evidence") or {}).get("page") if v else None,
         "match": (v.get("evidence") or {}).get("match") if v else None,

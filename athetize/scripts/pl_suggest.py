@@ -6,6 +6,7 @@ from __future__ import annotations
 import html
 import re
 
+from pl_reasons import reason_parts
 from pl_report import KIND_LABEL, VERDICT_COLOR, VERDICT_LABEL, build_data
 from pl_word_code import PassageNote
 from pl_workspace import Work, jload, jsave
@@ -45,6 +46,7 @@ def _suggest_task(c: dict, paras: dict) -> dict:
                 "citation": i["citation"],
                 "verdict": i["verdict"],
                 "analysis": i["analysis"],
+                "gap": i["gap"],
                 "evidence_level": i["evidence_level"],
                 "excerpts": [_excerpt_line(e) for e in i.get("excerpts", [])],
             }
@@ -260,8 +262,8 @@ def _source_paras(it: dict, blank: list, max_excerpts: int, excerpt_chars: int) 
         [{"t": html.unescape(it["citation"]), "b": True}],
         [_verdict_run(it["verdict"]), {"t": conf + level, "color": _MUTED}],
     ]
-    if it.get("analysis"):
-        paras += [blank, _title("Analysis"), [{"t": _clip(it["analysis"], 900)}]]
+    for title, text in reason_parts(it["verdict"], it.get("gap", ""), it["analysis"], "source"):
+        paras += [blank, _title(title), [{"t": _clip(text, 900)}]]
     paras += _excerpt_paras(it, blank, max_excerpts, excerpt_chars)
     if it.get("link"):
         paras += [blank, _link_para(it["link"])]

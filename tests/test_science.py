@@ -352,7 +352,15 @@ def test_refresh_keeps_stale_layer_open_alongside_current_reviews(project, tmp_p
     root, paper, review = project
     data = jload(review)
     reviews = data["claims"][0]["reviews"]
-    reviews.append(dict(reviews[0], type="results", sources=["data"], verdict="unverifiable"))
+    reviews.append(
+        dict(
+            reviews[0],
+            type="results",
+            sources=["data"],
+            verdict="unverifiable",
+            gap="The file does not name the quantities it holds.",
+        )
+    )
     data["sources"]["data"] = dict(
         repo="lab",
         path="values.bin",

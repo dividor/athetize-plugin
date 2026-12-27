@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 import pl_text
 import pl_validate
+from pl_reasons import citation_problem, limit_gap, refuse_unexplained
 from pl_review_schema import VERDICTS
 from pl_workspace import Work, jload, jsave
 
@@ -83,14 +84,18 @@ def _batch_index(batch: dict) -> dict:
     return index
 
 
-def _merge_raw(work: Work) -> int:
-    """Merge subagent verdict files into verdicts.json (with quote verification)."""
+def _merge_raw(work: Work, explained: bool = False) -> int:
+    """Merge subagent verdict files into verdicts.json (with quote verification).
+
+    With ``explained``, refuse the files when any verdict in them does not say why.
+    """
     vdir = work.p("verdicts")
     bdir = work.p("batches")
     store = work.verdicts()
     items = {(i["claim_id"], i["ref_id"]): i for i in store.get("items", [])}
     manifest = citation_entries(work)
     merged = 0
+    added = []
     for vf in sorted(vdir.glob("batch-*.json")):
         bf = bdir / vf.name
         batch = jload(bf)
@@ -107,7 +112,14 @@ def _merge_raw(work: Work) -> int:
             claim, ref = index[key]
             entry = manifest.get(ref["ref_id"], {})
             items[key] = verify_verdict(work, v, claim, ref, entry)
+            added.append(items[key])
             merged += 1
+    if explained:
+        refuse_unexplained(
+            added,
+            "Correct them in the verdict files and run verify again. For checks from an earlier "
+            "version, run prepare to check them again.",
+        )
     _identified_abstracts(manifest, items.values())
     store["items"] = [current_result(v, manifest.get(v["ref_id"], {})) for v in items.values()]
     store["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
@@ -163,7 +175,13 @@ def current_result(v: dict, entry: dict) -> dict:
         and set(flags).issubset(v.get("flags", []))
     ):
         return v
-    result = dict(v, verdict=verdict, flags=flags, evidence_level=level)
+    result = dict(
+        v,
+        verdict=verdict,
+        flags=flags,
+        evidence_level=level,
+        gap=limit_gap(flags, v.get("gap", "")),
+    )
     if level != v.get("evidence_level") and not (
         verdict == v["verdict"] == "abstract_only" and level == "abstract"
     ):
@@ -173,6 +191,7 @@ def current_result(v: dict, entry: dict) -> dict:
             evidence_quote="",
             evidence_quotes=[],
             analysis="The available source text changed. Recheck this citation.",
+            gap="",
         )
         if level == "full_text":
             result["verdict"] = "pending"
@@ -223,7 +242,7 @@ def verify_verdict(work: Work, v: dict, claim: dict, ref: dict, entry: dict) -> 
     """
     verdict = str(v.get("verdict", "")).strip().lower().replace(" ", "_")
     flags: list[str] = []
-    analysis = str(v.get("analysis", "")).strip()
+    analysis = str(v.get("analysis") or "").strip()
     quote = str(v.get("evidence_quote", "")).strip()
     level = ref.get("evidence_level", "none")
     if entry.get("evidence_level") == "none" or entry.get("status") in {"missing", "unreadable"}:
@@ -244,10 +263,6 @@ def verify_verdict(work: Work, v: dict, claim: dict, ref: dict, entry: dict) -> 
         evidences, missing = _find_quotes(_evidence_text(work, entry), quotes)
         if not evidences and verdict in NEEDS_QUOTE:
             flags.append("quote_not_found")
-            analysis = (
-                f"{analysis} [Downgraded from '{original}': the quoted evidence could not be"
-                " found in the source text.]"
-            ).strip()
             verdict = "unverifiable"
         elif missing:
             flags.append("some_quotes_not_found")
@@ -261,6 +276,7 @@ def verify_verdict(work: Work, v: dict, claim: dict, ref: dict, entry: dict) -> 
         **({"readable": v["readable"]} if "readable" in v else {}),
         "confidence": conf,
         "analysis": analysis,
+        "gap": limit_gap(flags, str(v.get("gap") or "").strip()),
         "evidence_quote": quote,
         "evidence_quotes": quotes,
         "evidence": evidence,
@@ -274,7 +290,7 @@ def verify_verdict(work: Work, v: dict, claim: dict, ref: dict, entry: dict) -> 
 
 def verify(work: Work) -> dict:
     """Merge finished verdict files and count the stored verdicts by outcome."""
-    merged = _merge_raw(work)
+    merged = _merge_raw(work, explained=True)
     items = work.verdicts().get("items", [])
     counts: dict[str, int] = {}
     downgraded = 0
@@ -283,6 +299,20 @@ def verify(work: Work) -> dict:
         if i.get("original_verdict") != i["verdict"]:
             downgraded += 1
     return {"merged_now": merged, "by_verdict": counts, "downgraded_by_checks": downgraded}
+
+
+def require_reasons(work: Work) -> None:
+    """Refuse to report saved citation checks that do not say why they reached their verdict."""
+    entries = citation_entries(work)
+    pairs = {(c["id"], r) for c in work.claims() for r in c.get("cites", [])}
+    refuse_unexplained(
+        [
+            current_result(v, entries.get(v["ref_id"], {}))
+            for v in work.verdicts().get("items", [])
+            if (v["claim_id"], v["ref_id"]) in pairs
+        ],
+        "Run prepare, check the batches it writes, then run verify.",
+    )
 
 
 # --------------------------------------------------------------------------
@@ -315,6 +345,7 @@ def _no_source_verdict(claim_id: str, rid: str, ehash: str, chash: str, entry: d
             else "No source text is available for this reference, so the claim could not be "
             "checked."
         ),
+        "gap": "",
         "evidence_quote": "",
         "evidence": None,
         "evidence_level": "none",
@@ -333,7 +364,8 @@ def _ref_task(prep: _Prep, c: dict, chash: str, rid: str) -> dict | None:
     prev = prep.done.get((c["id"], rid), {})
     same = prev.get("evidence_hash") == ehash and prev.get("claim_hash") == chash
     recheck = same and "readability_pending" in prev.get("flags", [])
-    if same and prev["verdict"] != "pending" and not recheck:
+    unexplained = same and not recheck and bool(citation_problem(prev))
+    if same and prev["verdict"] != "pending" and not recheck and not unexplained:
         return None
     level = entry.get("evidence_level", "none")
     if level == "none":
@@ -354,6 +386,11 @@ def _ref_task(prep: _Prep, c: dict, chash: str, rid: str) -> dict | None:
     if recheck:
         task["previous_partial"] = {
             k: prev.get(k) for k in ("analysis", "evidence_quote", "evidence_quotes", "confidence")
+        }
+    if unexplained:
+        task["previous_check"] = {
+            k: prev.get(k)
+            for k in ("verdict", "analysis", "evidence_quote", "evidence_quotes", "confidence")
         }
     return task
 

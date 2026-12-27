@@ -42,7 +42,7 @@ Each claim is marked with one of these results.
 | Can't verify | The source is missing, unreadable or inconclusive. |
 | Uncited | A specific claim has no citation. |
 
-Select a claim to read the passage behind its result. A script checks that each quoted passage really appears in the source. Athetize also warns you about retracted papers and mistakes in the reference list.
+Select a claim to read why it got its result, with the passage from the source. A script checks that each quoted passage really appears in the source. Athetize also warns you about retracted papers and mistakes in the reference list.
 
 If a claim goes too far, Athetize can suggest wording that fits the evidence. If your paper is a Word document, **Download Word** gives you a copy with the suggestions as tracked changes and a comment explaining each one. Your original file is not changed.
 
@@ -110,7 +110,7 @@ claude plugin update athetize@athetize-plugin
 2. Select **Add from a repository** and enter `dividor/athetize-plugin`.
 3. Install **Athetize Fact Checker**.
 
-You can also download [athetize.zip](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip) and add it with **Customize > Plugins > Add > Upload plugin**. The current download, version 0.8.11, checks citations but not code.
+You can also download [athetize.zip](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip) and add it with **Customize > Plugins > Add > Upload plugin**. It checks both citations and code.
 
 ### OpenAI Codex (ChatGPT desktop app or command line)
 

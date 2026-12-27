@@ -16,6 +16,7 @@ from pl_core import Work, jsave
 from pl_identify import _ref_title, _ref_year
 from pl_report import refresh_word_download
 from pl_suggest import citation_notes, report_notes
+from pl_verify import require_reasons
 from pl_word_code import selected_checks
 
 
@@ -160,11 +161,23 @@ def cmd_prepare(args):
 
 
 def cmd_verify(args):
-    out(pl_core.verify(Work(args.work)))
+    try:
+        out(pl_core.verify(Work(args.work)))
+    except ValueError as exc:
+        raise SystemExit(f"Cannot save these checks. {exc}") from exc
+
+
+def _require_reasons(work: Work) -> None:
+    """Stop when a saved citation check does not say why it reached its verdict."""
+    try:
+        require_reasons(work)
+    except ValueError as exc:
+        raise SystemExit(f"Cannot report these checks. {exc}") from exc
 
 
 def cmd_build(args):
     work = Work(args.work)
+    _require_reasons(work)
     path = pl_core.build_report(work, Path(args.out) if args.out else None)
     data = pl_core.build_data(work)
     print(f"Wrote {path} ({path.stat().st_size // 1024} KB)")
@@ -252,6 +265,8 @@ def cmd_export_docx(args):
         raise SystemExit(f"Cannot export code comments. {exc}") from exc
     sugs = _chosen_suggestions(work, args.only, args.exclude) if citations else []
     outp = Path(args.out) if args.out else work.p(pl_core.word_export_name(paper, src.name))
+    if citations and not args.no_notes:
+        _require_reasons(work)
     library = pl_core.build_data(work) if citations and not args.no_notes else None
     notes = report_notes(library, separate_assessments=True) if library and sugs else {}
     assessments = citation_notes(library) if library else []
