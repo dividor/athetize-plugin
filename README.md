@@ -137,7 +137,7 @@ To use Codex in the ChatGPT desktop app, follow [OpenAI's local marketplace inst
 
 ### Requirements
 
-Your paper can be Word, PDF, Markdown, LaTeX or plain text.
+Your paper can be Word, PDF, Markdown, LaTeX or plain text. Reports on Word and PDF papers can be downloaded as Word, with the suggested edits as tracked changes. The Word copy of a PDF has the same text, but not the same page layout.
 
 You need Python 3.9 or newer. If a Python package is missing, Athetize asks before installing it. Code checks also need Git, and Pandoc 3.8 if the paper is in Markdown or LaTeX. See the [full requirements](docs/reference.md#requirements-in-detail).
 
@@ -150,7 +150,7 @@ The report is a file on your computer. It can contain your manuscript and excerp
 <details>
 <summary>Everything it runs, sends, fetches and saves</summary>
 
-- **Word downloads.** Reports with **Download Word** contain the Word manuscript, including its metadata, embedded files, existing comments and tracked changes. Check these before sharing the HTML. Downloads are created in your browser and work offline.
+- **Word downloads.** Reports with **Download Word** contain the Word manuscript, including its metadata, embedded files, existing comments and tracked changes. For a PDF paper, they contain a Word copy that Athetize made from the text it checked, with pictures of the formulas, figures and tables. Check these before sharing the HTML. Downloads are created in your browser and work offline.
 - **Scientific reviews.** The local helper reads selected Git files and uses Pandoc for Markdown and LaTeX. It writes a review map, a JSON report and optionally an HTML paper. Both reports contain the reviewed excerpts. Keep them private unless you have permission to share them.
 - **Runs.** Python scripts run in your selected environment. With your agreement the helper uses `pip` to install missing packages (`defusedxml`, `lxml`, `pymupdf` or `pypdf`) from PyPI (`pypi.org`). It can use `pdftotext`, `pdftoppm` and `tesseract` to read PDFs. When a report opens, a local helper serves it on `127.0.0.1`. On a Mac it opens the file chooser through `osascript`. It stops when you finish, or after two hours of inactivity.
 - **Sends.** Reference details only (titles, authors, DOIs), to find the sources: Crossref (`api.crossref.org`), OpenAlex (`api.openalex.org`), Europe PMC (`www.ebi.ac.uk`), arXiv (`arxiv.org`, `export.arxiv.org`), ERIC (`api.ies.ed.gov`, `files.eric.ed.gov`), Semantic Scholar (`api.semanticscholar.org`) and, if you set a contact email, Unpaywall (`api.unpaywall.org`). The email, when set, goes to these services as their contact address.
@@ -176,7 +176,7 @@ Many papers are not open access, so expect to add some sources yourself. Athetiz
 | A Python package is missing | Ask Athetize to install the missing packages. |
 | A claim says "can't verify" | Its source could not be read. Add it from the Sources tab, or tell Athetize where the file is. |
 | Few sources were downloaded | Set a contact email in the report's Settings so Athetize can also search Unpaywall, or add the files yourself. |
-| No Word copy | Give Athetize the Word version of your paper, then open the report again and select **Download Word**. |
+| No **Download Word** link | Reports on Word and PDF papers have one. If your report came from version 0.9.27 or earlier, ask Athetize to recheck the paper. For other formats, give Athetize the Word version of your paper. |
 | Something else | [Open an issue](https://github.com/dividor/athetize-plugin/issues). |
 
 ## More

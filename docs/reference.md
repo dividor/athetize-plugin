@@ -88,6 +88,8 @@ Results live in a folder next to the paper called `<paper>-check/`:
 ```
 paper.json  refs.json  claims.json  notes.json  manifest.json  verdicts.json  suggestions.json
 manuscript.docx                      private copy of a Word manuscript (used for the export)
+manuscript.pdf                       private copy of a PDF manuscript
+manuscript_from_pdf.docx             Word copy made from the PDF (used for the export)
 <paper>_athetize_suggestions.docx    tracked changes plus an explanatory comment on each
 sources/        the sources you supplied, filed by reference
 sources/_auto/  downloaded full text and abstracts
@@ -125,7 +127,7 @@ Use the original searchable file. Athetize keeps the page locations and shows th
 
 ## Suggested edits
 
-`suggest-edits` adds, for each partly supported, overstated or contradicted claim, the smallest rewording that stays within the quoted evidence, plus factual reference-list fixes confirmed by Crossref or the source PDF (years, DOIs, missing volume and pages, leftover working notes, orphan fragments). Cards show each suggestion as a phrase-level diff with a copy button. For a Word manuscript, exclude individual edits in the cards and choose the checks to include before selecting **Download Word**. The browser creates a fresh file offline. `pl.py export-docx` writes a new copy of the Word manuscript with the included suggestions as tracked changes (needs `lxml`); the original file and its existing tracked changes are left as they are.
+`suggest-edits` adds, for each partly supported, overstated or contradicted claim, the smallest rewording that stays within the quoted evidence, plus factual reference-list fixes confirmed by Crossref or the source PDF (years, DOIs, missing volume and pages, leftover working notes, orphan fragments). Cards show each suggestion as a phrase-level diff with a copy button. For a Word or PDF manuscript, exclude individual edits in the cards and choose the checks to include before selecting **Download Word**. The browser creates a fresh file offline. `pl.py export-docx` writes a new copy of the Word manuscript, or a Word copy of the PDF, with the included suggestions as tracked changes (needs `lxml`); the original file and its existing tracked changes are left as they are.
 
 Word includes a citation comment on each highlighted claim, even when the wording needs no change. Each source has its own verdict in the comment.
 

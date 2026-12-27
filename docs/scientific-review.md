@@ -89,7 +89,7 @@ require another check.
 
 ## Exporting Word comments
 
-For a Word manuscript, run `pl.py ingest draft.docx --work study-check` before
+For a Word or PDF manuscript, run `pl.py ingest draft.docx --work study-check` before
 review. Save the audit as `study-check/audit.json`. Then run
 `pl.py export-docx --work study-check`. The export follows the checks in the
 audit. Choose `--checks code`, `--checks citations` or `--checks both` to request
@@ -112,10 +112,12 @@ The HTML includes the Word manuscript, its metadata and any existing revisions.
 Check these before sharing the HTML. Downloads work offline even if the separate
 Word export has been moved or deleted.
 
-For a PDF review, run the default export with `--paper draft.docx` after building the report. Reload the report to enable **Download Word**.
-Its paragraph order and text must match the review. If an earlier audit lacks the
-manuscript fingerprint or Word locations, rerun `review` with the saved map before
-exporting.
+For a PDF, Athetize makes the Word copy itself. It has the text that was checked, in the
+same order, with pictures of the formulas, figures and tables. It does not repeat the PDF's
+page layout. To use your own Word manuscript instead, run the default export with
+`--paper draft.docx` after building the report, then reload the report. Its paragraph
+order and text must match the review. If an earlier audit lacks the manuscript
+fingerprint or Word locations, rerun `review` with the saved map before exporting.
 
 ## Read the report
 
