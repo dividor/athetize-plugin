@@ -14,7 +14,7 @@ from xml.etree import ElementTree as ET
 
 import pl_ingest
 import pl_pdf_display
-from pl_equations import split_display, stack_equations
+from pl_equations import show_number, split_display, stack_equations
 from pl_xml import parse_xml
 
 
@@ -49,6 +49,7 @@ def _article(content: bytes, fmt: str) -> ET.Element:
     root = parse_xml(b"<article>" + html + b"</article>")
     for math in root.findall('.//math[@display="block"]'):
         stack_equations(math)
+        show_number(math)
     return root
 
 

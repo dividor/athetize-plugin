@@ -18,6 +18,7 @@ import pl_http
 import pl_pdf_display
 import pl_pdf_word
 import pl_text
+from pl_cited_equations import analysis_with_equations, require_equations
 from pl_docx_read import PICTURE_TYPES
 from pl_manuscript import display_equations
 from pl_reasons import limit_gap
@@ -225,7 +226,7 @@ def _claim_item(src: _Sources, claim_id: str, rid: str) -> dict:
         "local_file": entry.get("local_file"),
         "verdict": v["verdict"] if v else "pending",
         "confidence": v["confidence"] if v else None,
-        "analysis": v["analysis"] if v else "Not checked yet.",
+        "analysis": analysis_with_equations(v) if v else "Not checked yet.",
         "gap": limit_gap(v.get("flags", []), v.get("gap", "")) if v else "",
         "quote": _item_quote(v),
         "page": (v.get("evidence") or {}).get("page") if v else None,
@@ -532,6 +533,7 @@ def build_data(
     manifest = citation_entries(work)
     verdicts: dict[str, list[dict]] = {}
     items = work.verdicts().get("items", []) if verified_items is None else verified_items
+    require_equations(work, items)
     for i in items:
         verdicts.setdefault(i["claim_id"], []).append(i)
 

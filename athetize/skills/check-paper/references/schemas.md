@@ -249,3 +249,11 @@ Word passage rows include the ingested paragraph ID in `para` and a zero-based
 character `offset` in the normalized paragraph text. PDF rows identify the whole
 paragraph with `para`. The exporter validates the manuscript hash and passage text
 before anchoring comments. The selected checks come from `summary.coverage`.
+
+## Cited displays
+
+When a citation introduces a displayed equation, keep the complete lead-in as a cited claim. Inspect the next paragraph even across a chunk boundary. Consecutive displays are attached automatically to the last cited claim in the preceding body paragraph. For additional or nonadjacent displays list their paragraph IDs in the claim's optional `equation_paras` array. Check which references actually supply the formula.
+
+For every display in `equations` and each full-text reference, read the original source equation and its definitions. If extraction distorts the math, inspect the local PDF page with a read-only viewer. Compare both sides, signs, factors, exponents, units, definitions, ranges, thresholds and branches. Record one object per display in `equation_checks`, in order. Include `location` (page and equation, table or section), `comparison` (the source expression or relevant terms and how they compare), and `match`.
+
+Use `exact` only for the same formula apart from typography. For `equivalent`, show the algebra, substitutions or unit conversion. Use `partial` for omitted terms or conditions, `different` for a different expression, and `unverifiable` if the formula cannot be read or checked. Explain the missing evidence in the location and gap. These three outcomes cannot support the full claim. Reserve `context` for a reference that clearly supplies only background to the author's own equation. Explain that distinction. Do not assume a background citation when attribution is ambiguous. An abstract cannot verify a formula. Keep the usual verbatim evidence and gap requirements.

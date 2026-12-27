@@ -38,3 +38,9 @@ Use the check-code skill for scope, repositories, review format and output. Do n
    dimensions and limiting cases you checked and which remain open. A symbol map alone
    does not establish equivalence. Keep implementation and experiment assessments separate. A correct formula on an unused path does not support a run.
    Explain exactly what remains uncertain. Report this as screening evidence.
+
+## Check formulas against citations
+
+When a citation introduces a displayed equation, keep the complete lead-in as a cited claim. Inspect the next paragraph even across a chunk boundary. Consecutive displays are attached automatically to the last cited claim in the preceding body paragraph. For additional or nonadjacent displays list their paragraph IDs in the claim's optional `equation_paras` array. Check which references actually supply the formula.
+
+Follow the [citation rubric](../check-paper/references/verdict-rubric.md) for each formula. Include the location and term-by-term comparison in each full-text verdict. Code agreement alone cannot verify the publication. Re-run prepare and verify when a formula changes.

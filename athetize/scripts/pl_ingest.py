@@ -91,7 +91,28 @@ def _table_line(line: str, body: bool, paras: list[dict]) -> bool:
     return body
 
 
+_DISPLAY = re.compile(
+    r"\$\$.+?\$\$|\\\[.+?\\\]|\\begin\{(equation\*?|align\*?)\}.+?\\end\{\1\}", re.S
+)
+
+
+def _with_displays(text: str, prose) -> list[dict]:
+    """Keep TeX intact even without a blank line between a citation and its display."""
+    paragraphs = []
+    start = 0
+    for match in _DISPLAY.finditer(text):
+        paragraphs.extend(prose(text[start : match.start()]))
+        paragraphs.append({"text": match.group(), "style": "", "visual": "equation"})
+        start = match.end()
+    paragraphs.extend(prose(text[start:]))
+    return paragraphs
+
+
 def parse_markdown(text: str) -> list[dict]:
+    return _with_displays(text, _markdown_prose)
+
+
+def _markdown_prose(text: str) -> list[dict]:
     paras: list[dict] = []
     buf: list[str] = []
 
@@ -190,6 +211,11 @@ def _tex_paragraph(t: str) -> dict:
 
 
 def parse_tex(text: str) -> list[dict]:
+    body = text.split("\\begin{document}", 1)[-1].split("\\end{document}", 1)[0]
+    return _with_displays(re.sub(r"(?<!\\)%.*", "", body), _tex_prose)
+
+
+def _tex_prose(text: str) -> list[dict]:
     body = _tex_body_text(text)
     paras = []
     for block in re.split(r"\n\s*\n", body):

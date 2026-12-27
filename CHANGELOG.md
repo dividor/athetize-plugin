@@ -4,6 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.29] - 2026-12-27
+
+### Added
+- Citation Check now sends a displayed formula with the passage that introduces it. For each full source, the report explains which terms match and where to find them. It distinguishes an exact match from a conversion, a mismatch and a formula that could not be checked. Editing the formula prompts a fresh check.
+- Numbered equations keep their visible numbers in the report.
+
 ## [0.9.28] - 2026-12-27
 
 ### Fixed
