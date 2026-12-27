@@ -77,6 +77,15 @@ Enter these commands.
 /plugin install athetize@athetize-plugin
 ```
 
+Then enter `/reload-plugins` or start a new session, so that Athetize loads.
+
+Athetize does not update automatically. To get the latest version, run these commands in a terminal, then start a new session.
+
+```sh
+claude plugin marketplace update athetize-plugin
+claude plugin update athetize@athetize-plugin
+```
+
 ### Claude desktop
 
 1. In Cowork, choose **Customize > Plugins > Add > Add marketplace**.
