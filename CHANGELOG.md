@@ -4,6 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.28] - 2026-12-27
+
+### Fixed
+- **Download Word** works for PDF papers. Athetize makes the Word copy itself, so you no longer need a Word version of the paper. The copy has the text that was checked, with pictures of the formulas, figures and tables, and your suggested edits and comments. It does not repeat the PDF's page layout.
+- `export-docx` works for a PDF without `--paper`. If you do have the matching Word manuscript, `--paper FILE.docx` still uses it.
+
 ## [0.9.27] - 2026-12-27
 
 ### Fixed

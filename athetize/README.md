@@ -35,7 +35,7 @@ Each claim is marked with one of these results.
 
 Select a claim to read why it got its result, with the passage from the source. A script checks that each quoted passage really appears in the source. Athetize also warns you about retracted papers and mistakes in the reference list.
 
-If a claim goes too far, Athetize can suggest wording that fits the evidence. If your paper is a Word document, **Download Word** gives you a copy with the suggestions as tracked changes and a comment explaining each one. Your original file is not changed.
+If a claim goes too far, Athetize can suggest wording that fits the evidence. If your paper is a Word document or a PDF, **Download Word** gives you a copy with the suggestions as tracked changes and a comment explaining each one. Your original file is not changed.
 
 ## Check code
 
@@ -119,7 +119,7 @@ To use Codex in the ChatGPT desktop app, follow [OpenAI's local marketplace inst
 
 ### Requirements
 
-Your paper can be Word, PDF, Markdown, LaTeX or plain text.
+Your paper can be Word, PDF, Markdown, LaTeX or plain text. Reports on Word and PDF papers can be downloaded as Word, with the suggested edits as tracked changes. The Word copy of a PDF has the same text, but not the same page layout.
 
 You need Python 3.9 or newer. If a Python package is missing, Athetize asks before installing it. Code checks also need Git, and Pandoc 3.8 if the paper is in Markdown or LaTeX. See the [full requirements](https://github.com/dividor/athetize-plugin/blob/main/docs/reference.md#requirements-in-detail).
 
@@ -132,7 +132,7 @@ The report is a file on your computer. It can contain your manuscript and excerp
 <details>
 <summary>Everything it runs, sends, fetches and saves</summary>
 
-- **Word downloads.** Reports with **Download Word** contain the Word manuscript, including its metadata, embedded files, existing comments and tracked changes. Check these before sharing the HTML. Downloads are created in your browser and work offline.
+- **Word downloads.** Reports with **Download Word** contain the Word manuscript, including its metadata, embedded files, existing comments and tracked changes. For a PDF paper, they contain a Word copy that Athetize made from the text it checked, with pictures of the formulas, figures and tables. Check these before sharing the HTML. Downloads are created in your browser and work offline.
 - **Scientific reviews.** The local helper reads selected Git files and uses Pandoc for Markdown and LaTeX. It writes a review map, a JSON report and optionally an HTML paper. Both reports contain the reviewed excerpts. Keep them private unless you have permission to share them.
 - **Runs.** Python scripts run in your selected environment. With your agreement the helper uses `pip` to install missing packages (`defusedxml`, `lxml`, `pymupdf` or `pypdf`) from PyPI (`pypi.org`). It can use `pdftotext`, `pdftoppm` and `tesseract` to read PDFs. When a report opens, a local helper serves it on `127.0.0.1`. On a Mac it opens the file chooser through `osascript`. It stops when you finish, or after two hours of inactivity.
 - **Sends.** Reference details only (titles, authors, DOIs), to find the sources: Crossref (`api.crossref.org`), OpenAlex (`api.openalex.org`), Europe PMC (`www.ebi.ac.uk`), arXiv (`arxiv.org`, `export.arxiv.org`), ERIC (`api.ies.ed.gov`, `files.eric.ed.gov`), Semantic Scholar (`api.semanticscholar.org`) and, if you set a contact email, Unpaywall (`api.unpaywall.org`). The email, when set, goes to these services as their contact address.

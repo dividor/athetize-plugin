@@ -14,7 +14,7 @@ from pl_cmd_setup import out
 from pl_cmd_sources import _needs_rows
 from pl_core import Work, jsave
 from pl_identify import _ref_title, _ref_year
-from pl_report import refresh_word_download
+from pl_report import refresh_word_download, saved_manuscript
 from pl_suggest import citation_notes, report_notes
 from pl_verify import require_reasons
 from pl_word_code import selected_checks
@@ -223,17 +223,22 @@ def cmd_merge_suggestions(args):
 
 
 def _find_manuscript(work: Work, paper: dict, given) -> Path:
-    """Pick the Word file to edit: the one given, else the workspace copy, else the original."""
-    if given:
-        src = Path(given).expanduser()
-    elif work.p("manuscript.docx").exists():
-        src = work.p("manuscript.docx")
-    else:
-        src = work.root.parent / (paper.get("source_file") or "")
+    """Pick the Word file to edit: the one given, else the saved one, or a copy of the PDF."""
+    if given is None:
+        try:
+            saved = saved_manuscript(work, paper)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(f"Cannot export Word copy. {exc}") from exc
+        if saved is None:
+            raise SystemExit("The Word export needs a Word or PDF paper: pass --paper FILE.docx.")
+        return saved
+    src = Path(given).expanduser()
     if not src.exists() or src.suffix.lower() != ".docx":
-        raise SystemExit(
-            "No Word manuscript found. The Word export needs the paper as .docx: "
-            "pass --paper FILE.docx."
+        raise SystemExit(f"{src} is not a Word (.docx) file.")
+    if pl_text.sha256_file(src) != paper.get("sha256"):
+        print(
+            "Warning: this .docx differs from the one that was checked; "
+            "unmatched paragraphs will be skipped."
         )
     return src
 
@@ -254,11 +259,6 @@ def cmd_export_docx(args):
     work = Work(args.work)
     paper = work.paper()
     src = _find_manuscript(work, paper, args.paper)
-    if pl_text.sha256_file(src) != paper.get("sha256"):
-        print(
-            "Warning: this .docx differs from the one that was checked; "
-            "unmatched paragraphs will be skipped."
-        )
     try:
         citations, code_notes = selected_checks(work, paper, getattr(args, "checks", None))
     except (ValueError, KeyError, TypeError) as exc:

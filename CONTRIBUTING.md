@@ -129,6 +129,7 @@ The plugin lives in `athetize/`. Both marketplaces point to this directory. See 
 | `pl_open.py` | The helper on `127.0.0.1` that opens any report and takes the files chosen with its Add sources button |
 | `pl_quote.py`, `pl_passages.py`, `pl_verify.py` | Finding passages, locating quotes in sources, checking verdicts |
 | `pl_suggest.py`, `pl_docx.py`, `pl_docx_comments.py`, `pl_docx_package.py` | Suggested edits and the Word tracked-changes export |
+| `pl_pdf_word.py` | Making the Word copy of a PDF manuscript that edits and comments go into |
 | `pl_report.py` | Data for `athetize/templates/report.html` |
 | `pl_core.py` | Re-exports the workspace, validation, verification and report functions under one name |
 

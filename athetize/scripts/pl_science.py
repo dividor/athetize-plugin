@@ -221,7 +221,7 @@ def _audit(args: argparse.Namespace, data: dict, paper: Paper, sources: dict) ->
             report["library"] = library
         if args.html.parent.resolve() == args.report.parent.resolve():
             workspace = Work(args.html.parent)
-            if workspace.p("paper.json").is_file() and workspace.p("manuscript.docx").is_file():
+            if workspace.p("paper.json").is_file():
                 attach_word_download(report, workspace)
         args.html.write_text(_page(paper, report), "utf-8")
     print(json.dumps(summary))

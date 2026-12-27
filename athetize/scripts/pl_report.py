@@ -16,6 +16,7 @@ from pathlib import Path
 import pl_docx
 import pl_http
 import pl_pdf_display
+import pl_pdf_word
 import pl_text
 from pl_docx_read import PICTURE_TYPES
 from pl_manuscript import display_equations
@@ -603,6 +604,21 @@ def has_code_report(path: Path) -> bool:
         return b"data-code-review" in previous.read(120)
 
 
+def saved_manuscript(work: Work, paper: dict) -> Path | None:
+    """The Word file to put edits and comments in. One is made from a PDF manuscript."""
+    kind = Path(paper["source_file"]).suffix.lower()
+    if kind == ".pdf":
+        return pl_pdf_word.make_copy(work, paper)
+    if kind != ".docx":
+        return None
+    src = work.p("manuscript.docx")
+    if not src.is_file():
+        raise ValueError("The saved Word manuscript is missing. Run ingest again.")
+    if pl_text.sha256_file(src) != paper["sha256"]:
+        raise ValueError("The saved Word manuscript has changed since ingest.")
+    return src
+
+
 def attach_word_download(
     data: dict, work: Work, src: Path | None = None, author: str = "Athetize"
 ) -> None:
@@ -612,11 +628,9 @@ def attach_word_download(
 
     paper = work.paper()
     if src is None:
-        src = work.p("manuscript.docx")
-        if not src.is_file() or Path(paper["source_file"]).suffix.lower() != ".docx":
+        src = saved_manuscript(work, paper)
+        if src is None:
             return
-        if pl_text.sha256_file(src) != paper["sha256"]:
-            raise ValueError("The saved Word manuscript has changed since ingest.")
     review = "summary" in data
     if review and data["paper_hash"] != paper["sha256"]:
         raise ValueError("Run review again for this manuscript before linking the Word copy.")
@@ -629,6 +643,8 @@ def attach_word_download(
         src, paper, suggestions, author, notes, assessments + code
     )
     data["word"]["stem"] = Path(paper["source_file"]).stem
+    if src == work.p(pl_pdf_word.FILE_NAME):
+        pl_pdf_word.share_pictures(data["word"], paper)
 
 
 def refresh_word_download(work: Work, src: Path, author: str) -> None:

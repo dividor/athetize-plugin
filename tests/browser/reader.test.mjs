@@ -671,3 +671,54 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   await page.keyboard.press("Escape");
   await download("citations",false,false);
 });
+
+for (const layer of ["citations", "code"]) {
+  test(`a PDF report with ${layer} downloads as Word with its pictures`, async t => {
+    const dir = mkdtempSync(join(tmpdir(), "pdf-word-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const paper = join(dir, "pumps.pdf"), output = join(dir, "report.html");
+    const python = (...args) => spawnSync("python3", args, {encoding:"utf8"});
+    const run = (...args) => python("athetize/scripts/pl.py", ...args);
+    const made = python("-c", `
+import sys
+sys.path.insert(0, "tests")
+sys.path.insert(0, "athetize/scripts")
+from pathlib import Path
+from test_pdf_word import write_pdf
+write_pdf(Path(sys.argv[1]))
+`, paper);
+    assert.equal(made.status, 0, made.stderr);
+    const ingest = run("ingest", paper, "--work", dir);
+    assert.equal(ingest.status, 0, ingest.stderr);
+    writeFileSync(join(dir, "refs.json"), "[]");
+    writeFileSync(join(dir, "claims.json"), "[]");
+    if (layer === "citations") {
+      const built = run("build", "--work", dir);
+      assert.equal(built.status, 0, built.stderr);
+    } else {
+      const map = join(dir, "review.json");
+      assert.equal(run("inventory", paper, "--review", map).status, 0);
+      const built = run("review", paper, "--review", map, "--citations", dir,
+        "--report", join(dir, "audit.json"), "--html", output);
+      assert.match(built.stderr, /unresolved/);
+    }
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    await page.goto(pathToFileURL(output).href);
+    const [file] = await Promise.all([
+      page.waitForEvent("download"), page.getByRole("link", {name:"Download Word"}).click(),
+    ]);
+    const inspect = python("-c", `
+import sys, zipfile
+from pathlib import Path
+with zipfile.ZipFile(sys.argv[1]) as made, zipfile.ZipFile(sys.argv[2]) as saved:
+    assert made.testzip() is None
+    pictures = [n for n in saved.namelist() if n.startswith("word/media/")]
+    assert pictures and all(made.read(n) == saved.read(n) for n in pictures)
+    assert set(saved.namelist()) <= set(made.namelist())
+`, await file.path(), join(dir, "manuscript_from_pdf.docx"));
+    assert.equal(inspect.status, 0, inspect.stderr);
+  });
+}

@@ -1435,8 +1435,19 @@ function decodePart(text){
   for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
   return bytes;
 }
+/* The Word copy of a PDF uses the pictures this page already shows. */
+async function shownPicture(para){
+  const saved=((payload.library||payload).figures||{})[para];
+  const image=document.querySelector('#reviewText [data-para="'+CSS.escape(para)+'"] img');
+  const src=saved||(image&&image.getAttribute('src'));
+  if(!src)throw new Error('A picture from the paper is missing from this page.');
+  if(src.startsWith('data:'))return decodePart(src.slice(src.indexOf(',')+1));
+  const answer=await fetch(src);
+  if(!answer.ok)throw new Error('A picture from the paper could not be loaded.');
+  return new Uint8Array(await answer.arrayBuffer());
+}
 // Word uses a ZIP container. Store each selected part once with its CRC-32 checksum.
-function wordPackage(plan,checks){
+async function wordPackage(plan,checks){
   const encode=new TextEncoder(), local=[], directory=[];
   const lookup=Uint32Array.from({length:256},(_,n)=>{
     for(let i=0;i<8;i++)n=(n&1)?0xedb88320^(n>>>1):n>>>1;
@@ -1471,6 +1482,8 @@ function wordPackage(plan,checks){
     size+=46+path.length;
   }
   for(const [name,text] of Object.entries(plan.files))add(name,decodePart(text));
+  const pictures=Object.entries(plan.pictures||{}).map(async([name,para])=>[name,await shownPicture(para)]);
+  for(const [name,bytes] of await Promise.all(pictures))add(name,bytes);
   for(const [name,pieces] of Object.entries(plan.xml))add(name,encode.encode(wordXml(pieces,checks)));
   const end=new DataView(new ArrayBuffer(22));
   end.setUint32(0,0x06054b50,true);
@@ -1480,13 +1493,13 @@ function wordPackage(plan,checks){
   end.setUint32(16,offset,true);
   return new Blob([...local,...directory,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
-$('#wordReport').addEventListener('click',function(event){
+$('#wordReport').addEventListener('click',async function(event){
   const checks=selectedWordChecks(), plan=payload.word, status=$('#wordStatus');
   event.preventDefault();
   if(!checks.length||!plan)return;
   status.hidden=true;
   try{
-    const url=URL.createObjectURL(wordPackage(plan,checks));
+    const url=URL.createObjectURL(await wordPackage(plan,checks));
     const save=document.createElement('a');
     save.download=plan.stem+'-'+checks.join('-and-')+'.docx';
     save.href=url;

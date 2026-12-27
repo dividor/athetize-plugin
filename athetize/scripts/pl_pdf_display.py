@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import re
 from pathlib import Path
+from typing import Iterator
 from xml.etree import ElementTree as ET
 
 _NUMBER = re.compile(r"\((\d+[a-z]?(?:\.\d+)*)\)$", re.I)
@@ -125,9 +126,9 @@ def page_rows(page, blocks):
     return blocks
 
 
-def images(path: Path, paragraphs: list[dict]) -> dict[str, str]:
+def pictures(path: Path, paragraphs: list[dict]) -> Iterator[tuple[str, bytes]]:
+    """The PNG of each formula, figure and table, with the id of its paragraph."""
     pdf = reader()
-    output = {}
     with pdf.open(str(path)) as doc:
         for p in paragraphs:
             if "clip" not in p:
@@ -137,9 +138,14 @@ def images(path: Path, paragraphs: list[dict]) -> dict[str, str]:
             if rect.is_empty or rect.width * rect.height > 4_000_000:
                 raise ValueError("Invalid PDF image dimensions")
             pix = page.get_pixmap(matrix=pdf.Matrix(2, 2), clip=rect, annots=False)
-            png = pix.tobytes("png")
-            output[p["id"]] = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-    return output
+            yield p["id"], pix.tobytes("png")
+
+
+def images(path: Path, paragraphs: list[dict]) -> dict[str, str]:
+    return {
+        para_id: "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+        for para_id, png in pictures(path, paragraphs)
+    }
 
 
 def append_node(article, para, images):
