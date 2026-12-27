@@ -247,6 +247,16 @@ class FileTests(unittest.TestCase):
                 self.assertTrue(top)
                 self.assertEqual(bullets(PLUGIN_DIR / "README.md", heading), top)
 
+    def test_both_readmes_give_the_same_install_steps(self):
+        def install(path):
+            text = path.read_text("utf-8").split("\n## Install\n", 1)[1].split("\n## ", 1)[0]
+            # the shipped README has no docs folder beside it, so it links to GitHub instead
+            return text.replace("](https://github.com/dividor/athetize-plugin/blob/main/", "](")
+
+        top = install(ROOT / "README.md")
+        self.assertIn("athetize@athetize-plugin", top)
+        self.assertEqual(install(PLUGIN_DIR / "README.md"), top)
+
     def test_shown_name_is_the_same_everywhere(self):
         # the id stays "athetize" so install commands keep working; this is the name people see
         self.assertEqual(PLUGIN["name"], "athetize")

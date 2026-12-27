@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.24] - 2026-12-27
+
+### Changed
+- Both READMEs explain how to load Athetize after installing it from the command line, and how to update it. A test now keeps their install steps the same.
+
 ## [0.9.23] - 2026-12-26
 
 ### Added
