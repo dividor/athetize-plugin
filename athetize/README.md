@@ -2,7 +2,7 @@
 
 Athetize helps you check a research paper before someone else does. It reads the sources a paper cites and tells you whether they support what the paper says. If the paper describes software, it also compares the text and equations with the source code.
 
-You get one report showing your paper with the results marked on it. Select any mark to see the evidence. Athetize works with **Claude** and **OpenAI Codex**.
+You get one report showing your paper with the results marked on it. Select any mark to see the evidence. Athetize works with **Claude** and **OpenAI Codex**. Codex is OpenAI's coding assistant, which you can use in the ChatGPT desktop app or from the command line.
 
 To see one first, open the [demo report](https://www.astrobagel.com/apps/athetize-demo-report/) in your browser. There is nothing to install.
 
@@ -94,9 +94,9 @@ claude plugin update athetize@athetize-plugin
 
 You can also download [athetize.zip](https://github.com/dividor/athetize-plugin/releases/latest/download/athetize.zip) and add it with **Customize > Plugins > Add > Upload plugin**. The current download, version 0.8.11, checks citations but not code.
 
-### Codex
+### OpenAI Codex (ChatGPT desktop app or command line)
 
-Run these commands in a terminal, then start a new Codex session in your paper's folder.
+To use Codex from the command line, run these commands in a terminal, then start a new Codex session in your paper's folder.
 
 ```sh
 git clone https://github.com/dividor/athetize-plugin.git
@@ -113,8 +113,9 @@ To use Codex in the ChatGPT desktop app, follow [OpenAI's local marketplace inst
 | --- | --- |
 | Claude Code | Citation and code checks |
 | Claude desktop | Citation checks |
-| Codex command line | Installation |
-| ChatGPT desktop and web | Not yet tested |
+| OpenAI Codex, command line | Installation |
+| OpenAI Codex, ChatGPT desktop app | Not yet tested |
+| ChatGPT on the web | Not yet tested |
 
 ### Requirements
 
@@ -124,7 +125,7 @@ You need Python 3.9 or newer. If a Python package is missing, Athetize asks befo
 
 ## What it runs, sends and fetches
 
-The AI service you use, such as Claude or Codex, sees the paper and code you give it. The services that look up references do not. They receive only reference details, such as titles, authors and DOIs, and your contact email if you set one.
+The AI service you use, such as Claude or OpenAI Codex, sees the paper and code you give it. The services that look up references do not. They receive only reference details, such as titles, authors and DOIs, and your contact email if you set one.
 
 The report is a file on your computer. It can contain your manuscript and excerpts from sources, so check what's in it before you share it.
 

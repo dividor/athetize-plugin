@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.25] - 2026-12-27
+
+### Changed
+- Both READMEs say that Codex is made by OpenAI, and that you can use it in the ChatGPT desktop app or from the command line.
+
 ## [0.9.24] - 2026-12-27
 
 ### Changed
