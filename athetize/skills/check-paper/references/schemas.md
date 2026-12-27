@@ -119,7 +119,7 @@ Generated. Do not edit by hand.
 ## Versioned scientific review
 
 `inventory` creates a separate JSON document with `format` 1, `group_rows`,
-`end_before`, a bibliography fingerprint in `references_hash`, `sources` and ordered `claims`. Keep each claim's generated `id`,
+`end_before`, a bibliography fingerprint in `references_hash`, `sources` and ordered `claims`. For a PDF, `reading` keeps the text it was made from. Never edit it. Keep each claim's generated `id`,
 `section`, `text`, `kind` and `hash`. Here is one entry inside `sources`.
 Replace the example commit with the full hash printed by Git.
 

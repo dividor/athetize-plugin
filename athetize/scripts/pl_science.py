@@ -15,6 +15,7 @@ from pl_equation_code import add_calculation_lines, check_equation_code
 from pl_evidence import Repository, inspect_source
 from pl_manuscript import Paper, digest, read_paper
 from pl_overlay_citations import add_citations
+from pl_reading import check_reading, reading
 from pl_reasons import check_reasons
 from pl_report import attach_word_download, build_data, safe_json_for_html
 from pl_scope import apply_scope, code_coverage, inventory
@@ -291,6 +292,22 @@ def _scope(args: argparse.Namespace) -> None:
     print(json.dumps(summary))
 
 
+def _read(args: argparse.Namespace, data: dict) -> Paper:
+    """Read the paper as the review did, and keep a PDF's text in ``data`` for next time."""
+    files = (args.review, getattr(args, "out", None))
+    folders = [getattr(args, "citations", None), *(f.parent for f in files if f)]
+    read = reading(args.paper, data, [Path(f) for f in folders if f])
+    paragraphs = None
+    if read is None:
+        data.pop("reading", None)
+    else:
+        data["reading"] = read
+        paragraphs = read["paragraphs"]
+    return read_paper(
+        args.paper, data["group_rows"], data["end_before"], data.get("link_base", ""), paragraphs
+    )
+
+
 def _run(args: argparse.Namespace) -> None:
     if args.action == "scope-code":
         _scope(args)
@@ -300,7 +317,10 @@ def _run(args: argparse.Namespace) -> None:
         _output(args.review, ".json", inputs)
         if args.review.exists():
             raise ValueError("Choose a new review file to preserve earlier judgments")
-        paper = read_paper(args.paper, args.group_rows, args.end_before, args.link_base)
+        scope = dict(
+            group_rows=args.group_rows, end_before=args.end_before, link_base=args.link_base
+        )
+        paper = _read(args, scope)
         jsave(
             args.review,
             dict(
@@ -308,9 +328,7 @@ def _run(args: argparse.Namespace) -> None:
                 references_hash=digest("\n".join(paper.references)),
                 claims=paper.items,
                 sources={},
-                group_rows=args.group_rows,
-                end_before=args.end_before,
-                link_base=args.link_base,
+                **scope,
             ),
         )
         print(json.dumps(dict(passages=len(paper.items))))
@@ -318,9 +336,7 @@ def _run(args: argparse.Namespace) -> None:
     _output(args.review, ".json", inputs)
     data = json.loads(args.review.read_text("utf-8"), object_pairs_hook=_unique)
     validate_review(data)
-    paper = read_paper(
-        args.paper, data["group_rows"], data["end_before"], data.get("link_base", "")
-    )
+    paper = _read(args, data)
     sources = _sources(args, data)
     if args.action == "refresh":
         _output(args.out, ".json", inputs)
@@ -328,6 +344,7 @@ def _run(args: argparse.Namespace) -> None:
             raise ValueError("Use a fresh output path for the revised map")
         _refresh(data, paper, sources, args.out)
         return
+    check_reading(data, _same_text(data, paper))
     check_equation_code(data["claims"], sources)
     check_reasons(data["claims"])
     if args.action == "record":
