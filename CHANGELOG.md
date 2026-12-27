@@ -4,6 +4,12 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.27] - 2026-12-27
+
+### Fixed
+- A PDF review can be rebuilt after PyMuPDF, the software that reads PDFs, is updated. Version 2 splits a page into different paragraphs than version 1, so an unchanged paper stopped matching its saved claims with "Cannot locate citation c1 uniquely in the reader". Athetize now keeps the text a review was made from and uses it for as long as the PDF is the same file. Reviews saved in a check folder with their citations work without any change.
+- When an older review did not keep its text and the PDF now reads differently, Athetize says so and names the next step.
+
 ## [0.9.26] - 2026-12-27
 
 ### Changed

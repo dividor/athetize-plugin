@@ -188,4 +188,9 @@ def validate_review(data: dict) -> None:
     """Check the versioned paper review before opening any repositories."""
     if type(data.get("group_rows")) is not bool or not isinstance(data.get("end_before"), str):
         raise ValueError("Expected explicit row grouping and scope")
+    kept = data.get("reading", {"sha256": "", "paragraphs": []})
+    if not isinstance(kept, dict) or not (
+        isinstance(kept.get("sha256"), str) and isinstance(kept.get("paragraphs"), list)
+    ):
+        raise ValueError("Expected the saved text of the paper with its fingerprint")
     pl_review_schema.validate_review(data)

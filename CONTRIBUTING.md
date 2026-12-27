@@ -119,6 +119,7 @@ The plugin lives in `athetize/`. Both marketplaces point to this directory. See 
 | `pl.py`, `pl_cli.py`, `pl_cmd_setup.py`, `pl_cmd_sources.py`, `pl_cmd_report.py` | Command line: argument parser and one `cmd_*` function per subcommand |
 | `pl_workspace.py`, `pl_validate.py`, `pl_claims.py`, `pl_cites.py` | The check workspace: JSON files, validation, claim merging, citation markers |
 | `pl_science.py`, `pl_review_schema.py`, `pl_evidence.py` | Inventory, judgment validation, version comparison and pinned Git excerpts |
+| `pl_reading.py` | Keeping the text a PDF review was made from, so a PyMuPDF update cannot change its passages |
 | `pl_reasons.py` | Checking that every citation verdict and code finding says why, and the headings used for the reasons |
 | `pl_equation_code.py` | Checking that an equation finding links to the code it names, and finding those lines |
 | `pl_manuscript.py`, `pl_equations.py`, `pl_overlay_citations.py` | Manuscript layout, display math and placement of citation findings |

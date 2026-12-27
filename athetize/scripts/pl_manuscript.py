@@ -136,9 +136,9 @@ def _secure(node: ET.Element, parent: Path, base: str) -> None:
                 del node.attrib[key]
 
 
-def _plain(path: Path) -> ET.Element:
+def _plain(path: Path, paragraphs: list[dict] | None = None) -> ET.Element:
     article = ET.Element("article")
-    paras = pl_ingest.ingest(path)["paragraphs"]
+    paras = pl_ingest.ingest(path)["paragraphs"] if paragraphs is None else paragraphs
     if path.suffix.lower() == ".pdf":
         images = pl_pdf_display.images(path, paras)
         for para in paras:
@@ -319,12 +319,17 @@ def _group_rows(article: ET.Element, locations: dict) -> None:
 
 
 def read_paper(
-    path: Path, group_rows: bool = False, end_before: str = "", link_base: str = ""
+    path: Path,
+    group_rows: bool = False,
+    end_before: str = "",
+    link_base: str = "",
+    paragraphs: list[dict] | None = None,
 ) -> Paper:
+    """Read a manuscript. Give the saved ``paragraphs`` of a PDF to skip splitting it again."""
     rich = path.suffix.lower() in {".md", ".markdown", ".tex"}
     if link_base:
         _relative_link(link_base, "")
-    paper = Paper(_pandoc(path, link_base) if rich else _plain(path))
+    paper = Paper(_pandoc(path, link_base) if rich else _plain(path, paragraphs))
     locations = {}
     if path.suffix.lower() in {".md", ".markdown"}:
         locations = _locations(paper.article, path)
