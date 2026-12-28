@@ -449,3 +449,16 @@ def test_reintroduced_text_cannot_steal_the_id_of_an_edited_claim(tmp_path):
     assert revised["id"] == jload(first)["claims"][0]["id"]
     assert restored["id"] != revised["id"]
     assert "reviews" not in restored
+
+
+def test_record_rejects_a_second_commit_for_one_repository(project):
+    root, paper, review = project
+    data = jload(review)
+    (root / "note.txt").write_text("run log")
+    data["sources"]["extra"] = dict(data["sources"]["ratio"], commit=save(root))
+    data["claims"][0]["reviews"][0]["sources"].append("extra")
+    jsave(review, data)
+    before = review.read_bytes()
+    with pytest.raises(SystemExit, match="one commit for lab"):
+        command("record", paper, "--review", review, "--repo", f"lab={root}")
+    assert review.read_bytes() == before

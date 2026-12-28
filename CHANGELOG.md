@@ -4,6 +4,11 @@ All notable changes to Athetize will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.30] - 2026-12-28
+
+### Fixed
+- Code Check now stops before recording evidence from different commits of the same repository. It names the repository and explains how to check the cited lines at one commit. You can still check several repositories together and compare revisions separately.
+
 ## [0.9.29] - 2026-12-27
 
 ### Added
