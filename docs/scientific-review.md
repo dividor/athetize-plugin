@@ -64,7 +64,8 @@ python3 athetize/scripts/pl.py scope-code --review reviews/inventory.json \
 
 Read [the schema](../athetize/skills/check-paper/references/schemas.md).
 Add locations to `sources` and judgments to each item's `reviews`.
-Use full commit IDs from `git rev-parse HEAD` in the relevant clone.
+Use the requested commit or resolve `git rev-parse HEAD` once per repository.
+Check every cited line at that commit. Record historical runs separately.
 Choose a repository name such as `model`. Keep local paths out of the map.
 
 ```sh

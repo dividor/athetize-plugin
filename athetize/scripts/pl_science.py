@@ -12,7 +12,7 @@ from xml.etree import ElementTree as ET
 from pl_cites import coverage
 from pl_compare import compare
 from pl_equation_code import add_calculation_lines, check_equation_code
-from pl_evidence import Repository, inspect_source
+from pl_evidence import Repository, check_commits, inspect_source
 from pl_manuscript import Paper, digest, read_paper
 from pl_overlay_citations import add_citations
 from pl_reading import check_reading, reading
@@ -42,6 +42,8 @@ def _mapping(values: list[str]) -> dict:
 
 
 def _sources(args: argparse.Namespace, data: dict) -> dict:
+    if args.action == "record":
+        check_commits(data["sources"])
     repos = {key: Repository(Path(path)) for key, path in _mapping(args.repo).items()}
     selected = _mapping(args.target)
     names = {e["repo"] for e in data["sources"].values()}

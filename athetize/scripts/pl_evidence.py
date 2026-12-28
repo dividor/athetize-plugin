@@ -15,6 +15,18 @@ from pl_manuscript import digest
 REVISION = r"(?:[0-9a-f]{40}|[0-9a-f]{64})"
 
 
+def check_commits(sources: dict) -> None:
+    """Each repository in a new review describes a single snapshot."""
+    selected: dict[str, str] = {}
+    for source in sources.values():
+        name, commit = source["repo"], source["commit"]
+        if selected.setdefault(name, commit) != commit:
+            raise ValueError(
+                f"Use one commit for {name}. Recheck the cited lines at the selected commit. "
+                "Describe earlier runs separately."
+            )
+
+
 def check_path(name: str) -> None:
     if not isinstance(name, str) or any(
         part in ("", ".", "..", ".git") for part in name.split("/")
